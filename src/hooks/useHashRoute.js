@@ -32,6 +32,7 @@ const ROUTES = new Set([
   'curriculum',
   'curriculum-month',
   'curriculum-checklist',
+  'goal-detail',
 ])
 
 function readRoute() {

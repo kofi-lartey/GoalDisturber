@@ -1,4 +1,5 @@
 ﻿import { useMemo, useState, useCallback } from 'react'
+import { Search, X } from 'lucide-react'
 import { 
   GOAL_WALL_STATS, 
   CATEGORIES, 
@@ -8,6 +9,7 @@ import {
   LIVE_CHECKINS,
   createGoalFromUserData
 } from '../../data/goals.unified'
+import { curricula } from '../../data/curriculum.ai-ml'
 import GoalCard from './GoalCard'
 import FilterChip from './FilterChip'
 import SortPills from './SortPills'
@@ -40,24 +42,59 @@ function readCreatedGoals() {
   }
 }
 
+function buildSystemGoals() {
+  return curricula.map((cur) => ({
+    id: cur.id,
+    name: cur.title,
+    task: cur.subtitle,
+    category: cur.id.startsWith('photoshop') ? 'Design' : 'Tech',
+    progress: 0,
+    likes: 0,
+    featured: false,
+    tilt: '',
+    visibility: 'public',
+    badge: 'System',
+    badgeTone: 'bg-soft-lavender border-electric-indigo/20 text-electric-indigo',
+    image: '',
+    alt: cur.title,
+    goalTitle: cur.title,
+    curriculumId: cur.id,
+    plan: { title: cur.title, steps: (cur.months || []).slice(0, 6).map((m) => m.title) },
+  }))
+}
+
 export default function GoalWall() {
   const [activeCategory, setActiveCategory] = useState('Tech')
   const [sortBy, setSortBy] = useState('Trending')
   const [likedIds, setLikedIds] = useState(() => new Set())
   const [visibleCount, setVisibleCount] = useState(9) // Show 9 initially (3x3 grid)
   const [createdGoals] = useState(readCreatedGoals)
+  const [query, setQuery] = useState('')
+  const [username, setUsername] = useState('')
+  const [planTitle, setPlanTitle] = useState('')
+  const [visibility, setVisibility] = useState('all')
 
-  const allGoals = useMemo(() => [...createdGoals, ...GOALS], [createdGoals])
+  const [systemGoals] = useState(buildSystemGoals)
+  const allGoals = useMemo(() => [...createdGoals, ...systemGoals, ...GOALS], [createdGoals, systemGoals])
 
   const filtered = useMemo(() => {
-    const publicGoals = allGoals.filter((g) => (g.visibility || 'public') === 'public')
-    const base = activeCategory === 'All' ? publicGoals : publicGoals.filter((g) => g.category === activeCategory)
-    const sorted = [...base]
+    const q = query.trim().toLowerCase()
+    const u = username.trim().toLowerCase()
+    const p = planTitle.trim().toLowerCase()
+    const source = visibility === 'all' ? allGoals : allGoals.filter((g) => (g.visibility || 'public') === visibility)
+    const base = activeCategory === 'All' ? source : source.filter((g) => g.category === activeCategory)
+    const matched = base.filter((goal) => {
+      const textMatch = q ? [goal.name, goal.task, goal.category, goal.badge, goal.alt, goal.goalTitle].join(' ').toLowerCase().includes(q) : true
+      const userMatch = u ? (goal.name || '').toLowerCase().includes(u) : true
+      const planMatch = p ? (goal.goalTitle || goal.task || '').toLowerCase().includes(p) : true
+      return textMatch && userMatch && planMatch
+    })
+    const sorted = [...matched]
     if (sortBy === 'Newest') sorted.reverse()
     if (sortBy === 'Most Active') sorted.sort((a, b) => b.progress - a.progress || b.likes - a.likes)
     if (sortBy === 'Trending') sorted.sort((a, b) => b.likes - a.likes)
     return sorted
-  }, [allGoals, activeCategory, sortBy])
+  }, [allGoals, activeCategory, sortBy, query, username, planTitle, visibility])
 
   const visible = filtered.slice(0, visibleCount)
   const canLoadMore = visibleCount < filtered.length
@@ -109,6 +146,25 @@ export default function GoalWall() {
               + Share your goal
             </a>
           </div>
+        </div>
+        <div className="w-full">
+          <div className="grid grid-cols-1 gap-2 md:grid-cols-4">
+            <div className="relative md:col-span-2">
+              <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-muted" aria-hidden="true" />
+              <input type="text" value={query} onChange={(e) => { setQuery(e.target.value); setVisibleCount(9) }} placeholder="Search goals, tasks, or people..." className="w-full rounded-md border border-hairline dark:border-dark-outline bg-light-surface dark:bg-dark-surface py-2.5 pl-9 pr-9 font-body text-body-sm text-charcoal dark:text-dark-on-surface outline-none focus:border-electric-indigo" />
+              {query && <button type="button" onClick={() => setQuery('')} className="absolute right-2 top-1/2 -translate-y-1/2 text-slate-muted"><X className="h-4 w-4" /></button>}
+            </div>
+            <input type="text" value={username} onChange={(e) => { setUsername(e.target.value); setVisibleCount(9) }} placeholder="Filter by username" className="rounded-md border border-hairline dark:border-dark-outline bg-light-surface dark:bg-dark-surface py-2.5 px-3 font-body text-body-sm text-charcoal dark:text-dark-on-surface outline-none focus:border-electric-indigo" />
+            <div className="grid grid-cols-2 gap-2">
+              <input type="text" value={planTitle} onChange={(e) => { setPlanTitle(e.target.value); setVisibleCount(9) }} placeholder="Plan title" className="rounded-md border border-hairline dark:border-dark-outline bg-light-surface dark:bg-dark-surface py-2.5 px-3 font-body text-body-sm text-charcoal dark:text-dark-on-surface outline-none focus:border-electric-indigo" />
+              <select value={visibility} onChange={(e) => { setVisibility(e.target.value); setVisibleCount(9) }} className="rounded-md border border-hairline dark:border-dark-outline bg-light-surface dark:bg-dark-surface py-2.5 px-3 font-body text-body-sm text-charcoal dark:text-dark-on-surface outline-none focus:border-electric-indigo">
+                <option value="all">All visibility</option>
+                <option value="public">Public</option>
+                <option value="private">Private</option>
+              </select>
+            </div>
+          </div>
+          <p className="mt-2 font-body text-label-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">Showing {filtered.length} goals</p>
         </div>
       </section>
 

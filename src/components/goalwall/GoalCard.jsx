@@ -97,36 +97,13 @@ export default function GoalCard({
         {isPublic ? (
           <div className="flex flex-col gap-2">
             <div className="flex items-center gap-2">
-              <button type="button" onClick={() => setShowPlan((v) => !v)} className="flex-1 inline-flex items-center justify-center gap-1.5 rounded-full border border-hairline dark:border-dark-outline bg-light-surface dark:bg-dark-surface px-3 py-2 font-headline text-label-sm text-charcoal dark:text-dark-on-surface hover:bg-soft-lavender dark:hover:bg-dark-primary-container transition-colors">
+              <a title="View details" aria-label="View details" href={'#goal-detail?id=' + encodeURIComponent(goal?.id || '') + (goal?.curriculumId ? '&curriculum=' + encodeURIComponent(goal.curriculumId) : '')} className="flex-1 inline-flex items-center justify-center gap-1.5 rounded-full border border-hairline dark:border-dark-outline bg-light-surface dark:bg-dark-surface px-3 py-2 font-headline text-label-sm text-charcoal dark:text-dark-on-surface hover:bg-soft-lavender dark:hover:bg-dark-primary-container transition-colors">
                 <Eye size={14} strokeWidth={1.8} aria-hidden="true" />
-                <span>{showPlan ? 'Hide plan' : 'View plan'}</span>
-                {showPlan ? <ChevronUp size={14} strokeWidth={1.8} aria-hidden="true" /> : <ChevronDown size={14} strokeWidth={1.8} aria-hidden="true" />}
-              </button>
-              <button type="button" onClick={copyPlan} disabled={!plan} className="flex-1 inline-flex items-center justify-center gap-1.5 rounded-full bg-electric-indigo px-3 py-2 font-headline text-label-sm text-white hover:bg-electric-indigo-hover disabled:opacity-50 transition-colors">
+              </a>
+              <button type="button" title={copied ? 'Copied!' : 'Copy plan'} aria-label={copied ? 'Copied!' : 'Copy plan'} onClick={copyPlan} disabled={!plan} className="flex-1 inline-flex items-center justify-center gap-1.5 rounded-full bg-electric-indigo px-3 py-2 font-headline text-label-sm text-white hover:bg-electric-indigo-hover disabled:opacity-50 transition-colors">
                 {copied ? <Check size={14} strokeWidth={1.8} aria-hidden="true" /> : <Copy size={14} strokeWidth={1.8} aria-hidden="true" />}
-                <span>{copied ? 'Copied!' : 'Copy plan'}</span>
               </button>
             </div>
-
-            {showPlan && plan ? (
-              <div className="rounded-md border border-hairline dark:border-dark-outline bg-shell-surface dark:bg-dark-surface-variant p-3 text-left">
-                <div className="flex items-start justify-between gap-2">
-                  <div>
-                    <p className="font-headline text-label-sm text-electric-indigo-hover uppercase tracking-wider">Full plan</p>
-                    <p className="mt-0.5 font-headline text-body-sm text-charcoal dark:text-dark-on-surface">{plan.title}</p>
-                  </div>
-                  <span className="font-mono text-label-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">{plan.steps.length} steps</span>
-                </div>
-                <ol className="mt-2 space-y-1.5">
-                  {plan.steps.map((step, i) => (
-                    <li key={i} className="flex items-start gap-2 font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">
-                      <span className="mt-0.5 inline-flex h-4 w-4 shrink-0 items-center justify-center rounded-full bg-soft-lavender text-[10px] font-headline text-electric-indigo">{i + 1}</span>
-                      <span className="min-w-0">{step}</span>
-                    </li>
-                  ))}
-                </ol>
-              </div>
-            ) : null}
           </div>
         ) : (
           <p className="rounded-md border border-dashed border-hairline dark:border-dark-outline bg-shell-surface/70 dark:bg-dark-surface-variant/50 px-3 py-2 font-body text-label-sm text-light-on-surface-variant dark:text-dark-on-surface-variant text-left">

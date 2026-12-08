@@ -28,15 +28,16 @@ import SettingsPage from './pages/SettingsPage'
 import CurriculumOverviewPage from './pages/CurriculumOverviewPage'
 import CourseModulePage from './pages/CourseModulePage'
 import MonthlyChecklistPage from './pages/MonthlyChecklistPage'
+import GoalDetailPage from './pages/GoalDetailPage'
 import GoalsPage from './pages/GoalsPage'
 import DashboardLayout from './layout/DashboardLayout'
 import mainPageBg from './assets/MianPageBg2.jpg.jpg'
 
 // Private routes: require authentication, rendered inside DashboardLayout
-const PRIVATE_ROUTES = new Set(['account', 'dashboard', 'today', 'calendar', 'describe', 'import', 'parse', 'nudges', 'alerts', 'wall', 'profile', 'settings', 'integrations', 'checklists', 'month-detail', 'curriculum', 'curriculum-month', 'curriculum-checklist', 'goals'])
+const PRIVATE_ROUTES = new Set(['account', 'dashboard', 'today', 'calendar', 'describe', 'import', 'parse', 'nudges', 'alerts', 'wall', 'profile', 'settings', 'integrations', 'checklists', 'month-detail', 'curriculum', 'curriculum-month', 'curriculum-checklist', 'goals', 'goal-detail'])
 
 // Private routes that render their own layout (no DashboardLayout wrapper)
-const PRIVATE_SELF_LAYOUT = new Set(['month-detail', 'checklists', 'curriculum', 'curriculum-month', 'curriculum-checklist'])
+const PRIVATE_SELF_LAYOUT = new Set(['month-detail', 'checklists', 'curriculum', 'curriculum-month', 'curriculum-checklist', 'goal-detail'])
 
 function getRouteComponent(name, params) {
   switch (name) {
@@ -68,6 +69,7 @@ function getRouteComponent(name, params) {
     case 'wall': return <WallPage />
     case 'profile': return <ProfilePage />
     case 'settings': return <SettingsPage />
+    case 'goal-detail': return <GoalDetailPage goalId={params.id} curriculumId={params.curriculum} />
     case 'goals': return <GoalsPage />
     case 'integrations': return <SettingsPage />
     default: return <Home />
