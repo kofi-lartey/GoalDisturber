@@ -39,6 +39,14 @@ export default function ParsePage() {
 
   useEffect(() => { try { sessionStorage.setItem(STORAGE.draft, JSON.stringify({ plan, meta: { ...(initial.meta || {}), visibility } })) } catch {} }, [plan, visibility, initial.meta])
 
+  const startLabel = useMemo(() => {
+    const m = initial.meta || {}
+    const month = typeof m.startMonth === 'number' ? m.startMonth : null
+    const day = typeof m.startDay === 'number' ? m.startDay : null
+    const names = ['January','February','March','April','May','June','July','August','September','October','November','December']
+    return month !== null && day !== null ? `${names[month]} ${day}` : null
+  }, [initial.meta])
+
   const totals = useMemo(() => ({
     months: plan.length,
     tasks: plan.reduce((n, m) => n + m.tasks.length, 0),
@@ -97,6 +105,7 @@ export default function ParsePage() {
             <div className="rounded-2xl bg-slate-navy p-5 text-white">
               <p className="font-headline text-lg">{saved ? 'Goal saved' : 'Ready to save'}</p>
               <p className="mt-1 text-label-sm text-white/70">{totals.months} months · {totals.tasks} tasks · {totals.quizzes} quizzes · {totals.projects} projects</p>
+              {startLabel && <p className="mt-2 text-label-xs text-white/60">Starts {startLabel}</p>}
             </div>
 
             <div className="rounded-2xl border border-hairline bg-light-surface p-4 dark:border-dark-outline dark:bg-dark-surface">
@@ -133,3 +142,5 @@ export default function ParsePage() {
     </div>
   )
 }
+
+

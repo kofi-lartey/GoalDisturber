@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react'
+﻿import { useCallback, useEffect, useMemo, useState } from 'react'
 import { motion, AnimatePresence } from 'framer-motion'
 import { ArrowRight, Check, ChevronDown, CircleDot, Clock3, Flag, Gauge, Lightbulb, Rocket, Sparkles, Target, TrendingUp, Wand2, AlertCircle, Eye } from 'lucide-react'
 import { Button } from '../components/ui'
@@ -11,24 +11,36 @@ import {
   TEMPLATES 
 } from '../data/goals.unified'
 
-/* ─────────── CONSTANTS ─────────── */
+/* â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ CONSTANTS â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ */
 const SHORTCUTS = [
-  { keys: ['⌘', '↵'], action: 'Continue to step 2' },
+  { keys: ['âŒ˜', 'â†µ'], action: 'Continue to step 2' },
   { keys: ['Esc'], action: 'Cancel and go back' },
+]
+
+const MONTHS = [
+  'January', 'February', 'March', 'April', 'May', 'June',
+  'July', 'August', 'September', 'October', 'November', 'December',
 ]
 
 const spring = { type: 'spring', stiffness: 240, damping: 24 }
 const DRAFT_KEY = 'goal-disturber-description'
 
-/* ─────────── HELPERS ─────────── */
+/* â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ HELPERS â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ */
 function isVague(title) {
   const t = title.toLowerCase().trim()
   return VAGUE_PHRASES.some((p) => t === p || t.endsWith(` ${p}`))
 }
-function estimateEndLabel(months) {
+function estimateEndLabel(months, startMonth, startDay) {
   const end = new Date()
+  const year = end.getFullYear()
+  const baseMonth = typeof startMonth === 'number' ? startMonth : end.getMonth()
+  const baseDay = typeof startDay === 'number' ? startDay : end.getDate()
+  end.setFullYear(year, baseMonth, baseDay)
   end.setMonth(end.getMonth() + months)
   return end.toLocaleDateString(undefined, { month: 'long', year: 'numeric' })
+}
+function daysInMonth(monthIndex) {
+  return new Date(2024, monthIndex + 1, 0).getDate()
 }
 function buildPromptPreview(goalTitle, months, level) {
   const goal = goalTitle.trim() || 'your goal'
@@ -41,7 +53,7 @@ function loadDraft() {
   } catch { return null }
 }
 
-/* ─────────── SUBCOMPONENTS ─────────── */
+/* â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ SUBCOMPONENTS â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ */
 function StepIndicator({ step }) {
   const steps = ['Describe', 'Prompt', 'Preview']
   return (
@@ -87,40 +99,59 @@ function Field({ label, hint, error, children }) {
   )
 }
 
-/* ─────────── MAIN PAGE ─────────── */
+/* â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ MAIN PAGE â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ */
 export default function DescribePage() {
   const draft = loadDraft()
+  const today = new Date()
   const [goalTitle, setGoalTitle] = useState(draft?.goalTitle ?? 'Become an AI Engineer')
   const [category, setCategory] = useState(draft?.category ?? 'Tech')
   const [duration, setDuration] = useState(draft?.duration ?? 6)
   const [level, setLevel] = useState(draft?.level ?? 'Beginner')
+  const [startMonth, setStartMonth] = useState(
+    typeof draft?.startMonth === 'number' ? draft.startMonth : today.getMonth()
+  )
+  const [startDay, setStartDay] = useState(
+    typeof draft?.startDay === 'number' ? draft.startDay : today.getDate()
+  )
   const [context, setContext] = useState(draft?.context ?? '')
   const [outcome, setOutcome] = useState(draft?.outcome ?? '')
   const [showPreview, setShowPreview] = useState(false)
   const [showAllSuggestions, setShowAllSuggestions] = useState(false)
 
+  const maxDay = daysInMonth(startMonth)
+  useEffect(() => {
+    if (startDay > maxDay) setStartDay(maxDay)
+  }, [startDay, maxDay])
+
+  const startDateError = useMemo(() => {
+    if (startMonth < 0 || startMonth > 11) return 'Choose a valid month'
+    if (startDay < 1 || startDay > maxDay) return `Day must be between 1 and ${maxDay}`
+    return null
+  }, [startMonth, startDay, maxDay])
+
   const goalError = useMemo(() => {
     if (!goalTitle.trim()) return 'Give your goal a name'
     if (goalTitle.trim().length < 4) return 'A bit more detail helps the AI'
-    if (isVague(goalTitle)) return `“${goalTitle.trim()}” is vague — what's the measurable finish line?`
+    if (isVague(goalTitle)) return `"${goalTitle.trim()}" is vague — what's the measurable finish line?`
     return null
   }, [goalTitle])
 
   const progress = useMemo(() => {
     let score = 0
-    if (!goalError) score += 35
+    if (!goalError) score += 30
     if (category) score += 15
     if (duration) score += 15
-    if (level) score += 15
+    if (!startDateError) score += 10
+    if (level) score += 10
     if (context.trim().length > 20) score += 10
     if (outcome.trim().length > 10) score += 10
     return score
-  }, [goalError, category, duration, level, context, outcome])
+  }, [goalError, category, duration, startDateError, level, context, outcome])
 
   // Persist draft
   useEffect(() => {
-    sessionStorage.setItem(DRAFT_KEY, JSON.stringify({ goalTitle, category, duration, level, context, outcome }))
-  }, [goalTitle, category, duration, level, context, outcome])
+    sessionStorage.setItem(DRAFT_KEY, JSON.stringify({ goalTitle, category, duration, level, startMonth, startDay, context, outcome }))
+  }, [goalTitle, category, duration, level, startMonth, startDay, context, outcome])
 
   const applyTemplate = (t) => {
     setGoalTitle(t.title); setCategory(t.category); setDuration(t.duration)
@@ -128,28 +159,29 @@ export default function DescribePage() {
   }
 
   const continueToImport = useCallback(() => {
-    sessionStorage.setItem(DRAFT_KEY, JSON.stringify({ goalTitle: goalTitle.trim(), category, duration, level, context, outcome }))
+    sessionStorage.setItem(DRAFT_KEY, JSON.stringify({ goalTitle: goalTitle.trim(), category, duration, level, startMonth, startDay, context, outcome }))
     window.location.hash = '#import'
-  }, [goalTitle, category, duration, level, context, outcome])
+  }, [goalTitle, category, duration, level, startMonth, startDay, context, outcome])
 
   // Keyboard shortcuts
   useEffect(() => {
     const handler = (e) => {
-      if ((e.metaKey || e.ctrlKey) && e.key === 'Enter' && !goalError) continueToImport()
+      if ((e.metaKey || e.ctrlKey) && e.key === 'Enter' && !goalError && !startDateError) continueToImport()
       if (e.key === 'Escape') window.location.hash = '#account'
     }
     window.addEventListener('keydown', handler)
     return () => window.removeEventListener('keydown', handler)
-  }, [goalError, continueToImport])
+  }, [goalError, startDateError, continueToImport])
 
   const promptPreview = buildPromptPreview(goalTitle, duration, level)
-  const endLabel = estimateEndLabel(duration)
+  const endLabel = estimateEndLabel(duration, startMonth, startDay)
+  const startLabel = `${MONTHS[startMonth]} ${startDay}`
 
   return (
     <div className="min-h-screen w-full bg-[#f5f6fb] dark:bg-dark-surface-variant text-charcoal dark:text-dark-on-surface font-body antialiased">
       <main className="mx-auto w-full max-w-6xl px-4 py-8 lg:px-8 lg:py-12">
 
-        {/* ─── Header ─── */}
+        {/* â”€â”€â”€ Header â”€â”€â”€ */}
         <motion.header initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} className="mb-8">
           <div className="mb-2 flex items-center gap-2 text-label-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">
             <span>Goals</span><span>/</span><span className="text-electric-indigo">Create</span>
@@ -160,7 +192,7 @@ export default function DescribePage() {
           </p>
         </motion.header>
 
-        {/* ─── Steps + Progress ─── */}
+        {/* â”€â”€â”€ Steps + Progress â”€â”€â”€ */}
         <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 0.05 }} className="mb-8 flex items-center gap-6">
           <div className="flex-1"><StepIndicator step={1} /></div>
           <div className="hidden items-center gap-2 sm:flex">
@@ -173,12 +205,12 @@ export default function DescribePage() {
         </motion.div>
 
         <div className="grid grid-cols-1 gap-8 lg:grid-cols-[minmax(0,1fr)_360px]">
-          {/* ─── Main form ─── */}
+          {/* â”€â”€â”€ Main form â”€â”€â”€ */}
           <motion.section initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} className="flex flex-col gap-8">
 
             {/* Goal title */}
             <div className="rounded-2xl border border-hairline bg-light-surface p-5 lg:p-6 dark:border-dark-outline dark:bg-dark-surface">
-              <Field label="I want to…" hint="Be specific — this becomes your north star" error={goalError}>
+              <Field label="I want toâ€¦" hint="Be specific â€” this becomes your north star" error={goalError}>
                 <input
                   value={goalTitle}
                   onChange={(e) => setGoalTitle(e.target.value)}
@@ -241,9 +273,42 @@ export default function DescribePage() {
                     </button>
                   ))}
                 </div>
-                <p className="mt-2 text-label-xs text-light-on-surface-variant dark:text-dark-on-surface-variant">
-                  Ends <span className="font-medium text-charcoal dark:text-dark-on-surface">{endLabel}</span>
-                </p>
+
+                <div className="mt-4 border-t border-hairline pt-4 dark:border-dark-outline">
+                  <Field label="Start date" hint="Day and month">
+                    <div className="grid grid-cols-2 gap-2">
+                      <select
+                        value={startMonth}
+                        onChange={(e) => setStartMonth(Number(e.target.value))}
+                        className="w-full rounded-xl border border-hairline bg-shell-surface px-3 py-2.5 text-body-md outline-none transition focus:border-electric-indigo focus:ring-4 focus:ring-electric-indigo/10 dark:border-dark-outline dark:bg-dark-surface-variant"
+                        aria-label="Start month"
+                      >
+                        {MONTHS.map((name, i) => (
+                          <option key={name} value={i}>{name}</option>
+                        ))}
+                      </select>
+                      <select
+                        value={startDay}
+                        onChange={(e) => setStartDay(Number(e.target.value))}
+                        className="w-full rounded-xl border border-hairline bg-shell-surface px-3 py-2.5 text-body-md outline-none transition focus:border-electric-indigo focus:ring-4 focus:ring-electric-indigo/10 dark:border-dark-outline dark:bg-dark-surface-variant"
+                        aria-label="Start day"
+                      >
+                        {Array.from({ length: maxDay }, (_, i) => i + 1).map((d) => (
+                          <option key={d} value={d}>{d}</option>
+                        ))}
+                      </select>
+                    </div>
+                  </Field>
+                  {startDateError && (
+                    <p className="mt-2 flex items-center gap-1.5 text-label-xs text-red-600">
+                      <AlertCircle className="h-3 w-3" /> {startDateError}
+                    </p>
+                  )}
+                  <p className="mt-2 text-label-xs text-light-on-surface-variant dark:text-dark-on-surface-variant">
+                    Starts <span className="font-medium text-charcoal dark:text-dark-on-surface">{startLabel}</span>
+                    {' · '}Ends <span className="font-medium text-charcoal dark:text-dark-on-surface">{endLabel}</span>
+                  </p>
+                </div>
               </div>
 
               <div className="rounded-2xl border border-hairline bg-light-surface p-5 dark:border-dark-outline dark:bg-dark-surface">
@@ -284,7 +349,7 @@ export default function DescribePage() {
                 <button onClick={() => setShowPreview((v) => !v)} className="flex items-center gap-1.5 rounded-full px-4 py-2.5 text-label-sm text-light-on-surface-variant hover:bg-black/5 dark:text-dark-on-surface-variant dark:hover:bg-white/5">
                   <Eye className="h-4 w-4" /> {showPreview ? 'Hide' : 'Preview'} prompt
                 </button>
-                <Button variant="primary" onClick={continueToImport} disabled={!!goalError} className="gap-2 px-5 py-2.5 disabled:opacity-50 disabled:cursor-not-allowed">
+                <Button variant="primary" onClick={continueToImport} disabled={!!goalError || !!startDateError} className="gap-2 px-5 py-2.5 disabled:opacity-50 disabled:cursor-not-allowed">
                   Generate plan <ArrowRight className="h-4 w-4" />
                 </Button>
               </div>
@@ -305,7 +370,7 @@ export default function DescribePage() {
             </AnimatePresence>
           </motion.section>
 
-          {/* ─── Sidebar ─── */}
+          {/* â”€â”€â”€ Sidebar â”€â”€â”€ */}
           <aside className="flex flex-col gap-5">
             {/* Live summary card */}
             <motion.div initial={{ opacity: 0, x: 12 }} animate={{ opacity: 1, x: 0 }} className="overflow-hidden rounded-2xl bg-slate-navy text-white">
@@ -315,12 +380,16 @@ export default function DescribePage() {
                   <Sparkles className="h-3 w-3" /> Your plan
                 </span>
                 <h2 className="relative mt-3 font-headline text-lg leading-tight">{goalTitle || 'Untitled goal'}</h2>
-                <p className="relative mt-1 text-label-sm text-white/70">{category} · {duration} months · {level}</p>
+                <p className="relative mt-1 text-label-sm text-white/70">{category} Â· {duration} months Â· {level}</p>
               </div>
               <div className="grid grid-cols-3 border-t border-white/10">
                 <div className="p-3 text-center"><span className="block font-headline text-title-md">{duration}</span><span className="text-label-xs text-white/60">Months</span></div>
                 <div className="border-x border-white/10 p-3 text-center"><span className="block font-headline text-title-md">3</span><span className="text-label-xs text-white/60">Tasks/mo</span></div>
                 <div className="p-3 text-center"><span className="block font-headline text-title-md">1</span><span className="text-label-xs text-white/60">Project</span></div>
+              </div>
+              <div className="border-t border-white/10 px-5 py-3">
+                <p className="text-label-xs text-white/60">Start date</p>
+                <p className="mt-0.5 font-headline text-label-sm text-white">{startLabel}</p>
               </div>
             </motion.div>
 
@@ -344,7 +413,7 @@ export default function DescribePage() {
                       <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-electric-indigo/10 text-electric-indigo"><Icon className="h-4 w-4" /></span>
                       <span className="min-w-0 flex-1">
                         <span className="block truncate font-headline text-label-sm">{t.title}</span>
-                        <span className="block text-label-xs text-light-on-surface-variant dark:text-dark-on-surface-variant">{t.duration} mo · {t.level}</span>
+                        <span className="block text-label-xs text-light-on-surface-variant dark:text-dark-on-surface-variant">{t.duration} mo Â· {t.level}</span>
                       </span>
                       {active && <Check className="h-4 w-4 shrink-0 text-electric-indigo" />}
                     </button>

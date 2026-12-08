@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+﻿import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { motion, AnimatePresence } from 'framer-motion'
 import { Button } from '../components/ui'
 import {
@@ -8,7 +8,7 @@ import {
   Trophy, Layers, Clock, ArrowRight, CheckCircle2, ChevronRight,
 } from 'lucide-react'
 
-/* ─────────── CONSTANTS ─────────── */
+/* â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ CONSTANTS â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ */
 const PROMPT_VARIANTS = {
   career: {
     label: 'Career',
@@ -21,7 +21,7 @@ My current level: ${level}
 
 Create a ${months}-month step-by-step plan.
 
-For EACH month (1 to ${months}), use this EXACT format — nothing else:
+For EACH month (1 to ${months}), use this EXACT format â€” nothing else:
 
 MONTH 1 - Month Title
 TASK: Specific concrete task with time estimate
@@ -36,7 +36,7 @@ Rules:
 - No vague advice
 - Exactly 3 TASKs, 1 QUIZ, 1 PROJECT per month
 - Number months sequentially from 1 to ${months}
-- Use EXACT labels MONTH, TASK, QUIZ, PROJECT — no markdown, no bold, no bullets
+- Use EXACT labels MONTH, TASK, QUIZ, PROJECT â€” no markdown, no bold, no bullets
 - Start immediately with "MONTH 1 -". No preamble.`,
   },
   skill: {
@@ -63,7 +63,7 @@ Rules:
 - Progressive difficulty, never skipping fundamentals
 - Every task must be doable in one sitting
 - Exactly 3 TASK lines, 1 QUIZ line, 1 PROJECT line per month
-- Output raw lines only — no headers, no markdown, no bullet points
+- Output raw lines only â€” no headers, no markdown, no bullet points
 - Begin output with "MONTH 1 -"`,
   },
   habit: {
@@ -106,22 +106,22 @@ MONTH 2 - Data Pipelines & APIs
 TASK: Build a REST API with FastAPI (90m)
 TASK: Consume a public API and normalize the data (60m)
 TASK: Add error handling + tests to your API (75m)
-QUIZ: Trace a request from route → handler → response
+QUIZ: Trace a request from route â†’ handler â†’ response
 PROJECT: Deploy your FastAPI app to a free host`
 
 const PROMPT_RULES = [
-  { icon: Layers, text: 'Uses exact labels: MONTH, TASK, QUIZ, PROJECT — nothing else.' },
-  { icon: Zap, text: '3 TASKs · 1 QUIZ · 1 PROJECT for each month, in order.' },
-  { icon: Info, text: 'No markdown, no bold, no bullets — plain lines only.' },
+  { icon: Layers, text: 'Uses exact labels: MONTH, TASK, QUIZ, PROJECT â€” nothing else.' },
+  { icon: Zap, text: '3 TASKs Â· 1 QUIZ Â· 1 PROJECT for each month, in order.' },
+  { icon: Info, text: 'No markdown, no bold, no bullets â€” plain lines only.' },
   { icon: CircleDot, text: 'Month numbers must be sequential, starting at 1.' },
-  { icon: ListChecks, text: 'Every task must be doable and checkable — no vague advice.' },
+  { icon: ListChecks, text: 'Every task must be doable and checkable â€” no vague advice.' },
   { icon: Clock, text: 'Include a rough time estimate for each task.' },
 ]
 
 const SHORTCUTS = [
-  { keys: ['⌘', '↵'], action: 'Parse plan' },
-  { keys: ['⌘', '⇧', 'C'], action: 'Copy prompt' },
-  { keys: ['⌘', 'L'], action: 'Load example' },
+  { keys: ['âŒ˜', 'â†µ'], action: 'Parse plan' },
+  { keys: ['âŒ˜', 'â‡§', 'C'], action: 'Copy prompt' },
+  { keys: ['âŒ˜', 'L'], action: 'Load example' },
   { keys: ['Esc'], action: 'Clear textarea' },
 ]
 
@@ -133,7 +133,7 @@ const AI_LINKS = [
 
 const spring = { type: 'spring', stiffness: 240, damping: 24 }
 
-/* ─────────── PARSER HELPERS ─────────── */
+/* â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ PARSER HELPERS â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ */
 const LABELS = ['MONTH', 'TASK', 'QUIZ', 'PROJECT']
 
 function analyzePlan(text) {
@@ -162,7 +162,7 @@ function parsePreview(text) {
   for (const raw of text.split('\n')) {
     const line = raw.trim()
     if (!line) continue
-    const mMonth = line.match(/^MONTH\s+(\d+)\s*[-–—:]\s*(.+)$/i)
+    const mMonth = line.match(/^MONTH\s+(\d+)\s*[-â€“â€”:]\s*(.+)$/i)
     if (mMonth) {
       current = { monthNumber: +mMonth[1], title: mMonth[2], tasks: [], quizzes: [], projects: [] }
       months.push(current)
@@ -186,7 +186,7 @@ function loadDraft() {
   } catch { return null }
 }
 
-/* ─────────── SUBCOMPONENTS ─────────── */
+/* â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ SUBCOMPONENTS â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ */
 function StepIndicator() {
   const steps = ['Describe', 'Prompt', 'Preview']
   const current = 2
@@ -229,18 +229,22 @@ function StatusChip({ stats }) {
   )
   return (
     <span className="inline-flex items-center gap-1.5 rounded-full bg-amber-50 px-3 py-1 text-label-xs font-medium text-amber-700">
-      <AlertCircle className="h-3 w-3" /> Incomplete — parse anyway?
+      <AlertCircle className="h-3 w-3" /> Incomplete â€” parse anyway?
     </span>
   )
 }
 
-/* ─────────── MAIN PAGE ─────────── */
+/* â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ MAIN PAGE â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ */
 export default function ImportPage() {
   const draft = loadDraft()
   const goalTitle = draft?.goalTitle ?? 'Become an AI Engineer'
   const months = draft?.duration ?? 6
   const level = draft?.level ?? 'Beginner'
   const category = draft?.category ?? 'Tech'
+  const startMonth = typeof draft?.startMonth === 'number' ? draft.startMonth : null
+  const startDay = typeof draft?.startDay === 'number' ? draft.startDay : null
+  const MONTHS = ['January','February','March','April','May','June','July','August','September','October','November','December']
+  const startLabel = startMonth !== null && startDay !== null ? `${MONTHS[startMonth]} ${startDay}` : null
 
   const [variant, setVariant] = useState('career')
   const [aiAnswer, setAiAnswer] = useState('')
@@ -300,14 +304,14 @@ export default function ImportPage() {
     <div className="min-h-screen w-full bg-[#f5f6fb] dark:bg-dark-surface-variant text-charcoal dark:text-dark-on-surface font-body antialiased">
       <main className="mx-auto w-full max-w-6xl px-4 py-8 lg:px-8 lg:py-12">
 
-        {/* ─── Header ─── */}
+        {/* â”€â”€â”€ Header â”€â”€â”€ */}
         <motion.header initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} className="mb-8">
           <div className="mb-2 flex items-center gap-2 text-label-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">
             <span>Goals</span><span>/</span><span className="text-electric-indigo">New goal</span>
           </div>
           <h1 className="font-headline text-2xl font-semibold lg:text-3xl">Copy the AI prompt, paste the result</h1>
           <p className="mt-2 max-w-2xl text-body-md text-light-on-surface-variant dark:text-dark-on-surface-variant">
-            Send the structured prompt to any AI. Paste its monthly breakdown below — we'll parse it into your plan.
+            Send the structured prompt to any AI. Paste its monthly breakdown below â€” we'll parse it into your plan.
           </p>
         </motion.header>
 
@@ -317,7 +321,7 @@ export default function ImportPage() {
 
         <div className="grid grid-cols-1 gap-8 lg:grid-cols-[minmax(0,1fr)_340px]">
 
-          {/* ─── Workspace ─── */}
+          {/* â”€â”€â”€ Workspace â”€â”€â”€ */}
           <motion.section initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} className="flex flex-col gap-6">
 
             {/* Prompt block */}
@@ -353,7 +357,7 @@ export default function ImportPage() {
               <div className="relative bg-slate-navy">
                 <div className="flex items-center justify-between border-b border-white/10 px-4 py-2">
                   <span className="text-label-xs uppercase tracking-wider text-white/60">
-                    {PROMPT_VARIANTS[variant].label} · {months} months · {level}
+                    {PROMPT_VARIANTS[variant].label} Â· {months} months Â· {level}
                   </span>
                   <button onClick={copyPrompt} className="inline-flex items-center gap-1.5 rounded-full bg-electric-indigo px-3 py-1 text-label-xs font-headline text-white transition hover:bg-electric-indigo-hover">
                     {copied ? <><Check className="h-3 w-3" /> Copied</> : <><Copy className="h-3 w-3" /> Copy</>}
@@ -409,14 +413,14 @@ export default function ImportPage() {
                 </div>
                 <div className="mt-2 flex flex-wrap items-center justify-between gap-2">
                   <p className="flex flex-wrap items-center gap-x-2 gap-y-1 text-label-xs text-light-on-surface-variant dark:text-dark-on-surface-variant">
-                    <kbd className="rounded bg-black/5 px-1.5 py-0.5 font-mono dark:bg-white/10">⌘↵</kbd>
+                    <kbd className="rounded bg-black/5 px-1.5 py-0.5 font-mono dark:bg-white/10">âŒ˜â†µ</kbd>
                     <span>parse</span>
-                    <span>·</span>
+                    <span>Â·</span>
                     <kbd className="rounded bg-black/5 px-1.5 py-0.5 font-mono dark:bg-white/10">Esc</kbd>
                     <span>clear</span>
                   </p>
                   <span className="font-mono text-label-xs tabular-nums text-light-on-surface-variant dark:text-dark-on-surface-variant">
-                    {stats.charCount.toLocaleString()} chars · {stats.lineCount} lines
+                    {stats.charCount.toLocaleString()} chars Â· {stats.lineCount} lines
                   </span>
                 </div>
               </div>
@@ -430,13 +434,13 @@ export default function ImportPage() {
               <div className="flex items-center gap-3">
                 <StatusChip stats={stats} />
                 <Button variant="primary" onClick={handleParse} disabled={!stats.canParse || isParsing} className="min-w-[140px] gap-1.5 disabled:cursor-not-allowed disabled:opacity-50">
-                  {isParsing ? <><Loader2 className="h-4 w-4 animate-spin" /> Parsing…</> : <>Parse <ArrowRight className="h-4 w-4" /></>}
+                  {isParsing ? <><Loader2 className="h-4 w-4 animate-spin" /> Parsingâ€¦</> : <>Parse <ArrowRight className="h-4 w-4" /></>}
                 </Button>
               </div>
             </div>
           </motion.section>
 
-          {/* ─── Sidebar ─── */}
+          {/* â”€â”€â”€ Sidebar â”€â”€â”€ */}
           <aside className="flex flex-col gap-5">
 
             {/* Live summary */}
@@ -447,7 +451,8 @@ export default function ImportPage() {
                   <Sparkles className="h-3 w-3" /> Your plan
                 </span>
                 <h2 className="relative mt-3 font-headline text-lg leading-tight">{goalTitle}</h2>
-                <p className="relative mt-1 text-label-sm text-white/70">{category} · {months} months · {level}</p>
+                <p className="relative mt-1 text-label-sm text-white/70">{category} Â· {months} months Â· {level}</p>
+                {startLabel && <p className="relative mt-1 text-label-xs text-white/60">Starts {startLabel}</p>}
               </div>
               <div className="grid grid-cols-2 border-t border-white/10">
                 <div className="p-3 text-center">
@@ -540,7 +545,7 @@ export default function ImportPage() {
             >
               <div className="mb-4 flex items-center justify-between">
                 <h3 className="font-headline text-title-md">Keyboard shortcuts</h3>
-                <button onClick={() => setShowShortcuts(false)} className="rounded-md p-1.5 hover:bg-black/5 dark:hover:bg-white/5" aria-label="Close">×</button>
+                <button onClick={() => setShowShortcuts(false)} className="rounded-md p-1.5 hover:bg-black/5 dark:hover:bg-white/5" aria-label="Close">Ã—</button>
               </div>
               <ul className="flex flex-col gap-2">
                 {SHORTCUTS.map((s) => (
@@ -561,3 +566,6 @@ export default function ImportPage() {
     </div>
   )
 }
+
+
+
