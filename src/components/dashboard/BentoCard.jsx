@@ -3,7 +3,7 @@ import { Plus, MessageCircle } from 'lucide-react'
 
 const BentoCard = forwardRef(({
   variant = 'default',
-  icon: IconComponent = Plus,
+  icon: IconComponent,
   iconBg = 'electric-indigo',
   illustration,
   title,
@@ -29,6 +29,7 @@ const BentoCard = forwardRef(({
 
   const Component = href ? 'a' : onClick ? 'button' : 'div'
   const Icon = IconComponent || Plus
+  const showDefaultIcon = variant === 'default' && !illustration && IconComponent
 
   return (
     <Component
@@ -48,6 +49,11 @@ const BentoCard = forwardRef(({
       {variant === 'interactive' && (
         <span className={`w-10 h-10 rounded ${iconBgs[iconBg] || iconBgs['electric-indigo']} inline-flex items-center justify-center shadow-[var(--shadow-badge)]`}>
           <Icon size={22} strokeWidth={2} aria-hidden="true" />
+        </span>
+      )}
+      {showDefaultIcon && (
+        <span className={`w-12 h-12 rounded-xl ${iconBgs[iconBg] || iconBgs['soft-lavender']} inline-flex items-center justify-center`}>
+          <Icon size={22} strokeWidth={1.8} aria-hidden="true" />
         </span>
       )}
       {(title || subtitle) && (

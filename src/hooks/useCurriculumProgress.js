@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { curriculum as defaultCurriculum, curricula, CURRICULUM_ID } from '../data/curriculum.ai-ml'
+import { STORAGE_KEYS } from '../config/system'
 
-const STORAGE_KEY = 'goal-disturber-curriculum-progress-v1'
+const STORAGE_KEY = STORAGE_KEYS.curriculumProgress
 
 function load() {
   try { return JSON.parse(localStorage.getItem(STORAGE_KEY) || '{}') } catch { return {} }
@@ -84,5 +85,14 @@ export function useCurriculumProgress(activeCurriculum = defaultCurriculum) {
     return true
   }, [map])
 
-  return { map, isDone, toggle, setDone, monthProgress, overall, claimReward, curriculumProgress, curricula }
+  const overallAll = useMemo(() => {
+    let total = 0, done = 0, rewards = 0, monthsDone = 0, monthsTotal = 0
+    for (const cur of curricula) {
+      const p = curriculumProgress(cur)
+      total += p.total; done += p.done; rewards += p.rewards; monthsDone += p.monthsDone; monthsTotal += p.monthsTotal
+    }
+    return { total, done, pct: total ? Math.round((done / total) * 100) : 0, rewards, monthsDone, monthsTotal, goalsTotal: curricula.length }
+  }, [curriculumProgress])
+
+  return { map, isDone, toggle, setDone, monthProgress, overall, claimReward, curriculumProgress, curricula, overallAll }
 }

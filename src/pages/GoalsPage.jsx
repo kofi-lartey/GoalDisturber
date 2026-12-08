@@ -4,6 +4,7 @@ import { ArrowRight, Target, Calendar, BookOpen, Trophy, Plus, Clock, CheckCircl
 import { useAuth } from '../context/AuthContext'
 import { curricula } from '../data/curriculum.ai-ml'
 import { useCurriculumProgress } from '../hooks/useCurriculumProgress'
+import { getSystemConfig } from '../config/system'
 import { ProgressBar, ProgressRing } from '../components/curriculum/Progress'
 
 const STORAGE_KEY = 'goal-disturber-saved-goal'
@@ -47,7 +48,8 @@ function buildUserGoals(saved, user) {
 
 export default function GoalsPage() {
   const { user } = useAuth()
-  const { overall, monthProgress } = useCurriculumProgress()
+  const { overallAll, monthProgress } = useCurriculumProgress()
+  const config = useMemo(() => getSystemConfig(), [])
   const [saved, setSaved] = useState(() => loadSavedGoal())
   const [query, setQuery] = useState('')
 
@@ -87,7 +89,7 @@ export default function GoalsPage() {
     }).filter(Boolean)
   }, [curriculumGoals, q])
 
-  const name = user?.name?.split(/s+/)[0] || 'there'
+  const name = user?.name?.split(/\s+/)[0] || 'there'
 
   return (
     <div className="flex flex-col gap-4 sm:gap-5">
@@ -103,6 +105,24 @@ export default function GoalsPage() {
           <a href="#describe" className="inline-flex items-center gap-2 self-start rounded-full bg-electric-indigo px-4 py-2.5 font-headline text-label-sm text-white hover:bg-electric-indigo-hover">
             <Plus className="h-4 w-4" /> New goal
           </a>
+        </div>
+        <div className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-4">
+          <div className="rounded-xl border border-hairline dark:border-dark-outline bg-shell-surface dark:bg-dark-surface-variant p-3">
+            <p className="text-[11px] font-headline uppercase tracking-wide text-light-on-surface-variant dark:text-dark-on-surface-variant">Goals</p>
+            <p className="mt-1 font-headline text-title-md text-charcoal dark:text-dark-on-surface">{overallAll.goalsTotal}</p>
+          </div>
+          <div className="rounded-xl border border-hairline dark:border-dark-outline bg-shell-surface dark:bg-dark-surface-variant p-3">
+            <p className="text-[11px] font-headline uppercase tracking-wide text-light-on-surface-variant dark:text-dark-on-surface-variant">Overall</p>
+            <p className="mt-1 font-headline text-title-md text-charcoal dark:text-dark-on-surface">{overallAll.pct}%</p>
+          </div>
+          <div className="rounded-xl border border-hairline dark:border-dark-outline bg-shell-surface dark:bg-dark-surface-variant p-3">
+            <p className="text-[11px] font-headline uppercase tracking-wide text-light-on-surface-variant dark:text-dark-on-surface-variant">Items done</p>
+            <p className="mt-1 font-headline text-title-md text-charcoal dark:text-dark-on-surface">{overallAll.done}/{overallAll.total}</p>
+          </div>
+          <div className="rounded-xl border border-hairline dark:border-dark-outline bg-shell-surface dark:bg-dark-surface-variant p-3">
+            <p className="text-[11px] font-headline uppercase tracking-wide text-light-on-surface-variant dark:text-dark-on-surface-variant">Rewards</p>
+            <p className="mt-1 font-headline text-title-md text-charcoal dark:text-dark-on-surface">{overallAll.rewards}</p>
+          </div>
         </div>
         <div className="mt-4">
           <label className="relative block">
