@@ -8,7 +8,7 @@ import {
   Trophy, Layers, Clock, ArrowRight, CheckCircle2, ChevronRight,
 } from 'lucide-react'
 
-/* â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ CONSTANTS â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ */
+/* ----------- CONSTANTS ----------- */
 const PROMPT_VARIANTS = {
   career: {
     label: 'Career',
@@ -19,24 +19,40 @@ I want to become: ${goal}
 Timeframe: ${months} months
 My current level: ${level}
 
-Create a ${months}-month step-by-step plan.
+Create a ${months}-month step-by-step plan. For EACH month expand into a detailed weekly breakdown.
 
-For EACH month (1 to ${months}), use this EXACT format â€” nothing else:
+For EACH month use this EXACT structure:
 
-MONTH 1 - Month Title
-TASK: Specific concrete task with time estimate
-TASK: Specific concrete task with time estimate
-TASK: Specific concrete task with time estimate
-QUIZ: One test that proves I learned it
-PROJECT: One real project I can publish
+MONTH X - Month Title
+MONTH GOAL: One sentence stating the skill or outcome for the month
+WEEK 1 - Week Title
+LEARN: Specific video lesson or course (name the creator/platform) with time estimate
+READ: Specific article, documentation, or book chapter (name the source) with time estimate
+TASK: Checkable practice task with time estimate
+WEEK 2 - Week Title
+LEARN: Specific video lesson or course with time estimate
+READ: Specific article, documentation, or book chapter with time estimate
+TASK: Checkable practice task with time estimate
+WEEK 3 - Week Title
+LEARN: Specific video lesson or course with time estimate
+READ: Specific article, documentation, or book chapter with time estimate
+TASK: Checkable practice task with time estimate
+WEEK 4 - Week Title
+LEARN: Specific video lesson or course with time estimate
+READ: Specific article, documentation, or book chapter with time estimate
+TASK: Checkable practice task with time estimate
+QUIZ: One test that proves I learned the month's material
+MONTHLY CLIMAX TASK: One larger real project I can publish that combines all 4 weeks
+REWARD: One tangible reward I claim only after completing the climax task
 
 Rules:
 - Beginner to advanced, in order
-- Tasks must be checkable (done / not done)
-- No vague advice
-- Exactly 3 TASKs, 1 QUIZ, 1 PROJECT per month
-- Number months sequentially from 1 to ${months}
-- Use EXACT labels MONTH, TASK, QUIZ, PROJECT â€” no markdown, no bold, no bullets
+- Every task must be checkable (done / not done) and doable in one sitting
+- Name real, findable resources (channels, courses, docs, books)
+- Exactly 4 WEEK blocks per month, each with 1 LEARN, 1 READ, 1 TASK
+- Exactly 1 QUIZ, 1 MONTHLY CLIMAX TASK, 1 REWARD per month
+- No vague advice, no markdown, no bold, no bullets
+- Number months sequentially 1 to ${months}
 - Start immediately with "MONTH 1 -". No preamble.`,
   },
   skill: {
@@ -48,26 +64,43 @@ Skill I want to master: ${goal}
 Timeframe: ${months} months
 My current level: ${level}
 
-Design a ${months}-month mastery plan.
+Design a ${months}-month mastery plan with weekly detail inside each month.
 
-For EACH month, output strictly:
+For EACH month output strictly:
 
-MONTH 1 - Month Title
+MONTH X - Month Title
+MONTH GOAL: One sentence stating the mastery outcome
+WEEK 1 - Week Title
+LEARN: Concrete video or course resource with time box
+READ: Concrete written resource with time box
 TASK: Concrete practice task with time box
+WEEK 2 - Week Title
+LEARN: Concrete video or course resource with time box
+READ: Concrete written resource with time box
 TASK: Concrete practice task with time box
+WEEK 3 - Week Title
+LEARN: Concrete video or course resource with time box
+READ: Concrete written resource with time box
 TASK: Concrete practice task with time box
-QUIZ: A self-check that proves understanding
-PROJECT: A small shippable artifact
+WEEK 4 - Week Title
+LEARN: Concrete video or course resource with time box
+READ: Concrete written resource with time box
+TASK: Concrete practice task with time box
+QUIZ: A self-check that proves understanding of the full month
+MONTHLY CLIMAX TASK: A larger shippable artifact combining all 4 weeks
+REWARD: A self-granted reward unlocked only by finishing the climax task
 
 Rules:
 - Progressive difficulty, never skipping fundamentals
-- Every task must be doable in one sitting
-- Exactly 3 TASK lines, 1 QUIZ line, 1 PROJECT line per month
-- Output raw lines only â€” no headers, no markdown, no bullet points
+- Every weekly task must be doable in one sitting
+- Name real, findable resources
+- Exactly 4 WEEK blocks per month, each with 1 LEARN, 1 READ, 1 TASK
+- Exactly 1 QUIZ, 1 MONTHLY CLIMAX TASK, 1 REWARD per month
+- Output raw lines only - no headers, no markdown, no bullet points
 - Begin output with "MONTH 1 -"`,
   },
   habit: {
-    label: 'Habit',
+    label: 'Endurance',
     icon: Trophy,
     build: (goal, months, level) => `You are an experienced endurance coach.
 
@@ -75,53 +108,100 @@ My goal: ${goal}
 Timeframe: ${months} months
 Current fitness level: ${level}
 
-Build a ${months}-month progressive training plan.
+Build a ${months}-month progressive training plan with weekly workouts inside each month.
 
-For EACH month, use this EXACT structure:
+For EACH month use this EXACT structure:
 
-MONTH 1 - Month Title
-TASK: Specific workout or drill with duration
-TASK: Specific workout or drill with duration
-TASK: Specific workout or drill with duration
-QUIZ: A self-assessment to confirm progress
-PROJECT: A milestone run, event, or test
+MONTH X - Month Title
+MONTH GOAL: One measurable outcome for the month
+WEEK 1 - Week Title
+LEARN: Specific lesson or tutorial to watch with duration
+READ: Specific guide or documentation to read with duration
+DRILL: Specific measurable practice drill with duration
+WEEK 2 - Week Title
+LEARN: Specific lesson or tutorial to watch with duration
+READ: Specific guide or documentation to read with duration
+DRILL: Specific measurable practice drill with duration
+WEEK 3 - Week Title
+LEARN: Specific lesson or tutorial to watch with duration
+READ: Specific guide or documentation to read with duration
+DRILL: Specific measurable practice drill with duration
+WEEK 4 - Week Title
+LEARN: Specific lesson or tutorial to watch with duration
+READ: Specific guide or documentation to read with duration
+DRILL: Specific measurable practice drill with duration
+QUIZ: A self-assessment to confirm progress for the month
+MONTHLY CLIMAX TASK: A milestone project or test that proves the month's training paid off
+REWARD: A recovery reward unlocked only after the climax task is complete
 
 Rules:
-- Safe progression, avoid injury
-- Every task must be measurable
-- 3 TASKs, 1 QUIZ, 1 PROJECT per month
+- Safe progression, avoid burnout
+- Every drill must be measurable (time, count, or output)
+- Name real, findable resources
+- Exactly 4 WEEK blocks per month, each with 1 LEARN, 1 READ, 1 DRILL
+- Exactly 1 QUIZ, 1 MONTHLY CLIMAX TASK, 1 REWARD per month
 - No markdown, no bold, no bullets
 - Start with "MONTH 1 -"`,
   },
 }
 
 const FORMAT_EXAMPLE = `MONTH 1 - Python & Math Foundations
-TASK: Install Python 3.11 and set up a virtual environment (45m)
-TASK: Practice NumPy array slicing with 10 exercises (60m)
-TASK: Write 5 clean functions with type hints (45m)
-QUIZ: Explain lists vs tuples vs sets in writing
-PROJECT: Build a CLI Expense Tracker that saves to JSON
+MONTH GOAL: Set up a solid Python and math base for AI work.
+WEEK 1 - Environment Setup
+LEARN: Corey Schafer "Python Tutorial for Beginners 1: Install and Setup" on YouTube (20m)
+READ: Python docs "Using Python on Windows/macOS" getting started section (15m)
+TASK: Install Python 3.11, create a virtual environment, and run a hello script (30m)
+WEEK 2 - Python Basics
+LEARN: freeCodeCamp "Python for Beginners" first hour on YouTube (60m)
+READ: Automate the Boring Stuff chapter 1 "Python Basics" (25m)
+TASK: Write 5 small functions using variables, loops, and conditionals (45m)
+WEEK 3 - Data Structures
+LEARN: Corey Schafer "Python Lists, Tuples, Sets" on YouTube (25m)
+READ: Python docs "Data Structures" tutorial section (20m)
+TASK: Solve 10 list/dict exercises on W3Schools Python Exercises (45m)
+WEEK 4 - Math for AI
+LEARN: 3Blue1Brown "Essence of linear algebra" chapter 1 on YouTube (15m)
+READ: Khan Academy "Vectors and spaces" intro article (20m)
+TASK: Compute vector dot products and matrix multiply for 5 examples with NumPy (45m)
+QUIZ: Explain lists vs tuples vs sets and compute one dot product by hand
+MONTHLY CLIMAX TASK: Build and publish a CLI calculator that uses NumPy for vector operations
+REWARD: Watch one favorite movie guilt-free after publishing the CLI project
 
-MONTH 2 - Data Pipelines & APIs
-TASK: Build a REST API with FastAPI (90m)
-TASK: Consume a public API and normalize the data (60m)
-TASK: Add error handling + tests to your API (75m)
-QUIZ: Trace a request from route â†’ handler â†’ response
-PROJECT: Deploy your FastAPI app to a free host`
+MONTH 2 - Data & APIs
+MONTH GOAL: Fetch, clean, and serve data through a simple API.
+WEEK 1 - Working with Data
+LEARN: Corey Schafer "Python Pandas Tutorial Part 1" on YouTube (30m)
+READ: Pandas "10 minutes to pandas" documentation (20m)
+TASK: Load a CSV and compute 5 summary stats with Pandas (45m)
+WEEK 2 - HTTP & APIs
+LEARN: Corey Schafer "Python Requests Tutorial" on YouTube (25m)
+READ: MDN "HTTP overview" article (15m)
+TASK: Fetch data from a public API and print 5 normalized fields (40m)
+WEEK 3 - Build an API
+LEARN: FastAPI official "Tutorial - User Guide" first steps video by Bitfumes (30m)
+READ: FastAPI docs "First Steps" page (15m)
+TASK: Build a FastAPI endpoint that returns JSON from a local file (60m)
+WEEK 4 - Testing & Errors
+LEARN: Corey Schafer "Python Unit Testing" on YouTube (30m)
+READ: FastAPI docs "Handling Errors" page (15m)
+TASK: Add input validation and 3 tests to your FastAPI endpoint (60m)
+QUIZ: Trace a request from route to handler to response and explain one status code
+MONTHLY CLIMAX TASK: Deploy a FastAPI app that serves cleaned public-API data
+REWARD: Order your favorite meal after the deployed app passes your 3 tests`
 
 const PROMPT_RULES = [
-  { icon: Layers, text: 'Uses exact labels: MONTH, TASK, QUIZ, PROJECT â€” nothing else.' },
-  { icon: Zap, text: '3 TASKs Â· 1 QUIZ Â· 1 PROJECT for each month, in order.' },
-  { icon: Info, text: 'No markdown, no bold, no bullets â€” plain lines only.' },
-  { icon: CircleDot, text: 'Month numbers must be sequential, starting at 1.' },
-  { icon: ListChecks, text: 'Every task must be doable and checkable â€” no vague advice.' },
-  { icon: Clock, text: 'Include a rough time estimate for each task.' },
+  { icon: Layers, text: 'Each month has 4 WEEK blocks with LEARN, READ, TASK (or DRILL).' },
+  { icon: Zap, text: 'Each month ends with QUIZ, MONTHLY CLIMAX TASK, and REWARD.' },
+  { icon: Target, text: 'MONTH GOAL states the measurable outcome for the month.' },
+  { icon: Info, text: 'No markdown, no bold, no bullets - plain lines only.' },
+  { icon: CircleDot, text: 'Month and week numbers are sequential, starting at 1.' },
+  { icon: Clock, text: 'Every LEARN/READ/TASK/DRILL includes a time estimate.' },
 ]
 
 const SHORTCUTS = [
-  { keys: ['âŒ˜', 'â†µ'], action: 'Parse plan' },
-  { keys: ['âŒ˜', 'â‡§', 'C'], action: 'Copy prompt' },
-  { keys: ['âŒ˜', 'L'], action: 'Load example' },
+  { keys: ['Ctrl', 'Enter'], action: 'Parse plan' },
+  { keys: ['Ctrl', 'Shift', 'C'], action: 'Copy prompt' },
+  { keys: ['Ctrl', 'L'], action: 'Load example' },
   { keys: ['Esc'], action: 'Clear textarea' },
 ]
 
@@ -133,48 +213,73 @@ const AI_LINKS = [
 
 const spring = { type: 'spring', stiffness: 240, damping: 24 }
 
-/* â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ PARSER HELPERS â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ */
-const LABELS = ['MONTH', 'TASK', 'QUIZ', 'PROJECT']
+/* ----------- PARSER HELPERS ----------- */
+const COUNT_LABELS = ['MONTH', 'WEEK', 'LEARN', 'READ', 'TASK', 'DRILL', 'QUIZ', 'CLIMAX', 'REWARD']
 
 function analyzePlan(text) {
   const lines = text.split('\n')
-  const counts = { MONTH: 0, TASK: 0, QUIZ: 0, PROJECT: 0 }
+  const counts = { MONTH: 0, WEEK: 0, LEARN: 0, READ: 0, TASK: 0, DRILL: 0, QUIZ: 0, CLIMAX: 0, REWARD: 0 }
   for (const raw of lines) {
-    const line = raw.trim()
-    for (const label of LABELS) {
-      if (line.toUpperCase().startsWith(label)) { counts[label]++; break }
-    }
+    const line = raw.trim().toUpperCase()
+    if (!line) continue
+    if (line.startsWith('MONTH GOAL')) continue
+    if (line.startsWith('MONTHLY CLIMAX TASK') || line.startsWith('CLIMAX TASK')) { counts.CLIMAX++; continue }
+    if (line.startsWith('MONTH ')) { counts.MONTH++; continue }
+    if (line.startsWith('WEEK ')) { counts.WEEK++; continue }
+    if (line.startsWith('LEARN')) { counts.LEARN++; continue }
+    if (line.startsWith('READ')) { counts.READ++; continue }
+    if (line.startsWith('DRILL')) { counts.DRILL++; continue }
+    if (line.startsWith('TASK')) { counts.TASK++; continue }
+    if (line.startsWith('QUIZ')) { counts.QUIZ++; continue }
+    if (line.startsWith('REWARD')) { counts.REWARD++; continue }
   }
   const months = counts.MONTH
-  const complete = months > 0 && counts.TASK >= months * 3 && counts.QUIZ >= months && counts.PROJECT >= months
+  const actions = counts.TASK + counts.DRILL
+  const expectedActions = months * 4
+  const complete = months > 0 && counts.WEEK >= months * 4 && actions >= expectedActions && counts.QUIZ >= months && counts.CLIMAX >= months && counts.REWARD >= months
+  const expectedTotal = months > 0 ? months * (4 + 4 + 4 + 4 + 1 + 1 + 1) : 1 // weeks + learn + read + action + quiz + climax + reward
+  const actualTotal = counts.WEEK + counts.LEARN + counts.READ + actions + counts.QUIZ + counts.CLIMAX + counts.REWARD
   return {
     counts, months, complete,
+    actions,
     charCount: text.length,
     lineCount: lines.filter((l) => l.trim()).length,
     canParse: text.length >= 50 && months > 0,
-    progress: months > 0 ? Math.min(100, Math.round((counts.TASK + counts.QUIZ + counts.PROJECT) / (months * 5) * 100)) : 0,
+    progress: months > 0 ? Math.min(100, Math.round((actualTotal / expectedTotal) * 100)) : 0,
   }
 }
 
 function parsePreview(text) {
   const months = []
   let current = null
+  let currentWeek = null
   for (const raw of text.split('\n')) {
     const line = raw.trim()
     if (!line) continue
-    const mMonth = line.match(/^MONTH\s+(\d+)\s*[-â€“â€”:]\s*(.+)$/i)
+    const mMonth = line.match(/^MONTH\s+(\d+)\s*[-–:]\s*(.+)$/i)
     if (mMonth) {
-      current = { monthNumber: +mMonth[1], title: mMonth[2], tasks: [], quizzes: [], projects: [] }
+      current = { monthNumber: +mMonth[1], title: mMonth[2], goal: '', weeks: [], quizzes: [], climaxes: [], rewards: [] }
       months.push(current)
+      currentWeek = null
       continue
     }
     if (!current) continue
-    const mTask = line.match(/^TASK\s*[:-]\s*(.+)$/i)
+    const mGoal = line.match(/^MONTH\s+GOAL\s*[:-]\s*(.+)$/i)
+    const mWeek = line.match(/^WEEK\s+(\d+)\s*[-–:]\s*(.+)$/i)
+    const mLearn = line.match(/^LEARN\s*[:-]\s*(.+)$/i)
+    const mRead = line.match(/^READ\s*[:-]\s*(.+)$/i)
+    const mTask = line.match(/^(?:TASK|DRILL)\s*[:-]\s*(.+)$/i)
     const mQuiz = line.match(/^QUIZ\s*[:-]\s*(.+)$/i)
-    const mProj = line.match(/^PROJECT\s*[:-]\s*(.+)$/i)
-    if (mTask) current.tasks.push(mTask[1])
-    else if (mQuiz) current.quizzes.push(mQuiz[1])
-    else if (mProj) current.projects.push(mProj[1])
+    const mClimax = line.match(/^(?:MONTHLY\s+CLIMAX\s+TASK|CLIMAX\s+TASK|PROJECT)\s*[:-]\s*(.+)$/i)
+    const mReward = line.match(/^REWARD\s*[:-]\s*(.+)$/i)
+    if (mGoal) { current.goal = mGoal[1]; continue }
+    if (mWeek) { currentWeek = { number: +mWeek[1], title: mWeek[2], learn: '', read: '', task: '' }; current.weeks.push(currentWeek); continue }
+    if (mLearn) { if (currentWeek) currentWeek.learn = mLearn[1]; continue }
+    if (mRead) { if (currentWeek) currentWeek.read = mRead[1]; continue }
+    if (mTask) { if (currentWeek) currentWeek.task = mTask[1]; continue }
+    if (mQuiz) { current.quizzes.push(mQuiz[1]); continue }
+    if (mClimax) { current.climaxes.push(mClimax[1]); continue }
+    if (mReward) { current.rewards.push(mReward[1]); continue }
   }
   return months
 }
@@ -186,7 +291,7 @@ function loadDraft() {
   } catch { return null }
 }
 
-/* â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ SUBCOMPONENTS â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ */
+/* ----------- SUBCOMPONENTS ----------- */
 function StepIndicator() {
   const steps = ['Describe', 'Prompt', 'Preview']
   const current = 2
@@ -229,12 +334,12 @@ function StatusChip({ stats }) {
   )
   return (
     <span className="inline-flex items-center gap-1.5 rounded-full bg-amber-50 px-3 py-1 text-label-xs font-medium text-amber-700">
-      <AlertCircle className="h-3 w-3" /> Incomplete â€” parse anyway?
+      <AlertCircle className="h-3 w-3" /> Incomplete - parse anyway?
     </span>
   )
 }
 
-/* â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ MAIN PAGE â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ */
+/* ----------- MAIN PAGE ----------- */
 export default function ImportPage() {
   const draft = loadDraft()
   const goalTitle = draft?.goalTitle ?? 'Become an AI Engineer'
@@ -304,14 +409,14 @@ export default function ImportPage() {
     <div className="min-h-screen w-full bg-[#f5f6fb] dark:bg-dark-surface-variant text-charcoal dark:text-dark-on-surface font-body antialiased">
       <main className="mx-auto w-full max-w-6xl px-4 py-8 lg:px-8 lg:py-12">
 
-        {/* â”€â”€â”€ Header â”€â”€â”€ */}
+        {/* --- Header --- */}
         <motion.header initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} className="mb-8">
           <div className="mb-2 flex items-center gap-2 text-label-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">
             <span>Goals</span><span>/</span><span className="text-electric-indigo">New goal</span>
           </div>
           <h1 className="font-headline text-2xl font-semibold lg:text-3xl">Copy the AI prompt, paste the result</h1>
           <p className="mt-2 max-w-2xl text-body-md text-light-on-surface-variant dark:text-dark-on-surface-variant">
-            Send the structured prompt to any AI. Paste its monthly breakdown below â€” we'll parse it into your plan.
+            Send the structured prompt to any AI. Paste its monthly breakdown below - we will parse it into your plan.
           </p>
         </motion.header>
 
@@ -321,7 +426,7 @@ export default function ImportPage() {
 
         <div className="grid grid-cols-1 gap-8 lg:grid-cols-[minmax(0,1fr)_340px]">
 
-          {/* â”€â”€â”€ Workspace â”€â”€â”€ */}
+          {/* --- Workspace --- */}
           <motion.section initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} className="flex flex-col gap-6">
 
             {/* Prompt block */}
@@ -357,7 +462,7 @@ export default function ImportPage() {
               <div className="relative bg-slate-navy">
                 <div className="flex items-center justify-between border-b border-white/10 px-4 py-2">
                   <span className="text-label-xs uppercase tracking-wider text-white/60">
-                    {PROMPT_VARIANTS[variant].label} Â· {months} months Â· {level}
+                    {PROMPT_VARIANTS[variant].label} - {months} months - {level}
                   </span>
                   <button onClick={copyPrompt} className="inline-flex items-center gap-1.5 rounded-full bg-electric-indigo px-3 py-1 text-label-xs font-headline text-white transition hover:bg-electric-indigo-hover">
                     {copied ? <><Check className="h-3 w-3" /> Copied</> : <><Copy className="h-3 w-3" /> Copy</>}
@@ -406,21 +511,21 @@ export default function ImportPage() {
                     value={aiAnswer}
                     onChange={(e) => setAiAnswer(e.target.value)}
                     spellCheck={false}
-                    rows={10}
-                    placeholder={'MONTH 1 - Foundations\nTASK: ...\nTASK: ...\nTASK: ...\nQUIZ: ...\nPROJECT: ...\n\nMONTH 2 - ...'}
+                    rows={12}
+                    placeholder={'MONTH 1 - Foundations\nMONTH GOAL: ...\nWEEK 1 - ...\nLEARN: ...\nREAD: ...\nTASK: ...\n...\nQUIZ: ...\nMONTHLY CLIMAX TASK: ...\nREWARD: ...'}
                     className="h-full w-full resize-none bg-transparent p-4 font-mono text-xs leading-relaxed text-charcoal outline-none placeholder:text-light-on-surface-variant/60 dark:text-dark-on-surface dark:placeholder:text-dark-on-surface-variant/60"
                   />
                 </div>
                 <div className="mt-2 flex flex-wrap items-center justify-between gap-2">
                   <p className="flex flex-wrap items-center gap-x-2 gap-y-1 text-label-xs text-light-on-surface-variant dark:text-dark-on-surface-variant">
-                    <kbd className="rounded bg-black/5 px-1.5 py-0.5 font-mono dark:bg-white/10">âŒ˜â†µ</kbd>
+                    <kbd className="rounded bg-black/5 px-1.5 py-0.5 font-mono dark:bg-white/10">Ctrl+Enter</kbd>
                     <span>parse</span>
-                    <span>Â·</span>
+                    <span>-</span>
                     <kbd className="rounded bg-black/5 px-1.5 py-0.5 font-mono dark:bg-white/10">Esc</kbd>
                     <span>clear</span>
                   </p>
                   <span className="font-mono text-label-xs tabular-nums text-light-on-surface-variant dark:text-dark-on-surface-variant">
-                    {stats.charCount.toLocaleString()} chars Â· {stats.lineCount} lines
+                    {stats.charCount.toLocaleString()} chars - {stats.lineCount} lines
                   </span>
                 </div>
               </div>
@@ -434,13 +539,13 @@ export default function ImportPage() {
               <div className="flex items-center gap-3">
                 <StatusChip stats={stats} />
                 <Button variant="primary" onClick={handleParse} disabled={!stats.canParse || isParsing} className="min-w-[140px] gap-1.5 disabled:cursor-not-allowed disabled:opacity-50">
-                  {isParsing ? <><Loader2 className="h-4 w-4 animate-spin" /> Parsingâ€¦</> : <>Parse <ArrowRight className="h-4 w-4" /></>}
+                  {isParsing ? <><Loader2 className="h-4 w-4 animate-spin" /> Parsing...</> : <>Parse <ArrowRight className="h-4 w-4" /></>}
                 </Button>
               </div>
             </div>
           </motion.section>
 
-          {/* â”€â”€â”€ Sidebar â”€â”€â”€ */}
+          {/* --- Sidebar --- */}
           <aside className="flex flex-col gap-5">
 
             {/* Live summary */}
@@ -451,17 +556,21 @@ export default function ImportPage() {
                   <Sparkles className="h-3 w-3" /> Your plan
                 </span>
                 <h2 className="relative mt-3 font-headline text-lg leading-tight">{goalTitle}</h2>
-                <p className="relative mt-1 text-label-sm text-white/70">{category} Â· {months} months Â· {level}</p>
+                <p className="relative mt-1 text-label-sm text-white/70">{category} - {months} months - {level}</p>
                 {startLabel && <p className="relative mt-1 text-label-xs text-white/60">Starts {startLabel}</p>}
               </div>
-              <div className="grid grid-cols-2 border-t border-white/10">
+              <div className="grid grid-cols-3 border-t border-white/10">
                 <div className="p-3 text-center">
                   <span className="block font-headline text-title-md tabular-nums">{stats.months}</span>
-                  <span className="text-label-xs text-white/60">Months detected</span>
+                  <span className="text-label-xs text-white/60">Months</span>
                 </div>
                 <div className="border-l border-white/10 p-3 text-center">
-                  <span className="block font-headline text-title-md tabular-nums">{stats.counts.TASK}</span>
-                  <span className="text-label-xs text-white/60">Tasks detected</span>
+                  <span className="block font-headline text-title-md tabular-nums">{stats.counts.WEEK}</span>
+                  <span className="text-label-xs text-white/60">Weeks</span>
+                </div>
+                <div className="border-l border-white/10 p-3 text-center">
+                  <span className="block font-headline text-title-md tabular-nums">{stats.actions}</span>
+                  <span className="text-label-xs text-white/60">Tasks</span>
                 </div>
               </div>
               <div className="px-5 pb-5">
@@ -488,18 +597,23 @@ export default function ImportPage() {
               </ul>
             </motion.div>
 
-            {/* Preview link */}
+            {/* Detected months */}
             {preview.length > 0 && (
               <motion.div initial={{ opacity: 0, x: 12 }} animate={{ opacity: 1, x: 0 }} transition={{ delay: 0.12 }} className="rounded-2xl border border-hairline bg-light-surface p-5 dark:border-dark-outline dark:bg-dark-surface">
                 <div className="mb-2 flex items-center gap-2">
                   <Eye className="h-4 w-4 text-electric-indigo" />
                   <h3 className="font-headline text-label-sm">Detected months</h3>
                 </div>
-                <ul className="flex flex-col gap-1.5">
+                <ul className="flex flex-col gap-2">
                   {preview.map((m) => (
-                    <li key={m.monthNumber} className="flex items-center gap-2 text-label-xs">
-                      <span className="rounded-full bg-electric-indigo/10 px-2 py-0.5 font-headline text-electric-indigo">M{m.monthNumber}</span>
-                      <span className="truncate">{m.title}</span>
+                    <li key={m.monthNumber} className="text-label-xs">
+                      <div className="flex items-center gap-2">
+                        <span className="rounded-full bg-electric-indigo/10 px-2 py-0.5 font-headline text-electric-indigo">M{m.monthNumber}</span>
+                        <span className="truncate font-medium">{m.title}</span>
+                      </div>
+                      <p className="mt-0.5 pl-9 text-[11px] text-light-on-surface-variant dark:text-dark-on-surface-variant">
+                        {m.weeks.length} weeks - {m.climaxes.length} climax - {m.rewards.length ? 'reward set' : 'no reward'}
+                      </p>
                     </li>
                   ))}
                 </ul>
@@ -545,7 +659,7 @@ export default function ImportPage() {
             >
               <div className="mb-4 flex items-center justify-between">
                 <h3 className="font-headline text-title-md">Keyboard shortcuts</h3>
-                <button onClick={() => setShowShortcuts(false)} className="rounded-md p-1.5 hover:bg-black/5 dark:hover:bg-white/5" aria-label="Close">Ã—</button>
+                <button onClick={() => setShowShortcuts(false)} className="rounded-md p-1.5 hover:bg-black/5 dark:hover:bg-white/5" aria-label="Close">x</button>
               </div>
               <ul className="flex flex-col gap-2">
                 {SHORTCUTS.map((s) => (
@@ -566,6 +680,3 @@ export default function ImportPage() {
     </div>
   )
 }
-
-
-

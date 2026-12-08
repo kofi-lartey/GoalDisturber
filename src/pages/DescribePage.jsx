@@ -44,7 +44,23 @@ function daysInMonth(monthIndex) {
 }
 function buildPromptPreview(goalTitle, months, level) {
   const goal = goalTitle.trim() || 'your goal'
-  return `Act as an expert career coach and mentor.\n\nI want to become: ${goal}\nTimeframe: ${months} months\nMy current level: ${level}\n\nCreate a ${months}-month step-by-step plan.\n\nFor EACH month (1 to ${months}), use this EXACT format...`
+  return `Act as an expert career coach and mentor.
+
+I want to become: ${goal}
+Timeframe: ${months} months
+My current level: ${level}
+
+Create a ${months}-month step-by-step plan. For EACH month expand into a detailed weekly breakdown.
+
+For EACH month use this EXACT structure:
+MONTH X - Month Title
+MONTH GOAL: One sentence outcome
+WEEK 1-4: each with LEARN, READ, TASK (named resource + time estimate)
+QUIZ: One test that proves the month's material
+MONTHLY CLIMAX TASK: One larger real project combining all 4 weeks
+REWARD: One tangible reward claimed only after the climax task
+
+Rules: 4 WEEK blocks per month, real named resources, checkable tasks, no markdown/bullets. Start with "MONTH 1 -".`
 }
 function loadDraft() {
   try {
@@ -382,10 +398,11 @@ export default function DescribePage() {
                 <h2 className="relative mt-3 font-headline text-lg leading-tight">{goalTitle || 'Untitled goal'}</h2>
                 <p className="relative mt-1 text-label-sm text-white/70">{category} Â· {duration} months Â· {level}</p>
               </div>
-              <div className="grid grid-cols-3 border-t border-white/10">
+                            <div className="grid grid-cols-4 border-t border-white/10">
                 <div className="p-3 text-center"><span className="block font-headline text-title-md">{duration}</span><span className="text-label-xs text-white/60">Months</span></div>
-                <div className="border-x border-white/10 p-3 text-center"><span className="block font-headline text-title-md">3</span><span className="text-label-xs text-white/60">Tasks/mo</span></div>
-                <div className="p-3 text-center"><span className="block font-headline text-title-md">1</span><span className="text-label-xs text-white/60">Project</span></div>
+                <div className="border-l border-white/10 p-3 text-center"><span className="block font-headline text-title-md">4</span><span className="text-label-xs text-white/60">Weeks/mo</span></div>
+                <div className="border-l border-white/10 p-3 text-center"><span className="block font-headline text-title-md">1</span><span className="text-label-xs text-white/60">Climax/mo</span></div>
+                <div className="border-l border-white/10 p-3 text-center"><span className="block font-headline text-title-md">1</span><span className="text-label-xs text-white/60">Reward/mo</span></div>
               </div>
               <div className="border-t border-white/10 px-5 py-3">
                 <p className="text-label-xs text-white/60">Start date</p>
@@ -453,3 +470,4 @@ export default function DescribePage() {
     </div>
   )
 }
+

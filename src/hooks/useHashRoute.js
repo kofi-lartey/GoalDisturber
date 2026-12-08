@@ -28,6 +28,10 @@ const ROUTES = new Set([
   'integrations',
   'feed',
   'accountability',
+  'goals',
+  'curriculum',
+  'curriculum-month',
+  'curriculum-checklist',
 ])
 
 function readRoute() {

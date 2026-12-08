@@ -1,41 +1,97 @@
-﻿import { useCallback, useEffect, useMemo, useState } from 'react'
-import { ArrowLeft, Check, Save, Globe, Lock, Info, Loader2, Plus, Trash2 } from 'lucide-react'
+import { useCallback, useEffect, useMemo, useState } from 'react'
+import { ArrowLeft, Check, Save, Globe, Lock, Info, Loader2, Plus, Trash2, ChevronDown, ChevronRight, Trophy, Flag } from 'lucide-react'
 import { Button } from '../components/ui'
 
 const STORAGE = { answer: 'goal-disturber-ai-answer', draft: 'goal-disturber-parse-draft', saved: 'goal-disturber-saved-goal' }
-const FALLBACK = `MONTH 1 - Foundations\nTASK: Set up your workspace (45m)\nTASK: Learn the basics (60m)\nTASK: Build a small exercise (45m)\nQUIZ: Explain the core concepts\nPROJECT: Complete a starter project`
+const FALLBACK = `MONTH 1 - Foundations
+MONTH GOAL: Build a solid base for the goal.
+WEEK 1 - Setup
+LEARN: Official getting-started tutorial (30m)
+READ: Official documentation intro (20m)
+TASK: Set up your workspace and complete the first exercise (45m)
+WEEK 2 - Core Concepts
+LEARN: Beginner video lesson from a trusted channel (45m)
+READ: Beginner guide chapter on core concepts (20m)
+TASK: Practice the core concept with 5 small exercises (45m)
+WEEK 3 - Applied Practice
+LEARN: Hands-on walkthrough video (45m)
+READ: How-to article from official docs (20m)
+TASK: Build a small working example from scratch (60m)
+WEEK 4 - Review
+LEARN: Summary/crash-course video (30m)
+READ: Cheat sheet or reference page (15m)
+TASK: Refactor and document your small example (45m)
+QUIZ: Explain the 3 core concepts from this month in your own words
+MONTHLY CLIMAX TASK: Ship a small public project that combines weeks 1-4
+REWARD: Take a favorite guilt-free break after shipping the project`
 
 function uid(p) { return `${p}-${Math.random().toString(36).slice(2, 8)}` }
+
 function parsePlan(text) {
-  const out = []; let month = null
+  const out = []
+  let month = null
+  let week = null
   text.split('\n').forEach((raw) => {
     const line = raw.trim()
+    if (!line) return
     const m = line.match(/^MONTH\s+(\d+)\s*[-–:]\s*(.+)$/i)
-    if (m) { month = { id: uid('m'), number: Number(m[1]), title: m[2].trim(), tasks: [], quizzes: [], projects: [] }; out.push(month); return }
+    if (m) {
+      month = { id: uid('m'), number: Number(m[1]), title: m[2].trim(), goal: '', weeks: [], tasks: [], quizzes: [], projects: [], rewards: [] }
+      out.push(month); week = null; return
+    }
     if (!month) return
-    const t = line.match(/^TASK\s*[:-]\s*(.+)$/i); const q = line.match(/^QUIZ\s*[:-]\s*(.+)$/i); const p = line.match(/^PROJECT\s*[:-]\s*(.+)$/i)
-    if (t) month.tasks.push({ id: uid('t'), text: t[1].trim() })
-    else if (q) month.quizzes.push({ id: uid('q'), text: q[1].trim() })
-    else if (p) month.projects.push({ id: uid('p'), text: p[1].trim() })
+    const mGoal = line.match(/^MONTH\s+GOAL\s*[:-]\s*(.+)$/i)
+    const mWeek = line.match(/^WEEK\s+(\d+)\s*[-–:]\s*(.+)$/i)
+    const mLearn = line.match(/^LEARN\s*[:-]\s*(.+)$/i)
+    const mRead = line.match(/^READ\s*[:-]\s*(.+)$/i)
+    const mTask = line.match(/^(?:TASK|DRILL)\s*[:-]\s*(.+)$/i)
+    const mQuiz = line.match(/^QUIZ\s*[:-]\s*(.+)$/i)
+    const mClimax = line.match(/^(?:MONTHLY\s+CLIMAX\s+TASK|CLIMAX\s+TASK|PROJECT)\s*[:-]\s*(.+)$/i)
+    const mReward = line.match(/^REWARD\s*[:-]\s*(.+)$/i)
+
+    if (mGoal) { month.goal = mGoal[1].trim(); return }
+    if (mWeek) { week = { id: uid('w'), number: Number(mWeek[1]), title: mWeek[2].trim(), learn: '', read: '', task: '' }; month.weeks.push(week); return }
+    if (mLearn) { if (week) week.learn = mLearn[1].trim(); else month.tasks.push({ id: uid('t'), text: mLearn[1].trim(), kind: 'learn' }); return }
+    if (mRead) { if (week) week.read = mRead[1].trim(); else month.tasks.push({ id: uid('t'), text: mRead[1].trim(), kind: 'read' }); return }
+    if (mTask) { if (week) week.task = mTask[1].trim(); else month.tasks.push({ id: uid('t'), text: mTask[1].trim(), kind: 'task' }); return }
+    if (mQuiz) { month.quizzes.push({ id: uid('q'), text: mQuiz[1].trim() }); return }
+    if (mClimax) { month.projects.push({ id: uid('p'), text: mClimax[1].trim() }); return }
+    if (mReward) { month.rewards.push({ id: uid('r'), text: mReward[1].trim() }); return }
   })
+  // Back-compat: if no weeks parsed but tasks exist, keep them as-is
   return out
+}
+
+function normalizePlan(plan) {
+  return (Array.isArray(plan) ? plan : []).map((m) => ({
+    id: m.id || uid('m'),
+    number: m.number || 0,
+    title: m.title || '',
+    goal: m.goal || '',
+    weeks: Array.isArray(m.weeks) ? m.weeks.map((w) => ({ id: w.id || uid('w'), number: w.number || 0, title: w.title || '', learn: w.learn || '', read: w.read || '', task: w.task || '' })) : [],
+    tasks: Array.isArray(m.tasks) ? m.tasks : [],
+    quizzes: Array.isArray(m.quizzes) ? m.quizzes : [],
+    projects: Array.isArray(m.projects) ? m.projects : [],
+    rewards: Array.isArray(m.rewards) ? m.rewards : [],
+  }))
 }
 
 export default function ParsePage() {
   const initial = useMemo(() => {
     if (typeof window === 'undefined') return { plan: [], fellBack: false, meta: {} }
     const draft = sessionStorage.getItem(STORAGE.draft)
-    if (draft) { try { const p = JSON.parse(draft); if (Array.isArray(p)) return { plan: p, fellBack: false, meta: {} }; return { plan: Array.isArray(p?.plan) ? p.plan : [], fellBack: false, meta: p?.meta || {} } } catch {} }
+    if (draft) { try { const p = JSON.parse(draft); if (Array.isArray(p)) return { plan: normalizePlan(p), fellBack: false, meta: {} }; return { plan: normalizePlan(p?.plan), fellBack: false, meta: p?.meta || {} } } catch {} }
     const answer = sessionStorage.getItem(STORAGE.answer) || ''
     let meta = {}; try { meta = JSON.parse(sessionStorage.getItem('goal-disturber-description') || '{}') } catch {}
     if (!answer.trim()) return { plan: parsePlan(FALLBACK), fellBack: true, meta }
-    return { plan: parsePlan(answer), fellBack: false, meta }
+    return { plan: normalizePlan(parsePlan(answer)), fellBack: false, meta }
   }, [])
 
   const [plan, setPlan] = useState(initial.plan)
   const [visibility, setVisibility] = useState(initial.meta?.visibility === 'private' ? 'private' : 'public')
   const [saved, setSaved] = useState(false)
   const [saving, setSaving] = useState(false)
+  const [openMonths, setOpenMonths] = useState(() => new Set(initial.plan.map((m) => m.id)))
 
   useEffect(() => { try { sessionStorage.setItem(STORAGE.draft, JSON.stringify({ plan, meta: { ...(initial.meta || {}), visibility } })) } catch {} }, [plan, visibility, initial.meta])
 
@@ -49,14 +105,19 @@ export default function ParsePage() {
 
   const totals = useMemo(() => ({
     months: plan.length,
-    tasks: plan.reduce((n, m) => n + m.tasks.length, 0),
+    weeks: plan.reduce((n, m) => n + (m.weeks?.length || 0), 0),
+    actions: plan.reduce((n, m) => n + (m.weeks?.length || 0) + (m.tasks?.length || 0), 0),
     quizzes: plan.reduce((n, m) => n + m.quizzes.length, 0),
-    projects: plan.reduce((n, m) => n + m.projects.length, 0),
+    climaxes: plan.reduce((n, m) => n + m.projects.length, 0),
+    rewards: plan.reduce((n, m) => n + (m.rewards?.length || 0), 0),
   }), [plan])
 
   const updateItem = (mid, type, id, text) => { if (saved) return; setPlan((prev) => prev.map((m) => m.id !== mid ? m : { ...m, [type]: m[type].map((i) => i.id === id ? { ...i, text } : i) })) }
   const addItem = (mid, type) => { if (saved) return; setPlan((prev) => prev.map((m) => m.id !== mid ? m : { ...m, [type]: [...m[type], { id: uid(type[0]), text: '' }] })) }
   const removeItem = (mid, type, id) => { if (saved) return; setPlan((prev) => prev.map((m) => m.id !== mid ? m : { ...m, [type]: m[type].filter((i) => i.id !== id) })) }
+  const updateWeek = (mid, wid, field, value) => { if (saved) return; setPlan((prev) => prev.map((m) => m.id !== mid ? m : { ...m, weeks: m.weeks.map((w) => w.id === wid ? { ...w, [field]: value } : w) })) }
+  const updateMonthField = (mid, field, value) => { if (saved) return; setPlan((prev) => prev.map((m) => m.id !== mid ? m : { ...m, [field]: value })) }
+  const toggleMonth = (id) => setOpenMonths((p) => { const n = new Set(p); n.has(id) ? n.delete(id) : n.add(id); return n })
 
   const saveGoal = useCallback(async () => {
     if (!plan.length || saving || saved) return
@@ -77,35 +138,127 @@ export default function ParsePage() {
         <h1 className="mt-4 font-display text-display-lg-mobile text-charcoal dark:text-dark-on-surface">Review your plan</h1>
         <p className="mt-2 font-body text-body-md text-light-on-surface-variant dark:text-dark-on-surface-variant">Edit items, choose privacy, then save. Privacy is set at creation and cannot be changed after saving.</p>
 
-        {initial.fellBack && <div className="mt-4 flex items-start gap-2 rounded-xl border border-amber-200 bg-amber-50 p-3 text-label-sm text-amber-800"><Info className="mt-0.5 h-4 w-4 shrink-0" /><span>No AI answer found — showing a demo plan.</span></div>}
+        {initial.fellBack && <div className="mt-4 flex items-start gap-2 rounded-xl border border-amber-200 bg-amber-50 p-3 text-label-sm text-amber-800"><Info className="mt-0.5 h-4 w-4 shrink-0" /><span>No AI answer found - showing a demo plan.</span></div>}
 
         <div className="mt-6 grid grid-cols-1 items-start gap-8 lg:grid-cols-[minmax(0,1fr)_320px]">
           <section className="flex flex-col gap-4">
-            {plan.map((month) => (
-              <div key={month.id} className="rounded-2xl border border-hairline bg-light-surface p-4 dark:border-dark-outline dark:bg-dark-surface">
-                <h2 className="font-headline text-title-md text-charcoal dark:text-dark-on-surface">Month {month.number}: {month.title || 'Untitled'}</h2>
-                {['tasks', 'quizzes', 'projects'].map((type) => (
-                  <div key={type} className="mt-3">
-                    <div className="flex items-center justify-between"><p className="font-headline text-label-sm uppercase tracking-wider text-light-on-surface-variant dark:text-dark-on-surface-variant">{type}</p>{!saved && <button type="button" onClick={() => addItem(month.id, type)} className="inline-flex items-center gap-1 text-label-sm text-electric-indigo"><Plus className="h-3.5 w-3.5" />Add</button>}</div>
-                    <div className="mt-2 space-y-2">
-                      {month[type].map((item) => (
-                        <div key={item.id} className="flex items-center gap-2">
-                          <input value={item.text} disabled={saved} onChange={(e) => updateItem(month.id, type, item.id, e.target.value)} className="w-full rounded-lg border border-hairline bg-shell-surface px-3 py-2 font-body text-body-sm text-charcoal outline-none focus:border-electric-indigo disabled:opacity-70 dark:border-dark-outline dark:bg-dark-surface-variant dark:text-dark-on-surface" />
-                          {!saved && <button type="button" onClick={() => removeItem(month.id, type, item.id)} className="inline-flex h-8 w-8 items-center justify-center rounded-md text-light-on-surface-variant hover:bg-red-50 hover:text-red-600"><Trash2 className="h-4 w-4" /></button>}
-                        </div>
-                      ))}
+            {plan.map((month) => {
+              const open = openMonths.has(month.id)
+              return (
+                <div key={month.id} className="rounded-2xl border border-hairline bg-light-surface dark:border-dark-outline dark:bg-dark-surface">
+                  <button type="button" onClick={() => toggleMonth(month.id)} className="flex w-full items-center justify-between gap-3 p-4 text-left">
+                    <div className="min-w-0">
+                      <h2 className="font-headline text-title-md text-charcoal dark:text-dark-on-surface">Month {month.number}: {month.title || 'Untitled'}</h2>
+                      {month.goal && <p className="mt-1 text-label-sm text-light-on-surface-variant dark:text-dark-on-surface-variant line-clamp-2">{month.goal}</p>}
                     </div>
-                  </div>
-                ))}
-              </div>
-            ))}
+                    <div className="flex items-center gap-2 shrink-0">
+                      <span className="hidden sm:inline text-label-xs text-light-on-surface-variant dark:text-dark-on-surface-variant">{month.weeks?.length || 0} weeks</span>
+                      {open ? <ChevronDown className="h-4 w-4" /> : <ChevronRight className="h-4 w-4" />}
+                    </div>
+                  </button>
+
+                  {open && (
+                    <div className="border-t border-hairline p-4 dark:border-dark-outline">
+                      <label className="block">
+                        <span className="font-headline text-label-xs uppercase tracking-wider text-light-on-surface-variant dark:text-dark-on-surface-variant">Month goal</span>
+                        <input value={month.goal} disabled={saved} onChange={(e) => updateMonthField(month.id, 'goal', e.target.value)} placeholder="One sentence outcome for this month" className="mt-1 w-full rounded-lg border border-hairline bg-shell-surface px-3 py-2 font-body text-body-sm text-charcoal outline-none focus:border-electric-indigo disabled:opacity-70 dark:border-dark-outline dark:bg-dark-surface-variant dark:text-dark-on-surface" />
+                      </label>
+
+                      {/* Weeks */}
+                      {month.weeks?.length > 0 && (
+                        <div className="mt-4 flex flex-col gap-3">
+                          <p className="font-headline text-label-sm uppercase tracking-wider text-light-on-surface-variant dark:text-dark-on-surface-variant">Weeks</p>
+                          {month.weeks.map((w) => (
+                            <div key={w.id} className="rounded-xl border border-hairline bg-shell-surface/60 p-3 dark:border-dark-outline dark:bg-dark-surface-variant/40">
+                              <p className="font-headline text-label-sm text-charcoal dark:text-dark-on-surface">Week {w.number}: {w.title || 'Untitled'}</p>
+                              <div className="mt-2 grid gap-2">
+                                {[
+                                  ['learn', 'Learn'],
+                                  ['read', 'Read'],
+                                  ['task', 'Task / Drill'],
+                                ].map(([field, label]) => (
+                                  <label key={field} className="block">
+                                    <span className="text-[11px] font-medium uppercase tracking-wide text-light-on-surface-variant dark:text-dark-on-surface-variant">{label}</span>
+                                    <input value={w[field]} disabled={saved} onChange={(e) => updateWeek(month.id, w.id, field, e.target.value)} className="mt-0.5 w-full rounded-lg border border-hairline bg-light-surface px-3 py-2 font-body text-body-sm text-charcoal outline-none focus:border-electric-indigo disabled:opacity-70 dark:border-dark-outline dark:bg-dark-surface dark:text-dark-on-surface" />
+                                  </label>
+                                ))}
+                              </div>
+                            </div>
+                          ))}
+                        </div>
+                      )}
+
+                      {/* Legacy flat tasks (back-compat) */}
+                      {(!month.weeks || month.weeks.length === 0) && month.tasks?.length > 0 && (
+                        <div className="mt-4">
+                          <div className="flex items-center justify-between"><p className="font-headline text-label-sm uppercase tracking-wider text-light-on-surface-variant dark:text-dark-on-surface-variant">Tasks</p>{!saved && <button type="button" onClick={() => addItem(month.id, 'tasks')} className="inline-flex items-center gap-1 text-label-sm text-electric-indigo"><Plus className="h-3.5 w-3.5" />Add</button>}</div>
+                          <div className="mt-2 space-y-2">
+                            {month.tasks.map((item) => (
+                              <div key={item.id} className="flex items-center gap-2">
+                                <input value={item.text} disabled={saved} onChange={(e) => updateItem(month.id, 'tasks', item.id, e.target.value)} className="w-full rounded-lg border border-hairline bg-shell-surface px-3 py-2 font-body text-body-sm text-charcoal outline-none focus:border-electric-indigo disabled:opacity-70 dark:border-dark-outline dark:bg-dark-surface-variant dark:text-dark-on-surface" />
+                                {!saved && <button type="button" onClick={() => removeItem(month.id, 'tasks', item.id)} className="inline-flex h-8 w-8 items-center justify-center rounded-md text-light-on-surface-variant hover:bg-red-50 hover:text-red-600"><Trash2 className="h-4 w-4" /></button>}
+                              </div>
+                            ))}
+                          </div>
+                        </div>
+                      )}
+
+                      {/* Quiz */}
+                      <div className="mt-4">
+                        <div className="flex items-center justify-between"><p className="font-headline text-label-sm uppercase tracking-wider text-light-on-surface-variant dark:text-dark-on-surface-variant">Quiz</p>{!saved && <button type="button" onClick={() => addItem(month.id, 'quizzes')} className="inline-flex items-center gap-1 text-label-sm text-electric-indigo"><Plus className="h-3.5 w-3.5" />Add</button>}</div>
+                        <div className="mt-2 space-y-2">
+                          {month.quizzes.map((item) => (
+                            <div key={item.id} className="flex items-center gap-2">
+                              <input value={item.text} disabled={saved} onChange={(e) => updateItem(month.id, 'quizzes', item.id, e.target.value)} className="w-full rounded-lg border border-hairline bg-shell-surface px-3 py-2 font-body text-body-sm text-charcoal outline-none focus:border-electric-indigo disabled:opacity-70 dark:border-dark-outline dark:bg-dark-surface-variant dark:text-dark-on-surface" />
+                              {!saved && <button type="button" onClick={() => removeItem(month.id, 'quizzes', item.id)} className="inline-flex h-8 w-8 items-center justify-center rounded-md text-light-on-surface-variant hover:bg-red-50 hover:text-red-600"><Trash2 className="h-4 w-4" /></button>}
+                            </div>
+                          ))}
+                        </div>
+                      </div>
+
+                      {/* Climax */}
+                      <div className="mt-4">
+                        <div className="flex items-center justify-between"><p className="font-headline text-label-sm uppercase tracking-wider text-light-on-surface-variant dark:text-dark-on-surface-variant">Monthly climax task</p>{!saved && <button type="button" onClick={() => addItem(month.id, 'projects')} className="inline-flex items-center gap-1 text-label-sm text-electric-indigo"><Plus className="h-3.5 w-3.5" />Add</button>}</div>
+                        <div className="mt-2 space-y-2">
+                          {month.projects.map((item) => (
+                            <div key={item.id} className="flex items-center gap-2">
+                              <input value={item.text} disabled={saved} onChange={(e) => updateItem(month.id, 'projects', item.id, e.target.value)} className="w-full rounded-lg border border-hairline bg-shell-surface px-3 py-2 font-body text-body-sm text-charcoal outline-none focus:border-electric-indigo disabled:opacity-70 dark:border-dark-outline dark:bg-dark-surface-variant dark:text-dark-on-surface" />
+                              {!saved && <button type="button" onClick={() => removeItem(month.id, 'projects', item.id)} className="inline-flex h-8 w-8 items-center justify-center rounded-md text-light-on-surface-variant hover:bg-red-50 hover:text-red-600"><Trash2 className="h-4 w-4" /></button>}
+                            </div>
+                          ))}
+                        </div>
+                      </div>
+
+                      {/* Reward */}
+                      <div className="mt-4">
+                        <div className="flex items-center justify-between"><p className="font-headline text-label-sm uppercase tracking-wider text-light-on-surface-variant dark:text-dark-on-surface-variant">Reward (unlocked by climax)</p>{!saved && <button type="button" onClick={() => addItem(month.id, 'rewards')} className="inline-flex items-center gap-1 text-label-sm text-electric-indigo"><Plus className="h-3.5 w-3.5" />Add</button>}</div>
+                        <div className="mt-2 space-y-2">
+                          {(month.rewards || []).map((item) => (
+                            <div key={item.id} className="flex items-center gap-2">
+                              <input value={item.text} disabled={saved} onChange={(e) => updateItem(month.id, 'rewards', item.id, e.target.value)} className="w-full rounded-lg border border-hairline bg-shell-surface px-3 py-2 font-body text-body-sm text-charcoal outline-none focus:border-electric-indigo disabled:opacity-70 dark:border-dark-outline dark:bg-dark-surface-variant dark:text-dark-on-surface" />
+                              {!saved && <button type="button" onClick={() => removeItem(month.id, 'rewards', item.id)} className="inline-flex h-8 w-8 items-center justify-center rounded-md text-light-on-surface-variant hover:bg-red-50 hover:text-red-600"><Trash2 className="h-4 w-4" /></button>}
+                            </div>
+                          ))}
+                          {(!month.rewards || month.rewards.length === 0) && <p className="text-label-xs text-light-on-surface-variant dark:text-dark-on-surface-variant">No reward set. Add one to track your monthly payoff.</p>}
+                        </div>
+                      </div>
+                    </div>
+                  )}
+                </div>
+              )
+            })}
           </section>
 
           <aside className="flex flex-col gap-4 lg:sticky lg:top-8">
             <div className="rounded-2xl bg-slate-navy p-5 text-white">
               <p className="font-headline text-lg">{saved ? 'Goal saved' : 'Ready to save'}</p>
-              <p className="mt-1 text-label-sm text-white/70">{totals.months} months · {totals.tasks} tasks · {totals.quizzes} quizzes · {totals.projects} projects</p>
+              <p className="mt-1 text-label-sm text-white/70">{totals.months} months - {totals.weeks} weeks - {totals.quizzes} quizzes</p>
+              <p className="mt-1 text-label-sm text-white/70">{totals.climaxes} climax tasks - {totals.rewards} rewards</p>
               {startLabel && <p className="mt-2 text-label-xs text-white/60">Starts {startLabel}</p>}
+              <div className="mt-3 flex items-start gap-2 rounded-lg bg-white/10 p-2.5 text-label-xs text-white/80">
+                <Trophy className="mt-0.5 h-3.5 w-3.5 shrink-0" />
+                <span>Rewards unlock when you complete the monthly climax task - used for live progress tracking.</span>
+              </div>
             </div>
 
             <div className="rounded-2xl border border-hairline bg-light-surface p-4 dark:border-dark-outline dark:bg-dark-surface">
@@ -142,5 +295,3 @@ export default function ParsePage() {
     </div>
   )
 }
-
-

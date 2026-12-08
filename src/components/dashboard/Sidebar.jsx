@@ -50,14 +50,14 @@ function useExpandedState() {
 }
 
 const NAV_GROUPS = [
-  { key: 'primary',  label: 'Main',      items: ['dashboard', 'today', 'wall'] },
-  { key: 'plan',     label: 'Planning',  items: ['checklists', 'calendar'] },
+  { key: 'primary',  label: 'Main',      items: ['dashboard', 'goals', 'today', 'wall'] },
+  { key: 'plan',     label: 'Planning',  items: ['curriculum', 'calendar'] },
   { key: 'disturb',  label: 'Nudges',    items: ['nudges', 'alerts'] },
   { key: 'social',   label: 'Social',    items: ['accountability', 'feed'] },
   { key: 'create',   label: 'Create',    items: ['newGoal'] },
 ]
 
-const MOBILE_VISIBLE = ['dashboard', 'today', 'checklists', 'nudges', 'wall']
+const MOBILE_VISIBLE = ['dashboard', 'goals', 'curriculum', 'calendar', 'wall']
 
 const spring = { type: 'spring', stiffness: 320, damping: 32 }
 const WIDTH_EXPANDED = 240

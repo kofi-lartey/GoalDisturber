@@ -1,0 +1,88 @@
+import { useCallback, useEffect, useMemo, useState } from 'react'
+import { curriculum as defaultCurriculum, curricula, CURRICULUM_ID } from '../data/curriculum.ai-ml'
+
+const STORAGE_KEY = 'goal-disturber-curriculum-progress-v1'
+
+function load() {
+  try { return JSON.parse(localStorage.getItem(STORAGE_KEY) || '{}') } catch { return {} }
+}
+function save(v) {
+  try { localStorage.setItem(STORAGE_KEY, JSON.stringify(v)) } catch {}
+}
+
+export function monthItems(month) {
+  const items = []
+  for (const w of month.weeks) {
+    for (const r of w.resources) items.push({ ...r, week: w.number, weekTitle: w.title })
+  }
+  items.push({ id: month.quiz.id, type: 'quiz', kind: 'quiz', title: month.quiz.title, source: 'Self-check', durationMin: null, meta: month.quiz })
+  items.push({ id: month.climaxTask.id, type: 'climax', kind: 'project', title: month.climaxTask.title, source: 'Monthly climax', durationMin: null, meta: month.climaxTask })
+  return items
+}
+
+export function getCurriculumById(curriculumId) {
+  return curricula.find((c) => c.id === curriculumId) || defaultCurriculum
+}
+
+export function getMonthById(monthId, curriculumId) {
+  const cur = curriculumId ? getCurriculumById(curriculumId) : (curricula.find((c) => c.months.some((m) => m.id === monthId)) || defaultCurriculum)
+  return { curriculum: cur, month: cur.months.find((m) => m.id === monthId) || cur.months[0] }
+}
+
+export function useCurriculumProgress(activeCurriculum = defaultCurriculum) {
+  const [map, setMap] = useState(() => load()[CURRICULUM_ID] || {})
+
+  useEffect(() => {
+    const all = load()
+    all[CURRICULUM_ID] = map
+    save(all)
+  }, [map])
+
+  const isDone = useCallback((id) => !!map[id], [map])
+  const toggle = useCallback((id) => {
+    setMap((prev) => {
+      const next = { ...prev }
+      if (next[id]) delete next[id]; else next[id] = true
+      return next
+    })
+  }, [])
+  const setDone = useCallback((id, val) => {
+    setMap((prev) => {
+      const next = { ...prev }
+      if (val) next[id] = true; else delete next[id]
+      return next
+    })
+  }, [])
+
+  const monthProgress = useCallback((month) => {
+    const items = monthItems(month)
+    const total = items.length
+    const done = items.filter((i) => !!map[i.id]).length
+    const pct = total ? Math.round((done / total) * 100) : 0
+    const climaxDone = !!map[month.climaxTask.id]
+    const rewardUnlocked = climaxDone
+    const rewardClaimed = !!map[month.reward.id + ':claimed']
+    return { total, done, pct, climaxDone, rewardUnlocked, rewardClaimed }
+  }, [map])
+
+  const curriculumProgress = useCallback((cur) => {
+    let total = 0, done = 0, rewards = 0, monthsDone = 0
+    for (const m of cur.months) {
+      const mp = monthProgress(m)
+      total += mp.total; done += mp.done
+      if (mp.rewardUnlocked) rewards++
+      if (mp.pct === 100) monthsDone++
+    }
+    return { total, done, pct: total ? Math.round((done / total) * 100) : 0, rewards, monthsDone, monthsTotal: cur.months.length }
+  }, [monthProgress])
+
+  const overall = useMemo(() => curriculumProgress(activeCurriculum), [curriculumProgress, activeCurriculum])
+
+  const claimReward = useCallback((month) => {
+    if (!map[month.climaxTask.id]) return false
+    setMap((prev) => ({ ...prev, [month.reward.id + ':claimed']: Date.now() }))
+    return true
+  }, [map])
+
+  return { map, isDone, toggle, setDone, monthProgress, overall, claimReward, curriculumProgress, curricula }
+}

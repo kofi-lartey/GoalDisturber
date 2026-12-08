@@ -1,41 +1,92 @@
-﻿import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { motion } from 'framer-motion'
-import { ArrowLeft, BookOpenCheck, Check, CirclePlay, FileText, Hammer, ListChecks, Target, ChevronRight } from 'lucide-react'
+import { ArrowLeft, BookOpen, Check, CirclePlay, FileText, Hammer, ListChecks, Target, ChevronRight, Trophy, Lock, Sparkles, Flag } from 'lucide-react'
 import { Sidebar, TopNav } from '../components/dashboard'
 import { checklistMonths } from '../data/checklists'
 import { useTheme } from '../context/ThemeContext'
 
-const LESSONS = [
-  { id: 'lesson-1', title: 'Python data structures', duration: '18 min', type: 'Read' },
-  { id: 'lesson-2', title: 'Prompt engineering fundamentals', duration: '32 min', type: 'Video' },
-  { id: 'lesson-3', title: 'Building reliable API wrappers', duration: '24 min', type: 'Video' },
-]
+const STORAGE_KEY = 'goal-disturber-month-progress'
+
+function loadProgress() {
+  try { return JSON.parse(sessionStorage.getItem(STORAGE_KEY) || '{}') } catch { return {} }
+}
+function saveProgress(data) {
+  try { sessionStorage.setItem(STORAGE_KEY, JSON.stringify(data)) } catch {}
+}
+
+function collectItems(month) {
+  const weeks = Array.isArray(month.weeks) ? month.weeks : []
+  const weekTasks = []
+  weeks.forEach((w, wi) => {
+    const base = w.id || `w${wi + 1}`
+    if (w.learn) weekTasks.push({ id: `${base}-learn`, title: w.learn, kind: 'learn', week: w.number || wi + 1, weekTitle: w.title })
+    if (w.read) weekTasks.push({ id: `${base}-read`, title: w.read, kind: 'read', week: w.number || wi + 1, weekTitle: w.title })
+    if (w.task) weekTasks.push({ id: `${base}-task`, title: w.task, kind: 'task', week: w.number || wi + 1, weekTitle: w.title })
+  })
+  const quizzes = (month.quizzes || month.tasks?.filter((t) => t.type === 'quiz') || []).map((q, i) => ({ id: q.id || `q-${i}`, title: q.title || q.text, kind: 'quiz' }))
+  // projects/climax: prefer explicit projects array, else task items typed project
+  const rawProjects = month.projects?.length ? month.projects : (month.tasks?.filter((t) => t.type === 'project') || [])
+  const climaxes = rawProjects.map((p, i) => ({ id: p.id || `p-${i}`, title: p.title || p.text, kind: 'climax' }))
+  // flat tasks (legacy)
+  const flatTasks = (!weeks.length ? (month.tasks?.filter((t) => !t.type || t.type === 'task') || []) : []).map((t, i) => ({ id: t.id || `t-${i}`, title: t.title || t.text, kind: 'task', duration: t.duration }))
+  const rewards = (month.rewards || []).map((r, i) => ({ id: r.id || `r-${i}`, title: r.title || r.text, kind: 'reward' }))
+  return { weeks, weekTasks, flatTasks, quizzes, climaxes, rewards }
+}
 
 export default function MonthDetailPage({ monthId }) {
   const { isDark } = useTheme()
   const fallbackId = monthId || 'month-3'
-  const month = useMemo(() => checklistMonths.find((item) => item.id === fallbackId) || checklistMonths[2], [fallbackId])
-  const [completedIds, setCompletedIds] = useState(() => new Set(month.tasks.filter((task) => task.completed).map((task) => task.id)))
-  const [lessonCompleted, setLessonCompleted] = useState(new Set(['lesson-1']))
+  const month = useMemo(() => checklistMonths.find((item) => item.id === fallbackId) || checklistMonths[2] || checklistMonths[0], [fallbackId])
+  const { weeks, weekTasks, flatTasks, quizzes, climaxes, rewards } = useMemo(() => collectItems(month), [month])
 
-  const toggleTask = (id) => setCompletedIds((previous) => {
-    const next = new Set(previous)
+  const allTrackable = useMemo(() => [...weekTasks, ...flatTasks, ...quizzes, ...climaxes], [weekTasks, flatTasks, quizzes, climaxes])
+
+  const [completedIds, setCompletedIds] = useState(() => {
+    const stored = loadProgress()
+    if (stored[month.id]) return new Set(stored[month.id])
+    // seed from legacy completed flags
+    const seeded = (month.tasks || []).filter((t) => t.completed).map((t) => t.id)
+    return new Set(seeded)
+  })
+
+  useEffect(() => {
+    const stored = loadProgress()
+    if (stored[month.id]) setCompletedIds(new Set(stored[month.id]))
+    else {
+      const seeded = (month.tasks || []).filter((t) => t.completed).map((t) => t.id)
+      setCompletedIds(new Set(seeded))
+    }
+  }, [month.id, month.tasks])
+
+  const persist = (next) => {
+    const stored = loadProgress()
+    stored[month.id] = Array.from(next)
+    saveProgress(stored)
+  }
+
+  const toggle = (id) => setCompletedIds((prev) => {
+    const next = new Set(prev)
     next.has(id) ? next.delete(id) : next.add(id)
+    persist(next)
     return next
   })
 
-  const toggleLesson = (id) => setLessonCompleted((previous) => {
-    const next = new Set(previous)
-    next.has(id) ? next.delete(id) : next.add(id)
-    return next
-  })
-
-  const taskItems = month.tasks.filter((item) => item.type === 'task')
-  const quizzes = month.tasks.filter((item) => item.type === 'quiz')
-  const projects = month.tasks.filter((item) => item.type === 'project')
-  const totalItems = taskItems.length + quizzes.length + projects.length
-  const doneItems = month.tasks.filter((item) => completedIds.has(item.id)).length
+  const totalItems = allTrackable.length
+  const doneItems = allTrackable.filter((i) => completedIds.has(i.id)).length
   const progress = totalItems ? Math.round((doneItems / totalItems) * 100) : 0
+  const allClimaxesDone = climaxes.length > 0 && climaxes.every((c) => completedIds.has(c.id))
+  const rewardUnlocked = allClimaxesDone
+
+  // group week tasks by week
+  const weekGroups = useMemo(() => {
+    const map = new Map()
+    weekTasks.forEach((t) => {
+      const k = t.week
+      if (!map.has(k)) map.set(k, { number: k, title: t.weekTitle || `Week ${k}`, items: [] })
+      map.get(k).items.push(t)
+    })
+    return Array.from(map.values())
+  }, [weekTasks])
 
   return (
     <div
@@ -65,11 +116,12 @@ export default function MonthDetailPage({ monthId }) {
               </div>
               <div className="min-w-0">
                 <span className="block text-label-xs sm:text-label-sm text-light-on-surface-variant dark:text-dark-on-surface-variant truncate">
-                  Month {month.number} · {month.status}
+                  Month {month.number} - {month.status}
                 </span>
                 <h1 className="font-headline text-base sm:text-headline-md lg:text-headline-lg leading-tight text-charcoal dark:text-dark-on-surface line-clamp-2">
-                  {month.title.replace(/^Month\s+\d+\s*·\s*/, '')}
+                  {month.title.replace(/^Month\s+\d+\s*[·-]\s*/, '')}
                 </h1>
+                {month.goal && <p className="mt-1 text-label-sm text-light-on-surface-variant dark:text-dark-on-surface-variant line-clamp-2">{month.goal}</p>}
               </div>
             </div>
             <span className="shrink-0 rounded-full bg-soft-lavender dark:bg-dark-primary-container px-2.5 py-1 font-headline text-label-xs sm:text-label-sm text-light-on-primary-container dark:text-dark-on-primary-container capitalize">
@@ -90,53 +142,72 @@ export default function MonthDetailPage({ monthId }) {
 
         <main className="grid grid-cols-1 lg:grid-cols-[minmax(0,1.45fr)_minmax(280px,.55fr)] gap-3 sm:gap-4 lg:gap-5 items-start">
           <div className="flex flex-col gap-3 sm:gap-4 min-w-0">
-            <SectionCard title="Tasks" icon={ListChecks} accent="text-mint-text" count={taskItems.length}>
-              {taskItems.length ? taskItems.map((task, index) => (
-                <CheckRow key={task.id} index={index + 1} item={task} checked={completedIds.has(task.id)} onToggle={() => toggleTask(task.id)} />
-              )) : <EmptyText text="No tasks assigned for this month yet." />}
+
+            {/* Weekly breakdown */}
+            {weekGroups.length > 0 ? weekGroups.map((wg) => (
+              <SectionCard key={wg.number} title={`Week ${wg.number} - ${wg.title}`} icon={ListChecks} accent="text-mint-text" count={wg.items.length}>
+                {wg.items.map((item, index) => (
+                  <CheckRow key={item.id} index={index + 1} item={item} checked={completedIds.has(item.id)} onToggle={() => toggle(item.id)} badge={item.kind} />
+                ))}
+              </SectionCard>
+            )) : (
+              <SectionCard title="Tasks" icon={ListChecks} accent="text-mint-text" count={flatTasks.length}>
+                {flatTasks.length ? flatTasks.map((task, index) => (
+                  <CheckRow key={task.id} index={index + 1} item={task} checked={completedIds.has(task.id)} onToggle={() => toggle(task.id)} />
+                )) : <EmptyText text="No tasks assigned for this month yet." />}
+              </SectionCard>
+            )}
+
+            {/* Quiz */}
+            <SectionCard title="Quiz" icon={Target} accent="text-amber-500" count={quizzes.length}>
+              {quizzes.length ? quizzes.map((quiz, index) => (
+                <CheckRow key={quiz.id} index={index + 1} item={quiz} checked={completedIds.has(quiz.id)} onToggle={() => toggle(quiz.id)} />
+              )) : <EmptyText text="No quiz scheduled yet." />}
             </SectionCard>
 
-            <SectionCard title="Lessons & videos" icon={CirclePlay} accent="text-electric-indigo" count={LESSONS.length}>
-              {LESSONS.map((lesson) => (
-                <motion.button
-                  key={lesson.id}
-                  type="button"
-                  onClick={() => toggleLesson(lesson.id)}
-                  whileHover={{ y: -2 }}
-                  whileTap={{ scale: 0.99 }}
-                  className="w-full flex items-center gap-3 rounded-xl border border-hairline dark:border-dark-outline p-3 sm:p-4 text-left hover:border-electric-indigo transition-colors touch-manipulation"
-                >
-                  <span className={`flex h-9 w-9 sm:h-10 sm:w-10 shrink-0 items-center justify-center rounded-lg ${lessonCompleted.has(lesson.id) ? 'bg-mint-fill text-mint-text' : 'bg-soft-lavender text-electric-indigo'}`}>
-                    {lessonCompleted.has(lesson.id) ? <Check className="h-4 w-4 sm:h-5 sm:w-5" /> : lesson.type === 'Video' ? <CirclePlay className="h-4 w-4 sm:h-5 sm:w-5" /> : <FileText className="h-4 w-4 sm:h-5 sm:w-5" />}
-                  </span>
-                  <span className="min-w-0 flex-1">
-                    <span className="block font-headline text-sm sm:text-label-lg leading-snug text-charcoal dark:text-dark-on-surface">{lesson.title}</span>
-                    <span className="text-label-xs sm:text-label-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">{lesson.type} · {lesson.duration}</span>
-                  </span>
-                  <ChevronRight className="h-4 w-4 sm:h-5 sm:w-5 text-light-on-surface-variant dark:text-dark-on-surface-variant shrink-0" />
-                </motion.button>
-              ))}
+            {/* Climax */}
+            <SectionCard title="Monthly climax task" icon={Hammer} accent="text-fuchsia-500" count={climaxes.length}>
+              {climaxes.length ? climaxes.map((project, index) => (
+                <CheckRow key={project.id} index={index + 1} item={project} checked={completedIds.has(project.id)} onToggle={() => toggle(project.id)} highlight />
+              )) : <EmptyText text="No climax task assigned yet." />}
+              {climaxes.length > 0 && (
+                <p className="mt-1 text-label-xs text-light-on-surface-variant dark:text-dark-on-surface-variant">
+                  {allClimaxesDone ? 'Climax complete - your reward is unlocked.' : 'Complete the climax task to unlock this month\'s reward.'}
+                </p>
+              )}
             </SectionCard>
           </div>
 
           <aside className="flex flex-col gap-3 sm:gap-4 min-w-0">
-            <SectionCard title="Quizzes" icon={Target} accent="text-amber-500" count={quizzes.length}>
-              {quizzes.length ? quizzes.map((quiz, index) => (
-                <CheckRow key={quiz.id} index={index + 1} item={quiz} checked={completedIds.has(quiz.id)} onToggle={() => toggleTask(quiz.id)} />
-              )) : <EmptyText text="No quiz scheduled yet." />}
-            </SectionCard>
-
-            <SectionCard title="Projects" icon={Hammer} accent="text-fuchsia-500" count={projects.length}>
-              {projects.length ? projects.map((project, index) => (
-                <CheckRow key={project.id} index={index + 1} item={project} checked={completedIds.has(project.id)} onToggle={() => toggleTask(project.id)} />
-              )) : <EmptyText text="No project assigned yet." />}
-            </SectionCard>
+            {/* Reward */}
+            <div className={`rounded-2xl border p-4 sm:p-5 ${rewardUnlocked ? 'border-amber-300 bg-amber-50 dark:border-amber-500/40 dark:bg-amber-500/10' : 'border-hairline bg-light-surface dark:border-dark-outline dark:bg-dark-surface'}`}>
+              <div className="flex items-center gap-2">
+                <span className={`flex h-9 w-9 items-center justify-center rounded-lg ${rewardUnlocked ? 'bg-amber-400 text-white' : 'bg-shell-surface text-light-on-surface-variant dark:bg-dark-surface-variant dark:text-dark-on-surface-variant'}`}>
+                  {rewardUnlocked ? <Trophy className="h-5 w-5" /> : <Lock className="h-4 w-4" />}
+                </span>
+                <div>
+                  <h2 className="font-headline text-title-sm sm:text-title-md">Reward</h2>
+                  <p className="text-label-xs text-light-on-surface-variant dark:text-dark-on-surface-variant">{rewardUnlocked ? 'Unlocked - claim it!' : 'Locked until climax task is done'}</p>
+                </div>
+              </div>
+              <div className="mt-3">
+                {rewards.length ? rewards.map((r) => (
+                  <div key={r.id} className={`rounded-xl border px-3 py-3 text-label-sm ${rewardUnlocked ? 'border-amber-300/70 bg-white/70 text-charcoal dark:bg-dark-surface/60 dark:text-dark-on-surface' : 'border-dashed border-hairline text-light-on-surface-variant dark:border-dark-outline dark:text-dark-on-surface-variant'}`}>
+                    <div className="flex items-start gap-2">
+                      <Sparkles className={`mt-0.5 h-4 w-4 shrink-0 ${rewardUnlocked ? 'text-amber-500' : 'opacity-40'}`} />
+                      <span className={rewardUnlocked ? '' : 'blur-[2px] select-none'}>{r.title}</span>
+                    </div>
+                  </div>
+                )) : <p className="text-label-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">No reward set for this month.</p>}
+              </div>
+              {rewards.length > 0 && !rewardUnlocked && <p className="mt-2 text-[11px] text-light-on-surface-variant dark:text-dark-on-surface-variant">Finish the monthly climax task to reveal and claim your reward.</p>}
+            </div>
 
             <div className="rounded-2xl border border-electric-indigo/20 bg-electric-indigo/[0.04] p-3 sm:p-4 lg:p-5">
-              <BookOpenCheck className="h-5 w-5 text-electric-indigo" />
-              <h2 className="mt-2 sm:mt-3 font-headline text-title-sm sm:text-title-md">Month tip</h2>
+              <Flag className="h-5 w-5 text-electric-indigo" />
+              <h2 className="mt-2 sm:mt-3 font-headline text-title-sm sm:text-title-md">How to win this month</h2>
               <p className="mt-1 font-body text-label-sm leading-relaxed text-light-on-surface-variant dark:text-dark-on-surface-variant">
-                Complete the lessons before attempting the quiz, then use the project as proof of mastery.
+                Work week by week: do LEARN, READ, then TASK. Pass the quiz, ship the monthly climax task, then claim your reward.
               </p>
             </div>
           </aside>
@@ -165,13 +236,18 @@ function SectionCard({ title, icon: Icon, accent, count, children }) {
   )
 }
 
-function CheckRow({ index, item, checked, onToggle }) {
+function CheckRow({ index, item, checked, onToggle, badge, highlight }) {
+  const kindLabel = badge === 'learn' ? 'LEARN' : badge === 'read' ? 'READ' : badge === 'task' ? 'TASK' : null
+  const kindClass = badge === 'learn' ? 'bg-blue-50 text-blue-700 dark:bg-blue-500/10 dark:text-blue-300'
+    : badge === 'read' ? 'bg-violet-50 text-violet-700 dark:bg-violet-500/10 dark:text-violet-300'
+    : badge === 'task' ? 'bg-emerald-50 text-emerald-700 dark:bg-emerald-500/10 dark:text-emerald-300'
+    : ''
   return (
     <motion.label
       initial={{ opacity: 0, y: 5 }}
       animate={{ opacity: 1, y: 0 }}
       whileTap={{ scale: 0.995 }}
-      className="flex cursor-pointer items-start sm:items-center gap-3 rounded-xl border border-hairline dark:border-dark-outline p-3 sm:p-4 hover:border-electric-indigo transition-colors touch-manipulation min-w-0"
+      className={`flex cursor-pointer items-start sm:items-center gap-3 rounded-xl border p-3 sm:p-4 transition-colors touch-manipulation min-w-0 ${highlight ? 'border-fuchsia-200 dark:border-fuchsia-500/30 bg-fuchsia-50/30 dark:bg-fuchsia-500/5' : 'border-hairline dark:border-dark-outline hover:border-electric-indigo'}`}
     >
       <input
         type="checkbox"
@@ -182,6 +258,7 @@ function CheckRow({ index, item, checked, onToggle }) {
       <span className="flex h-6 w-6 sm:h-7 sm:w-7 shrink-0 items-center justify-center rounded-full bg-shell-surface dark:bg-dark-surface-variant text-label-xs font-headline">
         {index}
       </span>
+      {kindLabel && <span className={`hidden sm:inline-flex shrink-0 rounded px-1.5 py-0.5 text-[10px] font-semibold tracking-wide ${kindClass}`}>{kindLabel}</span>}
       <span className={`flex-1 min-w-0 font-headline text-sm sm:text-label-lg leading-snug break-words ${checked ? 'text-light-on-surface-variant dark:text-dark-on-surface-variant line-through' : ''}`}>
         {item.title}
       </span>

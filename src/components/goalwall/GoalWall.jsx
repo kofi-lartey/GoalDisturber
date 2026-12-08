@@ -15,6 +15,7 @@ import LeaderboardCard from './LeaderboardCard'
 import LiveFeedCard from './LiveFeedCard'
 import ShareCtaCard from './ShareCtaCard'
 import StatBadge from './StatBadge'
+import logo from '../../assets/GoalDisturberLogo.png'
 
 const STORAGE_KEY = 'goal-disturber-saved-goal'
 

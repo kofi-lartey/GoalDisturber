@@ -25,14 +25,18 @@ import AlertsPage from './pages/AlertsPage'
 import WallPage from './pages/WallPage'
 import ProfilePage from './pages/ProfilePage'
 import SettingsPage from './pages/SettingsPage'
+import CurriculumOverviewPage from './pages/CurriculumOverviewPage'
+import CourseModulePage from './pages/CourseModulePage'
+import MonthlyChecklistPage from './pages/MonthlyChecklistPage'
+import GoalsPage from './pages/GoalsPage'
 import DashboardLayout from './layout/DashboardLayout'
 import mainPageBg from './assets/MianPageBg2.jpg.jpg'
 
 // Private routes: require authentication, rendered inside DashboardLayout
-const PRIVATE_ROUTES = new Set(['account', 'dashboard', 'today', 'calendar', 'describe', 'import', 'parse', 'nudges', 'alerts', 'wall', 'profile', 'settings', 'integrations', 'checklists', 'month-detail'])
+const PRIVATE_ROUTES = new Set(['account', 'dashboard', 'today', 'calendar', 'describe', 'import', 'parse', 'nudges', 'alerts', 'wall', 'profile', 'settings', 'integrations', 'checklists', 'month-detail', 'curriculum', 'curriculum-month', 'curriculum-checklist', 'goals'])
 
 // Private routes that render their own layout (no DashboardLayout wrapper)
-const PRIVATE_SELF_LAYOUT = new Set(['month-detail', 'checklists'])
+const PRIVATE_SELF_LAYOUT = new Set(['month-detail', 'checklists', 'curriculum', 'curriculum-month', 'curriculum-checklist'])
 
 function getRouteComponent(name, params) {
   switch (name) {
@@ -49,6 +53,9 @@ function getRouteComponent(name, params) {
     // Private
     case 'month-detail': return <MonthDetailPage monthId={params.month} />
     case 'checklists': return <GoalChecklistPage />
+    case 'curriculum': return <CurriculumOverviewPage curriculumId={params.curriculum} />
+    case 'curriculum-month': return <CourseModulePage monthId={params.month} curriculumId={params.curriculum} />
+    case 'curriculum-checklist': return <MonthlyChecklistPage monthId={params.month} curriculumId={params.curriculum} />
     case 'dashboard':
     case 'account': return <DashboardPage />
     case 'today': return <TodayPage />
@@ -61,6 +68,7 @@ function getRouteComponent(name, params) {
     case 'wall': return <WallPage />
     case 'profile': return <ProfilePage />
     case 'settings': return <SettingsPage />
+    case 'goals': return <GoalsPage />
     case 'integrations': return <SettingsPage />
     default: return <Home />
   }
