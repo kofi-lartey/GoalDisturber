@@ -2,10 +2,13 @@ import { useEffect, useState } from 'react'
 import AuthLayout from '../components/AuthLayout'
 import { inputClass, primaryButtonClass, go } from '../components/authStyles'
 import { useAuth } from '../context/AuthContext'
+import { useNavigate, useSearchParams } from 'react-router-dom'
 
 export default function VerifyOtp({ params = {} }) {
   const { verifyOtp, resendOtp } = useAuth()
-  const id = params.id || ''
+  const navigate = useNavigate()
+  const [searchParams] = useSearchParams()
+  const id = params.id || searchParams.get('id') || ''
   const [code, setCode] = useState('')
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
@@ -24,7 +27,7 @@ export default function VerifyOtp({ params = {} }) {
     setBusy(true)
     try {
       await verifyOtp({ id, code })
-      go('#account')
+      navigate('/account')
     } catch (err) {
       setError(
         err.message === 'expired'

@@ -1,7 +1,8 @@
 import { Sidebar, TopNav } from '../components/dashboard'
+import { Outlet } from 'react-router-dom'
 import { useTheme } from '../context/ThemeContext'
 
-export default function DashboardLayout({ children }) {
+export default function DashboardLayout() {
   const { isDark } = useTheme()
 
   return (
@@ -13,7 +14,7 @@ export default function DashboardLayout({ children }) {
       <div className="flex-1 min-w-0 px-3 lg:px-4 py-2 flex flex-col gap-2">
         <TopNav />
         <main className="dashboard-compact flex flex-col gap-3">
-          {children}
+          <Outlet />
         </main>
       </div>
     </div>

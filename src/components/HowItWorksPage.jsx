@@ -11,6 +11,8 @@
 } from 'lucide-react'
 import Navbar from './Navbar'
 import Footer from './Footer'
+import { Link } from 'react-router-dom'
+import PublicPageShell from './PublicPageShell'
 
 const steps = [
   {
@@ -74,7 +76,7 @@ const outcomes = [
 
 export default function HowItWorksPage() {
   return (
-    <>
+    <PublicPageShell>
       <div className="flex flex-col items-center gap-10 px-5 pb-12 pt-5 lg:px-6">
         <Navbar route="how-it-works" />
 
@@ -91,19 +93,19 @@ export default function HowItWorksPage() {
             monthly tasks, get timely nudges, and track progress until it is done.
           </p>
           <div className="flex flex-wrap items-center justify-center gap-3 pt-1">
-            <a
-              href="#signup"
+            <Link
+              to="/signup"
               className="inline-flex items-center gap-1.5 rounded bg-electric-indigo px-5 py-2.5 font-headline text-label-lg text-light-on-primary shadow-[0_10px_22px_-6px_rgba(91,75,255,0.45)] transition-colors duration-[120ms] ease-out hover:bg-slate-navy"
             >
               Start free
               <ArrowRight className="h-4 w-4" aria-hidden="true" />
-            </a>
-            <a
-              href="#goal-wall"
+            </Link>
+            <Link
+              to="/goal-wall"
               className="inline-flex items-center gap-2 rounded border border-hairline bg-light-surface px-4 py-2.5 font-headline text-label-lg text-charcoal shadow-[0_6px_16px_-6px_rgba(36,33,69,0.08)] transition-colors duration-[120ms] ease-out hover:bg-soft-lavender"
             >
               See the Goal Wall
-            </a>
+            </Link>
           </div>
         </header>
 
@@ -198,13 +200,13 @@ export default function HowItWorksPage() {
                 </li>
               ))}
             </ul>
-            <a
-              href="#signup"
+            <Link
+              to="/signup"
               className="mt-2 inline-flex w-fit items-center gap-1.5 rounded bg-electric-indigo px-4 py-2 font-headline text-label-lg text-light-on-primary shadow-[0_8px_18px_-6px_rgba(91,75,255,0.5)] transition-colors duration-[120ms] ease-out hover:bg-slate-navy"
             >
               Create your first goal
               <ArrowRight className="h-4 w-4" aria-hidden="true" />
-            </a>
+            </Link>
           </div>
         </section>
       </div>
@@ -212,6 +214,6 @@ export default function HowItWorksPage() {
       <div className="border-t border-hairline bg-light-surface px-5 py-7 lg:px-6">
         <Footer />
       </div>
-    </>
+    </PublicPageShell>
   )
 }

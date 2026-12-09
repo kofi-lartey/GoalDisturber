@@ -5,6 +5,7 @@ import ProgressHeader from '../components/dashboard/checklist/ProgressHeader'
 import MonthAccordion from '../components/dashboard/checklist/MonthAccordion'
 import MiniMap from '../components/dashboard/checklist/MiniMap'
 import { useTheme } from '../context/ThemeContext'
+import { useNavigate } from 'react-router-dom'
 
 // Compute initially completed task IDs from checklist months
 const initiallyCompleted = new Set(
@@ -14,6 +15,7 @@ const initiallyCompleted = new Set(
 
 export default function GoalChecklistPage() {
   const { isDark } = useTheme()
+  const navigate = useNavigate()
   const [activeMonthId, setActiveMonthId] = useState('month-3')
   const [completedTaskIds, setCompletedTaskIds] = useState(initiallyCompleted)
   const monthRefs = useRef({})
@@ -32,7 +34,7 @@ export default function GoalChecklistPage() {
   }, [])
 
   const selectMonth = useCallback((id) => {
-    window.location.hash = `#month-detail?month=${encodeURIComponent(id)}`
+    navigate(`/month-detail?month=${encodeURIComponent(id)}`)
   }, [])
 
   const scrollToMonth = useCallback((id) => {

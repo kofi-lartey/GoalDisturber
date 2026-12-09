@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'react'
 import { motion } from 'framer-motion'
 import { ArrowLeft, BookOpen, Check, CirclePlay, FileText, Hammer, ListChecks, Target, ChevronRight, Trophy, Lock, Sparkles, Flag } from 'lucide-react'
 import { Sidebar, TopNav } from '../components/dashboard'
+import { Link } from 'react-router-dom'
 import { checklistMonths } from '../data/checklists'
 import { useTheme } from '../context/ThemeContext'
 
@@ -104,13 +105,13 @@ export default function MonthDetailPage({ monthId }) {
         >
           <div className="flex items-start sm:items-center justify-between gap-3">
             <div className="flex items-center gap-3 sm:gap-4 min-w-0">
-              <a
-                href="#checklists"
+              <Link
+                to="/checklists"
                 aria-label="Back to checklists"
                 className="flex h-9 w-9 sm:h-10 sm:w-10 shrink-0 items-center justify-center rounded-full border border-hairline dark:border-dark-outline hover:bg-soft-lavender dark:hover:bg-dark-primary-container transition"
               >
                 <ArrowLeft className="h-4 w-4" />
-              </a>
+              </Link>
               <div className="flex h-10 w-10 sm:h-12 sm:w-12 shrink-0 items-center justify-center rounded-xl bg-electric-indigo text-white font-headline shadow-[var(--shadow-badge)]">
                 {month.number}
               </div>

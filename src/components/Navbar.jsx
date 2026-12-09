@@ -1,12 +1,13 @@
 ﻿import { useState, useEffect } from 'react'
 import { Menu, X } from 'lucide-react'
+import { Link } from 'react-router-dom'
 import logo from '../assets/GoalDisturberLogo.png'
 
 const navLinks = [
-  { key: 'how-it-works', label: 'How It Works', href: '#how-it-works' },
-  { key: 'goal-wall', label: 'Goal Wall', href: '#goal-wall' },
-  { key: 'features', label: 'Features', href: '#features' },
-  { key: 'faqs', label: 'FAQs', href: '#faqs' },
+  { key: 'how-it-works', label: 'How It Works', to: '/how-it-works' },
+  { key: 'goal-wall', label: 'Goal Wall', to: '/goal-wall' },
+  { key: 'features', label: 'Features', to: '/features' },
+  { key: 'faqs', label: 'FAQs', to: '/faqs' },
 ]
 
 function activeKey(route) {
@@ -37,7 +38,7 @@ export default function Navbar({ route = 'home' }) {
   return (
     <header className="relative w-full max-w-[920px] rounded-2xl border border-hairline/80 bg-white/90 px-4 py-2.5 shadow-[0_10px_30px_-14px_rgba(36,33,69,0.22)] backdrop-blur-md">
       <div className="flex items-center justify-between gap-3">
-        <a href="#top" className="group inline-flex items-center gap-2.5 rounded-xl transition-transform duration-200 hover:-translate-y-0.5" aria-label="GoalDisturber home">
+        <Link to="/" className="group inline-flex items-center gap-2.5 rounded-xl transition-transform duration-200 hover:-translate-y-0.5" aria-label="GoalDisturber home">
           <span className="inline-flex h-10 w-10 items-center justify-center rounded-xl bg-soft-lavender/60 ring-1 ring-electric-indigo/10 shadow-[0_4px_12px_-8px_rgba(91,75,255,0.35)] transition-all duration-200 group-hover:bg-soft-lavender/80">
             <img src={logo} alt="" aria-hidden="true" className="block h-8 w-auto object-contain" />
           </span>
@@ -49,15 +50,15 @@ export default function Navbar({ route = 'home' }) {
               gentle nudges
             </span>
           </span>
-        </a>
+        </Link>
 
         <nav aria-label="Public site navigation" className="hidden items-center gap-1.5 md:flex">
           {navLinks.map((link) => {
             const isActive = link.key === active
             return (
-              <a
+              <Link
                 key={link.key}
-                href={link.href}
+                to={link.to}
                 className={`relative rounded-full px-3 py-1.5 font-body text-label-lg transition-all duration-150 ease-out ${
                   isActive
                     ? 'bg-soft-lavender/70 text-charcoal shadow-[inset_0_0_0_1px_rgba(91,75,255,0.10)]'
@@ -71,24 +72,24 @@ export default function Navbar({ route = 'home' }) {
                     aria-hidden="true"
                   />
                 )}
-              </a>
+              </Link>
             )
           })}
         </nav>
 
         <div className="hidden items-center gap-2 md:flex">
-          <a
-            href="#login"
+          <Link
+            to="/login"
             className="rounded-full px-4 py-2 font-headline text-label-lg text-charcoal transition-all duration-150 ease-out hover:bg-surface-tint hover:text-electric-indigo"
           >
             Log in
-          </a>
-          <a
-            href="#signup"
+          </Link>
+          <Link
+            to="/signup"
             className="rounded-full bg-electric-indigo px-4 py-2 font-headline text-label-lg text-light-on-primary shadow-[0_8px_18px_-8px_rgba(91,75,255,0.55)] transition-all duration-150 ease-out hover:-translate-y-0.5 hover:bg-slate-navy hover:shadow-[0_12px_22px_-10px_rgba(36,33,69,0.45)]"
           >
             Start Free
-          </a>
+          </Link>
         </div>
 
         <button
@@ -112,9 +113,9 @@ export default function Navbar({ route = 'home' }) {
             {navLinks.map((link) => {
               const isActive = link.key === active
               return (
-                <a
+                <Link
                   key={link.key}
-                  href={link.href}
+                  to={link.to}
                   onClick={() => setOpen(false)}
                   className={`rounded-xl px-3 py-2.5 font-body text-body-md transition-colors ${
                     isActive
@@ -123,25 +124,25 @@ export default function Navbar({ route = 'home' }) {
                   }`}
                 >
                   {link.label}
-                </a>
+                </Link>
               )
             })}
           </nav>
           <div className="mt-3 grid grid-cols-2 gap-2 border-t border-hairline/80 pt-3">
-            <a
-              href="#login"
+            <Link
+              to="/login"
               onClick={() => setOpen(false)}
               className="inline-flex items-center justify-center rounded-xl border border-hairline bg-white px-4 py-2.5 font-headline text-label-lg text-charcoal transition-colors hover:bg-surface-tint"
             >
               Log in
-            </a>
-            <a
-              href="#signup"
+            </Link>
+            <Link
+              to="/signup"
               onClick={() => setOpen(false)}
               className="inline-flex items-center justify-center rounded-xl bg-electric-indigo px-4 py-2.5 font-headline text-label-lg text-light-on-primary shadow-[0_8px_18px_-8px_rgba(91,75,255,0.55)] transition-colors hover:bg-slate-navy"
             >
               Start Free
-            </a>
+            </Link>
           </div>
         </div>
       )}

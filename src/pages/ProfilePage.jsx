@@ -3,6 +3,7 @@ import { motion } from 'framer-motion'
 import { UserRound, Target, Flame, CheckCircle2, Trophy, CalendarDays, Settings, MessageCircle, ArrowRight } from 'lucide-react'
 import { useAuth } from '../context/AuthContext'
 import { useCurriculumProgress } from '../hooks/useCurriculumProgress'
+import { Link } from 'react-router-dom'
 
 export default function ProfilePage() {
   const { user } = useAuth()
@@ -35,9 +36,9 @@ export default function ProfilePage() {
               <p className="font-body text-body-md text-light-on-surface-variant dark:text-dark-on-surface-variant">{email || 'Building consistency, one disturbed day at a time.'}</p>
             </div>
           </div>
-          <a href="#settings" className="inline-flex items-center gap-2 self-start rounded-full border border-hairline px-4 py-2 font-headline text-label-sm text-charcoal hover:bg-soft-lavender dark:border-dark-outline dark:text-dark-on-surface dark:hover:bg-dark-primary-container">
+          <Link to="/settings" className="inline-flex items-center gap-2 self-start rounded-full border border-hairline px-4 py-2 font-headline text-label-sm text-charcoal hover:bg-soft-lavender dark:border-dark-outline dark:text-dark-on-surface dark:hover:bg-dark-primary-container">
             <Settings className="h-4 w-4" /> Settings
-          </a>
+          </Link>
         </div>
 
         <div className="mt-6 grid grid-cols-2 gap-3 sm:grid-cols-4">
@@ -52,11 +53,11 @@ export default function ProfilePage() {
         <section className="xl:col-span-7 rounded-2xl border border-hairline bg-light-surface p-6 dark:border-dark-outline dark:bg-dark-surface">
           <div className="flex items-center justify-between gap-3">
             <h2 className="font-headline text-headline-md text-charcoal dark:text-dark-on-surface">Active goals</h2>
-            <a href="#goals" className="inline-flex items-center gap-1 font-headline text-label-sm text-electric-indigo hover:underline">All goals <ArrowRight className="h-3.5 w-3.5" /></a>
+            <Link to="/goals" className="inline-flex items-center gap-1 font-headline text-label-sm text-electric-indigo hover:underline">All goals <ArrowRight className="h-3.5 w-3.5" /></Link>
           </div>
           <div className="mt-4 space-y-4">
             {goals.map((g) => (
-              <a key={g.id} href={`#curriculum?curriculum=${encodeURIComponent(g.id)}`} className="block rounded-xl border border-hairline bg-shell-surface p-4 dark:border-dark-outline dark:bg-dark-surface-variant hover:border-electric-indigo/40 transition">
+              <Link key={g.id} to={`/curriculum?curriculum=${encodeURIComponent(g.id)}`} className="block rounded-xl border border-hairline bg-shell-surface p-4 dark:border-dark-outline dark:bg-dark-surface-variant hover:border-electric-indigo/40 transition">
                 <div className="flex items-center justify-between gap-3">
                   <div className="min-w-0">
                     <p className="font-headline text-title-md text-charcoal dark:text-dark-on-surface truncate">{g.title}</p>
@@ -67,7 +68,7 @@ export default function ProfilePage() {
                 <div className="mt-3 h-2 rounded-full bg-soft-lavender overflow-hidden">
                   <div className="h-full rounded-full bg-electric-indigo" style={{ width: `${g.p.pct}%` }} />
                 </div>
-              </a>
+              </Link>
             ))}
           </div>
         </section>
@@ -92,8 +93,8 @@ export default function ProfilePage() {
             <div className="flex items-center gap-2"><MessageCircle className="h-5 w-5 text-dark-secondary" /><h2 className="font-headline text-headline-md">Accountability</h2></div>
             <p className="mt-2 font-body text-body-sm text-white/80">Share progress, stay consistent, and keep your goals visible.</p>
             <div className="mt-4 flex flex-wrap gap-2">
-              <a href="#wall" className="rounded-full bg-electric-indigo px-4 py-2 font-headline text-label-sm text-white hover:bg-electric-indigo-hover">Open Goal Wall</a>
-              <a href="#nudges" className="rounded-full bg-white/10 px-4 py-2 font-headline text-label-sm text-white hover:bg-white/20">View nudges</a>
+              <Link to="/wall" className="rounded-full bg-electric-indigo px-4 py-2 font-headline text-label-sm text-white hover:bg-electric-indigo-hover">Open Goal Wall</Link>
+              <Link to="/nudges" className="rounded-full bg-white/10 px-4 py-2 font-headline text-label-sm text-white hover:bg-white/20">View nudges</Link>
             </div>
           </div>
         </aside>

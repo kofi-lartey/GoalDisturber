@@ -1,0 +1,58 @@
+const API_BASE = import.meta.env.VITE_API_BASE || 'http://localhost:8765/api/v1';
+
+export class ApiError extends Error {
+  constructor(status, code, message) {
+    super(message);
+    this.name = 'ApiError';
+    this.status = status;
+    this.code = code;
+  }
+}
+
+async function request(path, options = {}) {
+  const url = `${API_BASE}${path}`;
+  const headers = {
+    'Content-Type': 'application/json',
+    ...options.headers,
+  };
+
+  // Attach access token from localStorage for authenticated requests
+  const token = localStorage.getItem('gd_access_token');
+  if (token) headers.Authorization = `Bearer ${token}`;
+
+  const res = await fetch(url, {
+    ...options,
+    headers,
+    // credentials: 'include' sends the HttpOnly refresh cookie cross-origin
+    credentials: 'include',
+  });
+
+  if (res.status === 204) return null;
+
+  let body;
+  try {
+    body = await res.json();
+  } catch {
+    body = {};
+  }
+
+  if (!res.ok) {
+    throw new ApiError(
+      res.status,
+      body?.error?.code,
+      body?.error?.message || `HTTP ${res.status}`,
+    );
+  }
+
+  return body;
+}
+
+export const api = {
+  get: (path, opts) => request(path, { ...opts, method: 'GET' }),
+  post: (path, body, opts) => request(path, { ...opts, method: 'POST', body: JSON.stringify(body) }),
+  patch: (path, body, opts) => request(path, { ...opts, method: 'PATCH', body: JSON.stringify(body) }),
+  put: (path, body, opts) => request(path, { ...opts, method: 'PUT', body: JSON.stringify(body) }),
+  delete: (path, opts) => request(path, { ...opts, method: 'DELETE' }),
+};
+
+export default api;

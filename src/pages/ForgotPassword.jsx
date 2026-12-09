@@ -2,9 +2,11 @@ import { useState } from 'react'
 import AuthLayout from '../components/AuthLayout'
 import { inputClass, labelClass, primaryButtonClass, linkClass, go } from '../components/authStyles'
 import { useAuth } from '../context/AuthContext'
+import { Link, useNavigate } from 'react-router-dom'
 
 export default function ForgotPassword() {
   const { requestPasswordReset } = useAuth()
+  const navigate = useNavigate()
   const [nickname, setNickname] = useState('')
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
@@ -33,9 +35,9 @@ export default function ForgotPassword() {
       footer={
         <span className="font-body text-body-sm text-light-on-surface-variant">
           Remembered it?{' '}
-          <a href="#login" className={linkClass}>
+          <Link to="/login" className={linkClass}>
             Back to login
-          </a>
+          </Link>
         </span>
       }
     >
@@ -75,7 +77,7 @@ export default function ForgotPassword() {
           )}
           <button
             type="button"
-            onClick={() => go(`#reset-password?id=${encodeURIComponent(nickname)}`)}
+            onClick={() => navigate(`/reset-password?id=${encodeURIComponent(nickname)}`)}
             className={primaryButtonClass}
           >
             Enter reset code

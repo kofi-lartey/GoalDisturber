@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
+import api from '../lib/api'
 import { curriculum as defaultCurriculum, curricula, CURRICULUM_ID } from '../data/curriculum.ai-ml'
 import { STORAGE_KEYS } from '../config/system'
 
@@ -30,10 +31,70 @@ export function getMonthById(monthId, curriculumId) {
   return { curriculum: cur, month: cur.months.find((m) => m.id === monthId) || cur.months[0] }
 }
 
-export function useCurriculumProgress(activeCurriculum = defaultCurriculum) {
-  const [map, setMap] = useState(() => load()[CURRICULUM_ID] || {})
+/**
+ * useCurriculumProgress
+ *
+ * When `goalId` is provided, progress is synced with the backend API:
+ *   GET    /api/v1/goals/:goalId/progress/items
+ *   PUT    /api/v1/goals/:goalId/progress/items/:itemId
+ *
+ * When `goalId` is omitted, progress falls back to localStorage (existing behavior).
+ */
+export function useCurriculumProgress(activeCurriculum = defaultCurriculum, goalId = null) {
+  const [map, setMap] = useState(() => {
+    if (goalId) return {}
+    return load()[CURRICULUM_ID] || {}
+  })
+  const [loading, setLoading] = useState(!!goalId)
 
+  // Load progress from backend API when goalId is provided
   useEffect(() => {
+    if (!goalId) return
+    let cancelled = false
+    async function loadProgress() {
+      try {
+        const { items } = await api.get(`/goals/${goalId}/progress/items`)
+        if (!cancelled) {
+          const itemMap = {}
+          for (const [itemId, val] of Object.entries(items || {})) {
+            itemMap[itemId] = val.done || val === true
+          }
+          setMap(itemMap)
+        }
+      } catch (err) {
+        console.error('Failed to load progress:', err)
+      } finally {
+        if (!cancelled) setLoading(false)
+      }
+    }
+    loadProgress()
+    return () => { cancelled = true }
+  }, [goalId])
+
+  // Persist progress to backend API when map changes (only when goalId is provided)
+  useEffect(() => {
+    if (!goalId) return
+    // Skip the initial empty state
+    if (Object.keys(map).length === 0) return
+
+    let cancelled = false
+    async function syncProgress() {
+      // Sync each changed item to the server
+      for (const [itemId, done] of Object.entries(map)) {
+        try {
+          await api.put(`/goals/${goalId}/progress/items/${itemId}`, { done })
+        } catch (err) {
+          console.error(`Failed to sync progress for item ${itemId}:`, err)
+        }
+      }
+    }
+    syncProgress()
+    return () => { cancelled = true }
+  }, [goalId, map])
+
+  // LocalStorage persistence (fallback when no goalId)
+  useEffect(() => {
+    if (goalId) return
     const all = load()
     all[CURRICULUM_ID] = map
     save(all)
@@ -94,5 +155,5 @@ export function useCurriculumProgress(activeCurriculum = defaultCurriculum) {
     return { total, done, pct: total ? Math.round((done / total) * 100) : 0, rewards, monthsDone, monthsTotal, goalsTotal: curricula.length }
   }, [curriculumProgress])
 
-  return { map, isDone, toggle, setDone, monthProgress, overall, claimReward, curriculumProgress, curricula, overallAll }
+  return { map, loading, isDone, toggle, setDone, monthProgress, overall, claimReward, curriculumProgress, curricula, overallAll }
 }

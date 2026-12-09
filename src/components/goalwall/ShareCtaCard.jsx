@@ -1,4 +1,5 @@
 ﻿import { ArrowRight, Megaphone, Sparkles } from 'lucide-react'
+import { Link } from 'react-router-dom'
 
 export default function ShareCtaCard() {
   return (
@@ -23,13 +24,13 @@ export default function ShareCtaCard() {
         Make any goal public to unlock community cheers and daily accountability.
       </p>
 
-      <a
-        href="#describe"
+      <Link
+        to="/describe"
         className="relative w-full inline-flex items-center justify-center gap-2 py-2.5 px-4 rounded-full bg-light-surface text-electric-indigo hover:bg-soft-lavender font-headline text-label-lg transition-colors duration-state-change ease-state-change"
       >
         <span>Create public goal</span>
         <ArrowRight size={16} strokeWidth={1.8} aria-hidden="true" />
-      </a>
+      </Link>
     </section>
   )
 }

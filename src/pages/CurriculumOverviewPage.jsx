@@ -2,12 +2,17 @@ import { useMemo } from 'react'
 import { motion } from 'framer-motion'
 import { BookOpen, Trophy, Target, CheckCircle2, ArrowRight, Sparkles, Clock } from 'lucide-react'
 import { Sidebar, TopNav } from '../components/dashboard'
+import { Link, useSearchParams } from 'react-router-dom'
+
+const MotionLink = motion.create(Link)
 import { useTheme } from '../context/ThemeContext'
 import { curricula } from '../data/curriculum.ai-ml'
 import { useCurriculumProgress, getCurriculumById } from '../hooks/useCurriculumProgress'
 import { ProgressBar, ProgressRing, StatPill } from '../components/curriculum/Progress'
 
-export default function CurriculumOverviewPage({ curriculumId }) {
+export default function CurriculumOverviewPage({ curriculumId: curriculumIdProp }) {
+  const [searchParams] = useSearchParams()
+  const curriculumId = curriculumIdProp || searchParams.get('curriculum') || ''
   const { isDark } = useTheme()
   const curriculum = useMemo(() => getCurriculumById(curriculumId), [curriculumId])
   const { monthProgress, curriculumProgress } = useCurriculumProgress(curriculum)
@@ -39,9 +44,9 @@ export default function CurriculumOverviewPage({ curriculumId }) {
               {curricula.length > 1 && (
                 <div className="mt-3 flex flex-wrap gap-2">
                   {curricula.map((c) => (
-                    <a key={c.id} href={`#curriculum?curriculum=${encodeURIComponent(c.id)}`} className={`rounded-full px-3 py-1.5 text-label-xs font-headline transition ${c.id === curriculum.id ? 'bg-electric-indigo text-white' : 'border border-hairline dark:border-dark-outline bg-shell-surface dark:bg-dark-surface-variant text-light-on-surface-variant dark:text-dark-on-surface-variant hover:border-electric-indigo'}`}>
+                    <Link key={c.id} to={`/curriculum?curriculum=${encodeURIComponent(c.id)}`} className={`rounded-full px-3 py-1.5 text-label-xs font-headline transition ${c.id === curriculum.id ? 'bg-electric-indigo text-white' : 'border border-hairline dark:border-dark-outline bg-shell-surface dark:bg-dark-surface-variant text-light-on-surface-variant dark:text-dark-on-surface-variant hover:border-electric-indigo'}`}>
                       {c.title}
-                    </a>
+                    </Link>
                   ))}
                 </div>
               )}
@@ -72,9 +77,9 @@ export default function CurriculumOverviewPage({ curriculumId }) {
               <h2 className="font-headline text-title-md sm:text-title-lg text-charcoal dark:text-dark-on-surface">{curriculum.months.length}-month roadmap</h2>
               <p className="text-label-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">Pick a month to open lessons, tasks, quiz, and climax.</p>
             </div>
-            <a href={`#curriculum-month?month=${nextMonth.id}&curriculum=${encodeURIComponent(curriculum.id)}`} className="inline-flex items-center gap-1.5 rounded-full bg-electric-indigo px-4 py-2 font-headline text-label-sm text-white hover:bg-electric-indigo-hover">
+            <Link to={`/curriculum-month?month=${nextMonth.id}&curriculum=${encodeURIComponent(curriculum.id)}`} className="inline-flex items-center gap-1.5 rounded-full bg-electric-indigo px-4 py-2 font-headline text-label-sm text-white hover:bg-electric-indigo-hover">
               Continue <ArrowRight className="h-4 w-4" />
-            </a>
+            </Link>
           </div>
 
           <div className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3">
@@ -83,9 +88,9 @@ export default function CurriculumOverviewPage({ curriculumId }) {
               const isActive = m.id === nextMonth.id && mp.pct < 100
               const isDone = mp.pct === 100
               return (
-                <motion.a
+                <MotionLink
                   key={m.id}
-                  href={`#curriculum-month?month=${m.id}&curriculum=${encodeURIComponent(curriculum.id)}`}
+                  to={`/curriculum-month?month=${m.id}&curriculum=${encodeURIComponent(curriculum.id)}`}
                   initial={{ opacity: 0, y: 10 }}
                   animate={{ opacity: 1, y: 0 }}
                   transition={{ delay: idx * 0.03 }}
@@ -125,7 +130,7 @@ export default function CurriculumOverviewPage({ curriculumId }) {
                       Open <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-1" />
                     </span>
                   </div>
-                </motion.a>
+                </MotionLink>
               )
             })}
           </div>

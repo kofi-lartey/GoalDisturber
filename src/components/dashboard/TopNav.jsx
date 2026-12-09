@@ -1,6 +1,6 @@
 import { useState, useRef, useEffect } from 'react'
 import { motion, AnimatePresence } from 'framer-motion'
-import { useHashRoute } from '../../hooks/useHashRoute'
+import { useLocation, Link, useNavigate } from 'react-router-dom'
 import { Button, Input } from '../ui'
 import ThemeToggle from '../dashboard/ThemeToggle'
 import logo from '../../assets/GoalDisturberLogo.png'
@@ -8,14 +8,16 @@ import {
   LayoutDashboard, CalendarCheck, Earth, Network, Bell, Settings,
   Download, Plus, LogOut, UserRound, ChevronDown, Command,
 } from 'lucide-react'
-import { NAV_ROUTES, resolveActiveHref } from '../../config/nav'
+import { NAV_ROUTES, resolveActiveHref, routeNameFromPath } from '../../config/nav'
 
 const PRIMARY = ['dashboard', 'today', 'wall', 'integrations']
 
 const spring = { type: 'spring', stiffness: 320, damping: 28 }
 
 export default function TopNav() {
-  const { name } = useHashRoute()
+  const { pathname } = useLocation()
+  const navigate = useNavigate()
+  const name = routeNameFromPath(pathname)
   const activeHref = resolveActiveHref(name)
   const [menuOpen, setMenuOpen] = useState(false)
   const [moreOpen, setMoreOpen] = useState(false)
@@ -45,14 +47,14 @@ export default function TopNav() {
     >
       <div className="mx-auto flex max-w-[1500px] flex-wrap items-center gap-3 px-4 py-2.5 lg:px-8">
 
-        <a href="#dashboard" className="inline-flex items-center gap-2 lg:hidden" aria-label="GoalDisturber home">
+        <Link to="/dashboard" className="inline-flex items-center gap-2 lg:hidden" aria-label="GoalDisturber home">
           <span className="inline-flex h-9 w-9 items-center justify-center rounded-xl bg-soft-lavender/60 ring-1 ring-electric-indigo/10">
             <img src={logo} alt="" aria-hidden="true" className="h-7 w-auto object-contain" />
           </span>
           <span className="font-headline text-label-sm font-semibold tracking-tight text-charcoal dark:text-dark-on-surface">
             Goal<span className="text-electric-indigo">Disturber</span>
           </span>
-        </a>
+        </Link>
 
         <nav aria-label="Primary top navigation" className="flex items-center gap-4 lg:gap-6">
           {PRIMARY.map((key) => {
@@ -60,9 +62,9 @@ export default function TopNav() {
             const isActive = item.href === activeHref
             const Icon = item.icon
             return (
-              <a
+              <Link
                 key={key}
-                href={item.href}
+                to={item.href}
                 aria-current={isActive ? 'page' : undefined}
                 className={`
                   relative inline-flex items-center gap-1.5 pb-1.5 text-label-sm transition-colors
@@ -80,7 +82,7 @@ export default function TopNav() {
                     transition={spring}
                   />
                 )}
-              </a>
+              </Link>
             )
           })}
         </nav>
@@ -103,7 +105,7 @@ export default function TopNav() {
         <div className="ml-auto flex shrink-0 items-center gap-1">
           <ThemeToggle />
 
-          <IconLink href="#alerts" label="Notifications" icon={Bell} />
+          <IconLink href="/alerts" label="Notifications" icon={Bell} />
 
           <div className="relative" ref={moreRef}>
             <button
@@ -125,9 +127,9 @@ export default function TopNav() {
                   transition={spring}
                   className="absolute right-0 top-full z-50 mt-1 w-48 overflow-hidden rounded-xl border border-hairline bg-light-surface py-1 shadow-xl dark:border-dark-outline dark:bg-dark-surface"
                 >
-                  <MenuItem icon={Settings} href="#settings">Settings</MenuItem>
-                  <MenuItem icon={Download} href="#export">Export data</MenuItem>
-                  <MenuItem icon={Network} href="#integrations">Integrations</MenuItem>
+                  <MenuItem icon={Settings} href="/settings">Settings</MenuItem>
+                  <MenuItem icon={Download} href="/integrations">Export data</MenuItem>
+                  <MenuItem icon={Network} href="/integrations">Integrations</MenuItem>
                 </motion.div>
               )}
             </AnimatePresence>
@@ -135,7 +137,7 @@ export default function TopNav() {
 
           <Button
             variant="primary"
-            href="#describe"
+            onClick={() => navigate('/describe')}
             className="ml-1 hidden gap-1.5 sm:inline-flex"
           >
             <Plus className="h-4 w-4" />
@@ -165,8 +167,8 @@ export default function TopNav() {
                   transition={spring}
                   className="absolute right-0 top-full z-50 mt-1 w-48 overflow-hidden rounded-xl border border-hairline bg-light-surface py-1 shadow-xl dark:border-dark-outline dark:bg-dark-surface"
                 >
-                  <MenuItem icon={UserRound} href="#account">Account</MenuItem>
-                  <MenuItem icon={UserRound} href="#profile">Accountability</MenuItem>
+                  <MenuItem icon={UserRound} href="/account">Account</MenuItem>
+                  <MenuItem icon={UserRound} href="/profile">Accountability</MenuItem>
                   <div className="my-1 border-t border-hairline dark:border-dark-outline" />
                   <MenuItem icon={LogOut} onClick={() => { /* signOut() */ }}>Sign out</MenuItem>
                 </motion.div>
@@ -181,14 +183,14 @@ export default function TopNav() {
 
 function IconLink({ href, label, icon: Icon }) {
   return (
-    <a
-      href={href}
+    <Link
+      to={href}
       aria-label={label}
       title={label}
       className="inline-flex h-8 w-8 items-center justify-center rounded-md text-light-on-surface-variant transition hover:bg-black/5 hover:text-charcoal dark:text-dark-on-surface-variant dark:hover:bg-white/5"
     >
       <Icon size={16} />
-    </a>
+    </Link>
   )
 }
 
@@ -202,6 +204,6 @@ function MenuItem({ icon: Icon, href, onClick, children }) {
   const cls = 'flex w-full items-center gap-2 px-3 py-2 text-left text-label-sm text-charcoal transition hover:bg-electric-indigo/5 dark:text-dark-on-surface'
 
   return href
-    ? <a href={href} role="menuitem" className={cls}>{content}</a>
+    ? <Link to={href} role="menuitem" className={cls}>{content}</Link>
     : <button onClick={onClick} role="menuitem" className={cls}>{content}</button>
   }

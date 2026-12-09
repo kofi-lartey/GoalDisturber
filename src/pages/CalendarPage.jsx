@@ -2,6 +2,7 @@ import { useMemo, useState } from 'react'
 import { motion } from 'framer-motion'
 import { CheckCircle, Flame, Target, MessageSquare, Zap, TrendingUp } from 'lucide-react'
 import { Button } from '../components/ui'
+import { Link } from 'react-router-dom'
 import { useCurriculumProgress } from '../hooks/useCurriculumProgress'
 
 const SHADES = ['bg-soft-lavender', 'bg-dashed-border', 'bg-dark-primary', 'bg-electric-indigo']
@@ -98,7 +99,8 @@ export default function CalendarPage() {
             </header>
             <div className="flex flex-col gap-4">
               {goals.map((goal, i) => (
-                <motion.a key={goal.id} href={`#curriculum?curriculum=${encodeURIComponent(goal.id)}`} initial={{ opacity: 0, x: -20 }} animate={{ opacity: 1, x: 0 }} transition={{ delay: 0.1 + i * 0.05 }} className="rounded-md bg-shell-surface border border-hairline p-4 flex flex-col gap-2 dark:border-dark-outline dark:bg-dark-surface-variant hover:border-electric-indigo/40 transition">
+                <Link to={`/curriculum?curriculum=${encodeURIComponent(goal.id)}`} key={goal.id} asChild>
+                  <motion.a initial={{ opacity: 0, x: -20 }} animate={{ opacity: 1, x: 0 }} transition={{ delay: 0.1 + i * 0.05 }} className="rounded-md bg-shell-surface border border-hairline p-4 flex flex-col gap-2 dark:border-dark-outline dark:bg-dark-surface-variant hover:border-electric-indigo/40 transition">
                   <div className="flex items-center justify-between gap-2">
                     <div>
                       <p className="font-headline text-title-md text-charcoal dark:text-dark-on-surface">{goal.title}</p>
@@ -110,6 +112,7 @@ export default function CalendarPage() {
                     <div className="h-full rounded-full bg-electric-indigo" style={{ width: `${goal.p.pct}%` }} />
                   </div>
                 </motion.a>
+                </Link>
               ))}
             </div>
           </motion.section>
@@ -144,7 +147,7 @@ export default function CalendarPage() {
                 </div>
               ))}
             </div>
-            <a href="#nudges" className="inline-flex items-center justify-center rounded-full bg-white/10 px-4 py-2 font-headline text-label-sm text-white hover:bg-white/20">Manage nudges</a>
+            <Link to="/nudges" className="inline-flex items-center justify-center rounded-full bg-white/10 px-4 py-2 font-headline text-label-sm text-white hover:bg-white/20">Manage nudges</Link>
           </motion.section>
 
           <motion.section initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.2 }} className="bg-electric-indigo text-light-on-primary rounded-xl p-5 shadow-[0_14px_28px_-8px_rgba(91,75,255,0.35)] flex flex-col gap-4">
@@ -153,9 +156,9 @@ export default function CalendarPage() {
               <h3 className="font-headline text-headline-md">{overallAll.pct >= 50 ? 'Strong momentum' : 'Keep building momentum'}</h3>
             </div>
             <p className="font-body text-body-sm text-light-on-primary/90">You have completed {overallAll.done} of {overallAll.total} tracked items across {overallAll.goalsTotal} goals.</p>
-            <Button variant="secondary" href="#today" className="w-full py-2.5 px-4 rounded-full bg-light-surface text-electric-indigo hover:bg-soft-lavender font-headline">
+            <Link to="/today" className="w-full py-2.5 px-4 rounded-full bg-light-surface text-electric-indigo hover:bg-soft-lavender font-headline inline-flex items-center justify-center">
               <span className="text-label-lg">Open Today&apos;s Queue</span>
-            </Button>
+            </Link>
           </motion.section>
         </aside>
       </main>

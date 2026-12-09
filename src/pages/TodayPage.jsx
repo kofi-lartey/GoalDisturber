@@ -2,12 +2,15 @@ import { useMemo, useState } from 'react'
 import { motion } from 'framer-motion'
 import { CheckCircle, AlertCircle, Bolt, Clock, Flame, ArrowRight } from 'lucide-react'
 import { Button } from '../components/ui'
+import { Link } from 'react-router-dom'
+import { useNavigate } from 'react-router-dom'
 import { useAuth } from '../context/AuthContext'
 import { useCurriculumProgress } from '../hooks/useCurriculumProgress'
 import { flattenIncomplete, buildNudges } from '../utils/goalInsights'
 
 export default function TodayPage() {
   const { user } = useAuth()
+  const navigate = useNavigate()
   const name = user?.name?.split(/s+/)[0] || 'there'
   const { curricula, monthProgress, curriculumProgress, isDone, toggle, overallAll } = useCurriculumProgress()
   const [filter, setFilter] = useState('all')
@@ -16,7 +19,7 @@ export default function TodayPage() {
   const nextItems = useMemo(() => flattenIncomplete(curricula, isDone, 30), [curricula, isDone])
   const filtered = useMemo(() => filter === 'all' ? nextItems : nextItems.filter((t) => t.curriculumId === filter), [nextItems, filter])
   const todayTasks = filtered.slice(0, 6)
-  const overdue = filtered.slice(6, 9) // surfaced as "needs attention" when many pending
+  const overdue = filtered.slice(6, 9)
   const nudges = useMemo(() => buildNudges({ curriculaList: curricula, monthProgress, isDone, userName: name }), [curricula, monthProgress, isDone, name])
 
   const total = overallAll.total || 1
@@ -84,7 +87,7 @@ export default function TodayPage() {
                   <CheckCircle className="mx-auto h-8 w-8 text-mint-text" />
                   <p className="mt-2 font-headline text-title-md text-charcoal dark:text-dark-on-surface">All caught up</p>
                   <p className="text-label-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">No pending tasks for this filter.</p>
-                  <a href="#goals" className="mt-3 inline-flex items-center gap-1 font-headline text-label-sm text-electric-indigo hover:underline">Open goals <ArrowRight className="h-3.5 w-3.5" /></a>
+                  <Link to="/goals" className="mt-3 inline-flex items-center gap-1 font-headline text-label-sm text-electric-indigo hover:underline">Open goals <ArrowRight className="h-3.5 w-3.5" /></Link>
                 </div>
               )}
             </div>
@@ -99,7 +102,7 @@ export default function TodayPage() {
               <span className="px-3 py-1 rounded-full bg-mint-fill text-mint-text font-headline text-label-sm tabular-nums">{doneCount} completed</span>
             </header>
             <p className="font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">Completed items are tracked in each curriculum checklist. Open a goal to review or undo completions.</p>
-            <a href="#goals" className="inline-flex items-center gap-1 font-headline text-label-sm text-electric-indigo hover:underline">View goals <ArrowRight className="h-3.5 w-3.5" /></a>
+            <Link to="/goals" className="inline-flex items-center gap-1 font-headline text-label-sm text-electric-indigo hover:underline">View goals <ArrowRight className="h-3.5 w-3.5" /></Link>
           </motion.section>
         </div>
 
@@ -128,19 +131,19 @@ export default function TodayPage() {
               <p className="font-display text-display-lg text-light-on-secondary tabular-nums">25:00</p>
               <p className="font-body text-body-sm text-light-on-secondary/80 line-clamp-2">{todayTasks[0]?.title || 'Pick a task from your goals to start a focus session.'}</p>
             </div>
-            <a href={todayTasks[0] ? `#curriculum-month?month=${todayTasks[0].monthId}&curriculum=${encodeURIComponent(todayTasks[0].curriculumId)}` : '#goals'} className="inline-flex items-center justify-center rounded-full bg-electric-indigo px-4 py-2.5 font-headline text-label-lg text-white hover:bg-electric-indigo-hover">
+            <Link to={todayTasks[0] ? `/curriculum-month?month=${todayTasks[0].monthId}&curriculum=${encodeURIComponent(todayTasks[0].curriculumId)}` : '/goals'} className="inline-flex items-center justify-center rounded-full bg-electric-indigo px-4 py-2.5 font-headline text-label-lg text-white hover:bg-electric-indigo-hover">
               {todayTasks[0] ? 'Open task' : 'Open goals'}
-            </a>
+            </Link>
           </motion.section>
 
           <motion.section initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.2 }} className="bg-light-surface border border-hairline rounded-xl p-5 shadow-[0_8px_24px_-6px_rgba(36,33,69,0.06)] dark:border-dark-outline dark:bg-dark-surface flex flex-col gap-4">
             <header className="flex items-center justify-between gap-2">
               <h2 className="font-headline text-headline-md text-charcoal dark:text-dark-on-surface">Nudge Schedule</h2>
-              <a href="#nudges" className="font-headline text-label-sm text-electric-indigo-hover hover:underline">View</a>
+              <Link to="/nudges" className="font-headline text-label-sm text-electric-indigo-hover hover:underline">View</Link>
             </header>
             <div className="flex flex-col gap-2">
               {nudges.slice(0, 3).map((nudge) => (
-                <a key={nudge.id} href={nudge.href} className="flex items-center justify-between rounded bg-shell-surface border border-hairline px-3 py-2.5 dark:border-dark-outline dark:bg-dark-surface-variant hover:border-electric-indigo/40 transition">
+                <Link key={nudge.id} to={nudge.href} className="flex items-center justify-between rounded bg-shell-surface border border-hairline px-3 py-2.5 dark:border-dark-outline dark:bg-dark-surface-variant hover:border-electric-indigo/40 transition">
                   <div className="flex items-center gap-2 min-w-0">
                     <Clock className="h-4 w-4 text-electric-indigo-hover shrink-0" aria-hidden="true" />
                     <div className="min-w-0">
@@ -149,7 +152,7 @@ export default function TodayPage() {
                     </div>
                   </div>
                   <span className="px-2 py-0.5 rounded-full font-headline text-label-sm bg-soft-lavender text-light-on-primary-container shrink-0">{nudge.type}</span>
-                </a>
+                </Link>
               ))}
               {nudges.length === 0 && <p className="text-label-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">No nudges right now.</p>}
             </div>
@@ -172,7 +175,7 @@ function TaskRow({ task, onToggle }) {
       </label>
       <div className="flex items-center gap-2 shrink-0">
         <span className="px-2.5 py-1 rounded-full bg-soft-lavender text-light-on-primary-container font-headline text-label-sm uppercase">{task.type}</span>
-        <a href={`#curriculum-month?month=${task.monthId}&curriculum=${encodeURIComponent(task.curriculumId)}`} className="text-electric-indigo hover:underline font-headline text-label-sm">Open</a>
+        <Link to={`/curriculum-month?month=${task.monthId}&curriculum=${encodeURIComponent(task.curriculumId)}`} className="text-electric-indigo hover:underline font-headline text-label-sm">Open</Link>
       </div>
     </div>
   )

@@ -1,6 +1,7 @@
 ﻿import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { motion, AnimatePresence } from 'framer-motion'
 import { Button } from '../components/ui'
+import { useNavigate } from 'react-router-dom'
 import {
   Copy, Check, ChevronLeft, Sparkles, FileText, BookOpenCheck,
   Wand2, AlertCircle, Info, Loader2, Zap, ClipboardPaste, RefreshCw,
@@ -342,6 +343,7 @@ function StatusChip({ stats }) {
 /* ----------- MAIN PAGE ----------- */
 export default function ImportPage() {
   const draft = loadDraft()
+  const navigate = useNavigate()
   const goalTitle = draft?.goalTitle ?? 'Become an AI Engineer'
   const months = draft?.duration ?? 6
   const level = draft?.level ?? 'Beginner'
@@ -388,7 +390,7 @@ export default function ImportPage() {
     setIsParsing(true)
     sessionStorage.setItem('goal-disturber-ai-answer', aiAnswer)
     await new Promise((r) => setTimeout(r, 350))
-    window.location.hash = '#parse'
+    navigate('/parse')
     setIsParsing(false)
   }, [stats.canParse, isParsing, aiAnswer])
 
@@ -533,7 +535,7 @@ export default function ImportPage() {
 
             {/* Actions */}
             <div className="flex flex-col-reverse items-stretch gap-3 border-t border-hairline pt-6 sm:flex-row sm:items-center sm:justify-between dark:border-dark-outline">
-              <Button variant="secondary" onClick={() => { window.location.hash = '#describe' }} className="gap-1.5">
+              <Button variant="secondary" onClick={() => { navigate('/describe') }} className="gap-1.5">
                 <ChevronLeft className="h-4 w-4" /> Back
               </Button>
               <div className="flex items-center gap-3">

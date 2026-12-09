@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import { motion } from 'framer-motion'
 import { ArrowRight, Target, Calendar, BookOpen, Trophy, Plus, Clock, CheckCircle2, Sparkles, Search, X } from 'lucide-react'
+import { Link, useNavigate } from 'react-router-dom'
 import { useAuth } from '../context/AuthContext'
 import { curricula } from '../data/curriculum.ai-ml'
 import { useCurriculumProgress } from '../hooks/useCurriculumProgress'
@@ -38,8 +39,8 @@ function buildUserGoals(saved, user) {
       ownerEmail: user?.email || '',
       ownerName: user?.name || '',
       // Link to curriculum overview / first month detail for this goal's curriculum
-      href: '#curriculum',
-      detailHref: '#curriculum',
+      href: '/curriculum',
+      detailHref: '/curriculum',
       kind: 'saved',
     })
   }
@@ -48,6 +49,7 @@ function buildUserGoals(saved, user) {
 
 export default function GoalsPage() {
   const { user } = useAuth()
+  const navigate = useNavigate()
   const { overallAll, monthProgress } = useCurriculumProgress()
   const config = useMemo(() => getSystemConfig(), [])
   const [saved, setSaved] = useState(() => loadSavedGoal())
@@ -56,10 +58,8 @@ export default function GoalsPage() {
   useEffect(() => {
     const refresh = () => setSaved(loadSavedGoal())
     window.addEventListener('focus', refresh)
-    window.addEventListener('hashchange', refresh)
     return () => {
       window.removeEventListener('focus', refresh)
-      window.removeEventListener('hashchange', refresh)
     }
   }, [])
 
@@ -102,9 +102,9 @@ export default function GoalsPage() {
               All goals associated with your account. Open a goal to view its curriculum and track progress.
             </p>
           </div>
-          <a href="#describe" className="inline-flex items-center gap-2 self-start rounded-full bg-electric-indigo px-4 py-2.5 font-headline text-label-sm text-white hover:bg-electric-indigo-hover">
+          <Link to="/describe" className="inline-flex items-center gap-2 self-start rounded-full bg-electric-indigo px-4 py-2.5 font-headline text-label-sm text-white hover:bg-electric-indigo-hover">
             <Plus className="h-4 w-4" /> New goal
-          </a>
+          </Link>
         </div>
         <div className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-4">
           <div className="rounded-xl border border-hairline dark:border-dark-outline bg-shell-surface dark:bg-dark-surface-variant p-3">
@@ -162,9 +162,9 @@ export default function GoalsPage() {
             </div>
             <h3 className="mt-3 font-headline text-title-md text-charcoal dark:text-dark-on-surface">{q ? 'No matching saved goals' : 'No saved goals yet'}</h3>
             <p className="mt-1 text-label-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">{q ? 'Try a different search term.' : 'Create a goal and save its plan. It will appear here for your account.'}</p>
-            <a href="#describe" className="mt-4 inline-flex items-center gap-2 rounded-full bg-electric-indigo px-4 py-2.5 font-headline text-label-sm text-white hover:bg-electric-indigo-hover">
+            <Link to="/describe" className="mt-4 inline-flex items-center gap-2 rounded-full bg-electric-indigo px-4 py-2.5 font-headline text-label-sm text-white hover:bg-electric-indigo-hover">
               <Plus className="h-4 w-4" /> Create your first goal
-            </a>
+            </Link>
           </div>
         ) : (
           <div className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3">
@@ -172,7 +172,7 @@ export default function GoalsPage() {
               <motion.button
                 key={g.id}
                 type="button"
-                onClick={() => { window.location.hash = g.detailHref.replace(/^#/, '') }}
+                onClick={() => { navigate(g.detailHref) }}
                 initial={{ opacity: 0, y: 10 }}
                 animate={{ opacity: 1, y: 0 }}
                 transition={{ delay: idx * 0.04 }}
@@ -226,7 +226,7 @@ export default function GoalsPage() {
           )}
           {filteredCurriculumGoals.map((cur, ci) => (
             <motion.div key={cur.id} initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: ci * 0.04 }} className="rounded-2xl border border-hairline dark:border-dark-outline bg-light-surface dark:bg-dark-surface p-4 sm:p-5 shadow-[var(--shadow-card)]">
-              <button type="button" onClick={() => { window.location.hash = `curriculum?curriculum=${encodeURIComponent(cur.id)}` }} className="group w-full text-left focus:outline-none">
+              <button type="button" onClick={() => { navigate(`/curriculum?curriculum=${encodeURIComponent(cur.id)}`) }} className="group w-full text-left focus:outline-none">
                 <div className="flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">
                   <div className="flex items-start gap-3 min-w-0">
                     <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-slate-navy text-white dark:bg-dark-primary-container dark:text-dark-primary">
@@ -274,7 +274,7 @@ export default function GoalsPage() {
                     <button
                       key={m.id}
                       type="button"
-                      onClick={() => { window.location.hash = `curriculum-month?month=${m.id}&curriculum=${encodeURIComponent(cur.id)}` }}
+                      onClick={() => { navigate(`/curriculum-month?month=${m.id}&curriculum=${encodeURIComponent(cur.id)}`) }}
                       className="group flex items-center gap-4 rounded-xl border border-hairline dark:border-dark-outline bg-shell-surface/40 dark:bg-dark-surface-variant/30 p-3 sm:p-4 text-left transition hover:border-electric-indigo/40 hover:bg-shell-surface dark:hover:bg-dark-surface-variant/60 focus:outline-none focus:ring-4 focus:ring-electric-indigo/10"
                     >
                       <span className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-lg font-headline text-label-sm text-white ${isDone ? 'bg-emerald-500' : isActive ? 'bg-electric-indigo' : 'bg-slate-navy/60 dark:bg-dark-primary-container dark:text-dark-primary'}`}>

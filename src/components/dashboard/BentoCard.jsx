@@ -1,5 +1,6 @@
 import { forwardRef } from 'react'
 import { Plus, MessageCircle } from 'lucide-react'
+import { Link } from 'react-router-dom'
 
 const BentoCard = forwardRef(({
   variant = 'default',
@@ -9,6 +10,7 @@ const BentoCard = forwardRef(({
   title,
   subtitle,
   href,
+  to,
   onClick,
   className = '',
   ...props
@@ -27,17 +29,18 @@ const BentoCard = forwardRef(({
     'blush': 'bg-blush-fill text-blush-text',
   }
 
-  const Component = href ? 'a' : onClick ? 'button' : 'div'
+  const Component = to ? Link : (href ? 'a' : onClick ? 'button' : 'div')
   const Icon = IconComponent || Plus
   const showDefaultIcon = variant === 'default' && !illustration && IconComponent
 
   return (
     <Component
       ref={ref}
+      to={to}
       href={href}
       onClick={onClick}
-      role={onClick && !href ? 'button' : undefined}
-      tabIndex={onClick && !href ? 0 : undefined}
+      role={onClick && !href && !to ? 'button' : undefined}
+      tabIndex={onClick && !href && !to ? 0 : undefined}
       className={`${variants[variant]} ${className}`}
       {...props}
     >

@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { motion, AnimatePresence } from 'framer-motion'
-import { useHashRoute } from '../../hooks/useHashRoute'
-import { NAV_ROUTES, SIDEBAR_ORDER, resolveActiveHref } from '../../config/nav'
+import { useLocation, useNavigate, Link } from 'react-router-dom'
+import { NAV_ROUTES, SIDEBAR_ORDER, resolveActiveHref, routeNameFromPath } from '../../config/nav'
 import {
   PanelLeft, PanelLeftClose, LogOut, Settings, Globe, UserRound, X,
 } from 'lucide-react'
@@ -25,7 +25,7 @@ function useUnreadCount() {
       setCount(raw ? Number(raw) || 0 : 0)
     }
     window.addEventListener('focus', read)
-    window.addEventListener('hashchange', read)
+    window.addEventListener('popstate', read)
     return () => {
       window.removeEventListener('focus', read)
       window.removeEventListener('hashchange', read)
@@ -73,7 +73,9 @@ function initials(name = '') {
 }
 
 export default function Sidebar() {
-  const { name } = useHashRoute()
+  const { pathname } = useLocation()
+  const navigate = useNavigate()
+  const name = routeNameFromPath(pathname)
   const { user, signOut } = useAuth()
   const activeHref = resolveActiveHref(name)
   const unread = useUnreadCount()
@@ -148,9 +150,9 @@ export default function Sidebar() {
             const Icon = item.icon
             const isActive = item.href === activeHref
             return (
-              <a
+              <Link
                 key={item.key}
-                href={item.href}
+                to={item.href}
                 aria-label={item.label}
                 aria-current={isActive ? 'page' : undefined}
                 className={`inline-flex h-9 w-9 items-center justify-center rounded-lg transition ${
@@ -158,7 +160,7 @@ export default function Sidebar() {
                 }`}
               >
                 <Icon size={18} />
-              </a>
+              </Link>
             )
           })}
         </div>
@@ -176,15 +178,14 @@ export default function Sidebar() {
         <div className="flex h-18 shrink-0 items-center justify-between border-b border-white/10 px-3 py-3 dark:border-dark-outline">
           <AnimatePresence mode="wait" initial={false}>
             {expanded ? (
-              <motion.a
-                key="brand"
-                href="#dashboard"
-                initial={{ opacity: 0, x: -6 }}
-                animate={{ opacity: 1, x: 0 }}
-                exit={{ opacity: 0, x: -6 }}
-                transition={{ duration: 0.15 }}
-                className="flex min-w-0 items-center"
-              >
+              <Link to="/dashboard" key="brand" asChild>
+                <motion.a
+                  initial={{ opacity: 0, x: -6 }}
+                  animate={{ opacity: 1, x: 0 }}
+                  exit={{ opacity: 0, x: -6 }}
+                  transition={{ duration: 0.15 }}
+                  className="flex min-w-0 items-center"
+                >
                 <span className="inline-flex h-11 shrink-0 items-center gap-2 rounded-xl bg-white/95 px-2.5 py-1.5 shadow-sm ring-1 ring-white/40 dark:bg-dark-primary-container dark:ring-dark-outline">
                   <img src={logo} alt="" aria-hidden="true" className="h-full w-auto object-contain" />
                   <span className="pr-1 font-headline text-label-sm font-semibold tracking-tight text-charcoal dark:text-dark-on-surface">
@@ -192,20 +193,21 @@ export default function Sidebar() {
                   </span>
                 </span>
               </motion.a>
+              </Link>
             ) : (
-              <motion.a
-                key="brand-icon"
-                href="#dashboard"
-                initial={{ opacity: 0, scale: 0.9 }}
-                animate={{ opacity: 1, scale: 1 }}
-                exit={{ opacity: 0, scale: 0.9 }}
-                transition={{ duration: 0.15 }}
-                className="mx-auto inline-flex h-12 w-12 items-center justify-center overflow-hidden rounded-xl bg-white/95 p-1 shadow-sm ring-1 ring-white/40 dark:bg-dark-primary-container dark:ring-dark-outline"
-                aria-label="GoalDisturber home"
-                title="GoalDisturber"
-              >
-                <img src={logo} alt="GoalDisturber" className="h-10 w-auto max-w-none object-contain object-left" />
-              </motion.a>
+              <Link to="/dashboard" key="brand-icon" asChild>
+                <motion.a
+                  initial={{ opacity: 0, scale: 0.9 }}
+                  animate={{ opacity: 1, scale: 1 }}
+                  exit={{ opacity: 0, scale: 0.9 }}
+                  transition={{ duration: 0.15 }}
+                  className="mx-auto inline-flex h-12 w-12 items-center justify-center overflow-hidden rounded-xl bg-white/95 p-1 shadow-sm ring-1 ring-white/40 dark:bg-dark-primary-container dark:ring-dark-outline"
+                  aria-label="GoalDisturber home"
+                  title="GoalDisturber"
+                >
+                  <img src={logo} alt="GoalDisturber" className="h-10 w-auto max-w-none object-contain object-left" />
+                </motion.a>
+              </Link>
             )}
           </AnimatePresence>
 
@@ -353,9 +355,9 @@ export default function Sidebar() {
                           const isActive = item.href === activeHref
                           const showDot = item.hasBadge && unread > 0
                           return (
-                            <a
+                            <Link
                               key={item.key}
-                              href={item.href}
+                              to={item.href}
                               aria-current={isActive ? 'page' : undefined}
                               className={`flex items-center gap-3 rounded-lg px-3 py-2.5 text-label-sm font-medium ${
                                 isActive
@@ -374,7 +376,7 @@ export default function Sidebar() {
                                   aria-label={`${unread} unread nudges`}
                                 />
                               )}
-                            </a>
+                            </Link>
                           )
                         })}
                       </div>
@@ -398,7 +400,7 @@ export default function Sidebar() {
                   </div>
                 </div>
                 <div className="flex flex-col gap-1">
-                  <DrawerAction icon={Settings} label="Settings" href="#settings" />
+                  <DrawerAction icon={Settings} label="Settings" href="/settings" />
                   <DrawerAction icon={Globe} label="Back to website" onClick={handleBackToWebsite} />
                   <DrawerAction icon={LogOut} label="Sign out" onClick={handleSignOut} danger />
                 </div>
@@ -414,8 +416,8 @@ export default function Sidebar() {
 /* ─────────── Nav link (adapts to expanded/collapsed) ─────────── */
 function NavLink({ item, Icon, isActive, showDot, unread, expanded }) {
   return (
-    <a
-      href={item.href}
+    <Link
+      to={item.href}
       aria-current={isActive ? 'page' : undefined}
       aria-label={expanded ? undefined : item.label}
       title={expanded ? undefined : item.label}
@@ -486,7 +488,7 @@ function NavLink({ item, Icon, isActive, showDot, unread, expanded }) {
           )}
         </span>
       )}
-    </a>
+    </Link>
   )
 }
 
@@ -519,7 +521,7 @@ function UserFooter({ user, expanded, onSignOut, onBackToWebsite }) {
 
           {/* Actions */}
           <div className="mt-1 flex flex-col gap-0.5">
-            <SidebarAction icon={Settings} label="Settings" href="#settings" />
+            <SidebarAction icon={Settings} label="Settings" href="/settings" />
             <SidebarAction icon={Globe} label="Back to website" onClick={onBackToWebsite} />
             <SidebarAction icon={LogOut} label="Sign out" onClick={onSignOut} danger />
           </div>
@@ -550,7 +552,7 @@ function SidebarAction({ icon: Icon, label, href, onClick, danger = false }) {
       : 'text-white/70 hover:bg-white/10 hover:text-white dark:text-dark-on-surface-variant dark:hover:bg-white/5 dark:hover:text-dark-on-surface'
   }`
   return href
-    ? <a href={href} className={cls}><Icon size={16} strokeWidth={1.8} /><span>{label}</span></a>
+    ? <Link to={href} className={cls}><Icon size={16} strokeWidth={1.8} /><span>{label}</span></Link>
     : <button onClick={onClick} type="button" className={cls}><Icon size={16} strokeWidth={1.8} /><span>{label}</span></button>
 }
 
@@ -561,6 +563,6 @@ function DrawerAction({ icon: Icon, label, href, onClick, danger = false }) {
       : 'text-white/80 hover:bg-white/10 hover:text-white dark:text-dark-on-surface-variant dark:hover:bg-white/5 dark:hover:text-dark-on-surface'
   }`
   return href
-    ? <a href={href} className={cls}><Icon size={18} strokeWidth={1.8} /><span>{label}</span></a>
+    ? <Link to={href} className={cls}><Icon size={18} strokeWidth={1.8} /><span>{label}</span></Link>
     : <button onClick={onClick} type="button" className={cls}><Icon size={18} strokeWidth={1.8} /><span>{label}</span></button>
 }

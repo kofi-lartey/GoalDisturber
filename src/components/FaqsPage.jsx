@@ -2,6 +2,8 @@ import { useMemo, useState } from 'react'
 import { Search, ChevronDown, HelpCircle, LifeBuoy, ArrowRight } from 'lucide-react'
 import Navbar from './Navbar'
 import Footer from './Footer'
+import { Link } from 'react-router-dom'
+import PublicPageShell from './PublicPageShell'
 
 const faqs = [
   {
@@ -62,7 +64,7 @@ export default function FaqsPage() {
   const toggle = (question) => setOpen((current) => (current === question ? null : question))
 
   return (
-    <>
+    <PublicPageShell>
       <div className="flex flex-col items-center gap-8 px-5 pb-12 pt-5 lg:px-6">
         <Navbar route="faqs" />
 
@@ -104,13 +106,13 @@ export default function FaqsPage() {
               <p className="mt-1 font-body text-body-sm text-light-on-surface-variant">
                 Start your first goal and see GoalDisturber in action.
               </p>
-              <a
-                href="#top"
+              <Link
+                to="/signup"
                 className="mt-3 inline-flex items-center gap-1.5 rounded bg-electric-indigo px-3 py-1.5 font-headline text-label-lg text-light-on-primary shadow-[0_6px_14px_-4px_rgba(91,75,255,0.45)] transition-colors duration-[120ms] ease-out hover:bg-slate-navy"
               >
                 Get Started
                 <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
-              </a>
+              </Link>
             </div>
           </aside>
 
@@ -184,6 +186,6 @@ export default function FaqsPage() {
       <div className="border-t border-hairline bg-light-surface px-5 py-7 lg:px-6">
         <Footer />
       </div>
-    </>
+    </PublicPageShell>
   )
 }

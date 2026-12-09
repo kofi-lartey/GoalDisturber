@@ -4,10 +4,11 @@ import GoalWall from './GoalWall'
 import Testimonial from './Testimonial'
 import Platforms from './Platforms'
 import Footer from './Footer'
+import PublicPageShell from './PublicPageShell'
 
 export default function Home() {
   return (
-    <>
+    <PublicPageShell>
       <div className="flex flex-col items-center gap-6 px-5 pb-7 pt-5 lg:px-6">
         <Navbar route="home" />
         <Hero />
@@ -22,6 +23,6 @@ export default function Home() {
         <Platforms />
         <Footer />
       </section>
-    </>
+    </PublicPageShell>
   )
 }

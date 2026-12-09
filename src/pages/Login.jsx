@@ -3,9 +3,11 @@ import AuthLayout from '../components/AuthLayout'
 import PasscodeInput from '../components/PasscodeInput'
 import { inputClass, labelClass, primaryButtonClass, linkClass, go, buildPreviewGoal } from '../components/authStyles'
 import { useAuth } from '../context/AuthContext'
+import { Link, useNavigate } from 'react-router-dom'
 
 export default function Login() {
   const { login } = useAuth()
+  const navigate = useNavigate()
   const [form, setForm] = useState({ nickname: '', passcode: '' })
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
@@ -22,7 +24,7 @@ export default function Login() {
     setBusy(true)
     try {
       await login(form)
-      go('#account')
+      navigate('/account')
     } catch {
       setError('Invalid nickname or passcode.')
     } finally {
@@ -60,9 +62,9 @@ export default function Login() {
         <div>
           <div className="flex items-center justify-between">
             <label className={labelClass}>6-digit Passcode</label>
-            <a href="#forgot-password" className="font-body text-label-sm text-electric-indigo hover:underline">
+            <Link to="/forgot-password" className="font-body text-label-sm text-electric-indigo hover:underline">
               Forgot passcode?
-            </a>
+            </Link>
           </div>
           <PasscodeInput
             value={form.passcode}
@@ -84,9 +86,9 @@ export default function Login() {
 
         <span className="text-center font-body text-body-sm text-light-on-surface-variant">
           New here?{' '}
-          <a href="#signup" className={linkClass}>
+          <Link to="/signup" className={linkClass}>
             Create an account
-          </a>
+          </Link>
         </span>
       </form>
     </AuthLayout>

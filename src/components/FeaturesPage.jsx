@@ -10,6 +10,7 @@ import {
 } from 'lucide-react'
 import Navbar from './Navbar'
 import Footer from './Footer'
+import PublicPageShell from './PublicPageShell'
 
 const features = [
   {
@@ -56,7 +57,7 @@ const features = [
 
 export default function FeaturesPage() {
   return (
-    <>
+    <PublicPageShell>
       <div className="flex flex-col items-center gap-8 px-5 pb-10 pt-5 lg:px-6">
         <Navbar route="features" />
 
@@ -101,6 +102,6 @@ export default function FeaturesPage() {
       <div className="border-t border-hairline bg-light-surface px-5 py-7 lg:px-6">
         <Footer />
       </div>
-    </>
+    </PublicPageShell>
   )
 }

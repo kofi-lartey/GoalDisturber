@@ -3,11 +3,13 @@ import AuthLayout from '../components/AuthLayout'
 import PasscodeInput from '../components/PasscodeInput'
 import { inputClass, labelClass, primaryButtonClass, linkClass, go, buildPreviewGoal } from '../components/authStyles'
 import { useAuth } from '../context/AuthContext'
+import { Link, useNavigate } from 'react-router-dom'
 
 const SEX_OPTIONS = ['Female', 'Male', 'Non-binary', 'Prefer not to say']
 
 export default function SignUp() {
   const { signup } = useAuth()
+  const navigate = useNavigate()
   const [form, setForm] = useState({
     age: '',
     fullName: '',
@@ -40,7 +42,7 @@ export default function SignUp() {
     setBusy(true)
     try {
       const result = await signup(form)
-      go(`#verify-otp?id=${encodeURIComponent(result.id)}&mode=signup`)
+      navigate(`/verify-otp?id=${encodeURIComponent(result.id)}&mode=signup`)
     } catch (err) {
       setError(err.message === 'exists' ? 'That nickname is already taken.' : 'Could not create your account.')
     } finally {
@@ -166,9 +168,9 @@ export default function SignUp() {
 
         <span className="text-center font-body text-body-sm text-light-on-surface-variant">
           Already have an account?{' '}
-          <a href="#login" className={linkClass}>
+          <Link to="/login" className={linkClass}>
             Log in
-          </a>
+          </Link>
         </span>
       </form>
     </AuthLayout>

@@ -3,10 +3,13 @@ import AuthLayout from '../components/AuthLayout'
 import PasscodeInput from '../components/PasscodeInput'
 import { inputClass, labelClass, primaryButtonClass, go } from '../components/authStyles'
 import { useAuth } from '../context/AuthContext'
+import { useNavigate, useSearchParams } from 'react-router-dom'
 
 export default function ResetPassword({ params = {} }) {
   const { resetPassword } = useAuth()
-  const nickname = params.id || ''
+  const navigate = useNavigate()
+  const [searchParams] = useSearchParams()
+  const nickname = params.id || searchParams.get('id') || ''
   const [form, setForm] = useState({ code: '', newPasscode: '', confirm: '' })
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
@@ -25,7 +28,7 @@ export default function ResetPassword({ params = {} }) {
     setBusy(true)
     try {
       await resetPassword({ nickname, code: form.code, newPasscode: form.newPasscode })
-      go('#login')
+      navigate('/login')
     } catch (err) {
       setError(
         err.message === 'expired'

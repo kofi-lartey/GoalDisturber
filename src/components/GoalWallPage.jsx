@@ -4,6 +4,7 @@ import { FEATURED_GOALS as goals } from '../data/goals.unified'
 import GoalCard from './GoalCard'
 import Navbar from './Navbar'
 import Footer from './Footer'
+import PublicPageShell from './PublicPageShell'
 
 const MIN_PER_HALF = 8
 
@@ -29,7 +30,7 @@ export default function GoalWallPage() {
   }, [filtered])
 
   return (
-    <>
+    <PublicPageShell>
       <div className="flex flex-col items-center gap-8 px-5 pb-8 pt-5 lg:px-6">
         <Navbar route="goal-wall" />
 
@@ -95,8 +96,8 @@ export default function GoalWallPage() {
               </div>
             ))}
           </div>
-          <div className="pointer-events-none absolute inset-y-0 left-0 w-12 bg-gradient-to-r from-shell-surface to-transparent sm:w-20" />
-          <div className="pointer-events-none absolute inset-y-0 right-0 w-12 bg-gradient-to-l from-shell-surface to-transparent sm:w-20" />
+          <div className="pointer-events-none absolute inset-y-0 left-0 w-12 bg-gradient-to-r from-light-surface to-transparent sm:w-20" />
+          <div className="pointer-events-none absolute inset-y-0 right-0 w-12 bg-gradient-to-l from-light-surface to-transparent sm:w-20" />
         </div>
       ) : (
         <div className="mx-auto w-full max-w-[760px] px-5">
@@ -112,6 +113,6 @@ export default function GoalWallPage() {
       <div className="mt-8 border-t border-hairline bg-light-surface px-5 py-7 lg:px-6">
         <Footer />
       </div>
-    </>
+    </PublicPageShell>
   )
 }

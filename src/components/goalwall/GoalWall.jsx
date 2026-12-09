@@ -18,6 +18,7 @@ import LiveFeedCard from './LiveFeedCard'
 import ShareCtaCard from './ShareCtaCard'
 import StatBadge from './StatBadge'
 import logo from '../../assets/GoalDisturberLogo.png'
+import { Link } from 'react-router-dom'
 
 const STORAGE_KEY = 'goal-disturber-saved-goal'
 
@@ -142,9 +143,9 @@ export default function GoalWall() {
           </div>
           <div className="flex flex-wrap items-center gap-gutter-sm">
             <SortPills options={SORT_OPTIONS} selected={sortBy} onSelect={handleSortChange} />
-            <a href="#describe" className="px-4 py-2 rounded-full bg-slate-navy hover:bg-slate-navy-hover text-light-on-secondary font-headline text-label-lg whitespace-nowrap transition-colors duration-state-change ease-state-change">
+            <Link to="/describe" className="px-4 py-2 rounded-full bg-slate-navy hover:bg-slate-navy-hover text-light-on-secondary font-headline text-label-lg whitespace-nowrap transition-colors duration-state-change ease-state-change">
               + Share your goal
-            </a>
+            </Link>
           </div>
         </div>
         <div className="w-full">
@@ -208,23 +209,23 @@ export default function GoalWall() {
 
       <footer className="w-full pt-gutter-lg border-t border-hairline dark:border-dark-outline flex flex-wrap items-center justify-between gap-gutter-md">
         <div className="flex items-center gap-3">
-          <a href="#top" className="inline-flex items-center gap-2.5" aria-label="GoalDisturber home">
+          <Link to="/" className="inline-flex items-center gap-2.5" aria-label="GoalDisturber home">
             <span className="inline-flex h-9 w-9 items-center justify-center rounded-xl bg-soft-lavender/60 ring-1 ring-electric-indigo/10">
               <img src={logo} alt="" aria-hidden="true" className="h-7 w-auto object-contain" />
             </span>
             <span className="font-headline text-label-lg font-semibold tracking-tight text-charcoal dark:text-dark-on-surface">
               Goal<span className="text-electric-indigo">Disturber</span>
             </span>
-          </a>
+          </Link>
           <span className="hidden h-4 w-px bg-hairline dark:bg-dark-outline sm:block" aria-hidden="true" />
           <span className="font-body text-label-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">© 2026. Stay disturbed until it&apos;s done.</span>
         </div>
         <nav aria-label="Footer navigation" className="flex flex-wrap items-center gap-gutter-lg">
-          <a href="#dashboard" className="font-body text-label-sm text-light-on-surface-variant dark:text-dark-on-surface-variant hover:text-charcoal dark:hover:text-dark-on-surface">How It Works</a>
-          <a href="#wall" className="font-body text-label-sm text-light-on-surface-variant dark:text-dark-on-surface-variant hover:text-charcoal dark:hover:text-dark-on-surface">Goal Wall</a>
-          <a href="#privacy" className="font-body text-label-sm text-light-on-surface-variant dark:text-dark-on-surface-variant hover:text-charcoal dark:hover:text-dark-on-surface">Privacy</a>
-          <a href="#terms" className="font-body text-label-sm text-light-on-surface-variant dark:text-dark-on-surface-variant hover:text-charcoal dark:hover:text-dark-on-surface">Terms</a>
-          <a href="#login" className="font-headline text-label-sm text-electric-indigo-hover hover:underline">Log in</a>
+          <Link to="/how-it-works" className="font-body text-label-sm text-light-on-surface-variant dark:text-dark-on-surface-variant hover:text-charcoal dark:hover:text-dark-on-surface">How It Works</Link>
+          <Link to="/goal-wall" className="font-body text-label-sm text-light-on-surface-variant dark:text-dark-on-surface-variant hover:text-charcoal dark:hover:text-dark-on-surface">Goal Wall</Link>
+          <Link to="/" className="font-body text-label-sm text-light-on-surface-variant dark:text-dark-on-surface-variant hover:text-charcoal dark:hover:text-dark-on-surface">Privacy</Link>
+          <Link to="/" className="font-body text-label-sm text-light-on-surface-variant dark:text-dark-on-surface-variant hover:text-charcoal dark:hover:text-dark-on-surface">Terms</Link>
+          <Link to="/login" className="font-headline text-label-sm text-electric-indigo-hover hover:underline">Log in</Link>
         </nav>
       </footer>
     </div>

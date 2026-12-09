@@ -3,6 +3,8 @@ import { motion } from 'framer-motion'
 import { Target, ArrowRight, Sparkles, CheckCircle2, AlertCircle, CalendarDays, Clock, Bell, Flag, TrendingUp, BookOpen, ListChecks } from 'lucide-react'
 import { BentoCard, WeeklyStrip, TimeSlot, CheckInCard, FocusCard, MetricCard, WallSpotlightCard } from '../components/dashboard'
 import { Button } from '../components/ui'
+import { Link } from 'react-router-dom'
+import { useNavigate } from 'react-router-dom'
 import { useAuth } from '../context/AuthContext'
 import { useCurriculumProgress, getCurriculumById } from '../hooks/useCurriculumProgress'
 import { flattenIncomplete, buildAlerts, buildNudges } from '../utils/goalInsights'
@@ -17,6 +19,7 @@ function formatDateShort(date) { return date.toLocaleDateString(undefined, { wee
 
 export default function DashboardPage() {
   const { user: authUser } = useAuth()
+  const navigate = useNavigate()
   const { curricula, monthProgress, curriculumProgress, isDone, overallAll } = useCurriculumProgress()
   const now = new Date()
   const greeting = greetingForHour(now.getHours())
@@ -35,6 +38,10 @@ export default function DashboardPage() {
   const topAlert = alerts[0]
   const currentMonthProgress = activeMonth ? monthProgress(activeMonth) : null
 
+  const goNudges = () => navigate('/nudges')
+  const goGoals = () => navigate('/goals')
+  const goWall = () => navigate('/wall')
+
   return (
     <div className="mx-auto w-full max-w-6xl px-4 py-8 lg:px-8 lg:py-12 flex flex-col gap-8">
       <section aria-label="Welcome and quick workflow" className="grid grid-cols-1 items-center gap-8 lg:grid-cols-12">
@@ -47,19 +54,19 @@ export default function DashboardPage() {
             Turn goals into monthly checklists. We disturb you until it&apos;s done.
           </p>
           {topAlert && (
-            <a href={topAlert.href} className="inline-flex items-center gap-2 rounded-xl border border-electric-indigo/30 bg-electric-indigo/5 px-3 py-2 text-label-sm text-electric-indigo transition hover:bg-electric-indigo/10">
+            <Link to={topAlert.href} className="inline-flex items-center gap-2 rounded-xl border border-electric-indigo/30 bg-electric-indigo/5 px-3 py-2 text-label-sm text-electric-indigo transition hover:bg-electric-indigo/10">
               <AlertCircle className="h-4 w-4 shrink-0" />
               <span className="truncate">{topAlert.title}</span>
               <ArrowRight className="h-3.5 w-3.5 shrink-0" />
-            </a>
+            </Link>
           )}
         </motion.div>
 
         <div className="grid grid-cols-2 items-stretch gap-3 sm:grid-cols-4 lg:col-span-8">
-          <BentoCard variant="interactive" icon={Target} iconBg="electric-indigo" href="#goals" aria-label="Open goals" />
-          <BentoCard variant="default" icon={BookOpen} iconBg="soft-lavender" title="Open curriculum" subtitle="Step 1 · Learn & do" href={activeGoal ? `#curriculum?curriculum=${encodeURIComponent(activeGoal.id)}` : '#curriculum'} />
-          <BentoCard variant="default" icon={ListChecks} iconBg="soft-lavender" title="Today's focus" subtitle="Step 2 · Complete tasks" href="#today" />
-          <BentoCard variant="default" icon={Bell} iconBg="soft-lavender" title="Nudges & alerts" subtitle="Step 3 · Stay on track" href="#nudges" />
+          <BentoCard variant="interactive" icon={Target} iconBg="electric-indigo" to="/goals" aria-label="Open goals" />
+          <BentoCard variant="default" icon={BookOpen} iconBg="soft-lavender" title="Open curriculum" subtitle="Step 1 · Learn & do" to={activeGoal ? `/curriculum?curriculum=${encodeURIComponent(activeGoal.id)}` : '/curriculum'} />
+          <BentoCard variant="default" icon={ListChecks} iconBg="soft-lavender" title="Today's focus" subtitle="Step 2 · Complete tasks" to="/today" />
+          <BentoCard variant="default" icon={Bell} iconBg="soft-lavender" title="Nudges & alerts" subtitle="Step 3 · Stay on track" to="/nudges" />
         </div>
       </section>
 
@@ -67,15 +74,15 @@ export default function DashboardPage() {
         <article className="flex flex-col gap-3 rounded-2xl border border-hairline bg-light-surface p-4 shadow-[var(--shadow-card)] dark:border-dark-outline dark:bg-dark-surface lg:col-span-4">
           <header className="flex items-center justify-between gap-3">
             <h2 className="font-headline text-headline-md text-charcoal dark:text-dark-on-surface">Disturbances</h2>
-            <a href="#alerts" className="text-label-sm font-headline text-electric-indigo hover:underline">View all</a>
+            <Link to="/alerts" className="text-label-sm font-headline text-electric-indigo hover:underline">View all</Link>
           </header>
           {alerts.length > 0 ? (
             <div className="flex flex-col gap-2">
               {alerts.slice(0, 3).map((a) => (
-                <a key={a.id} href={a.href} className="rounded-xl border border-hairline dark:border-dark-outline bg-shell-surface dark:bg-dark-surface-variant p-3 hover:border-electric-indigo/40 transition">
+                <Link key={a.id} to={a.href} className="rounded-xl border border-hairline dark:border-dark-outline bg-shell-surface dark:bg-dark-surface-variant p-3 hover:border-electric-indigo/40 transition">
                   <p className="font-headline text-label-sm text-charcoal dark:text-dark-on-surface">{a.title}</p>
                   <p className="mt-1 text-label-xs text-light-on-surface-variant dark:text-dark-on-surface-variant line-clamp-2">{a.detail}</p>
-                </a>
+                </Link>
               ))}
             </div>
           ) : (
@@ -85,7 +92,7 @@ export default function DashboardPage() {
               <p className="text-label-xs text-light-on-surface-variant dark:text-dark-on-surface-variant">You're on track.</p>
             </div>
           )}
-          <CheckInCard title="Daily check-in" source="GoalDisturber" message={nextItems[0] ? `Hey ${user}, next up: ${nextItems[0].title}` : `Hey ${user}, pick a goal to start today.`} onMenuClick={() => { window.location.hash = '#nudges' }} />
+          <CheckInCard title="Daily check-in" source="GoalDisturber" message={nextItems[0] ? `Hey ${user}, next up: ${nextItems[0].title}` : `Hey ${user}, pick a goal to start today.`} onMenuClick={goNudges} />
         </article>
 
         {activeGoal && activeMonth ? (
@@ -97,27 +104,27 @@ export default function DashboardPage() {
             priority={currentMonthProgress?.pct < 50 ? 'High' : 'Normal'}
             assignee={user}
             assigneeInitial={user[0]}
-            onEdit={() => { window.location.hash = `curriculum-month?month=${activeMonth.id}&curriculum=${encodeURIComponent(activeGoal.id)}` }}
-            onAddTask={() => { window.location.hash = `curriculum-checklist?month=${activeMonth.id}&curriculum=${encodeURIComponent(activeGoal.id)}` }}
-            onMenuClick={() => { window.location.hash = '#goals' }}
+            onEdit={() => { navigate(`/curriculum-month?month=${activeMonth.id}&curriculum=${encodeURIComponent(activeGoal.id)}`) }}
+            onAddTask={() => { navigate(`/curriculum-checklist?month=${activeMonth.id}&curriculum=${encodeURIComponent(activeGoal.id)}`) }}
+            onMenuClick={goGoals}
             className="lg:col-span-4"
           />
         ) : (
           <div className="flex flex-col justify-between rounded-2xl border border-hairline bg-light-surface p-4 shadow-[var(--shadow-card)] dark:border-dark-outline dark:bg-dark-surface lg:col-span-4">
             <header><span className="text-label-sm uppercase tracking-wider text-light-on-surface-variant dark:text-dark-on-surface-variant">This month</span><h2 className="mt-1 font-headline text-headline-md">No active goal yet</h2></header>
-            <a href="#goals" className="inline-flex items-center justify-center gap-2 rounded-full bg-electric-indigo px-4 py-2.5 font-headline text-label-sm text-white transition hover:bg-electric-indigo-hover">Open goals <ArrowRight className="h-3.5 w-3.5" /></a>
+            <Link to="/goals" className="inline-flex items-center justify-center gap-2 rounded-full bg-electric-indigo px-4 py-2.5 font-headline text-label-sm text-white transition hover:bg-electric-indigo-hover">Open goals <ArrowRight className="h-3.5 w-3.5" /></Link>
           </div>
         )}
 
         <article className="flex flex-col gap-3 rounded-2xl border border-hairline bg-light-surface p-4 shadow-[var(--shadow-card)] dark:border-dark-outline dark:bg-dark-surface lg:col-span-4">
           <header className="flex items-center justify-between gap-3">
             <h2 className="font-headline text-headline-md tabular-nums text-charcoal dark:text-dark-on-surface">{formatMonthYear(now)}</h2>
-            <a href="#calendar" className="text-label-sm font-headline text-electric-indigo hover:underline">Calendar</a>
+            <Link to="/calendar" className="text-label-sm font-headline text-electric-indigo hover:underline">Calendar</Link>
           </header>
           <div className="overflow-x-auto pb-1"><WeeklyStrip currentDate={now} /></div>
           <div className="flex flex-col gap-2">
-            <TimeSlot time="08:30 AM" icon={Bell} title="Morning check-in" subtitle="Daily nudge" onMenuClick={() => { window.location.hash = '#nudges' }} />
-            <TimeSlot time="08:00 PM" icon={Flag} title="Evening review" subtitle="Goal check" onMenuClick={() => { window.location.hash = '#alerts' }} />
+            <TimeSlot time="08:30 AM" icon={Bell} title="Morning check-in" subtitle="Daily nudge" onMenuClick={goNudges} />
+            <TimeSlot time="08:00 PM" icon={Flag} title="Evening review" subtitle="Goal check" onMenuClick={() => navigate('/alerts')} />
           </div>
         </article>
       </section>
@@ -129,17 +136,17 @@ export default function DashboardPage() {
               <h2 className="font-headline text-headline-md text-charcoal dark:text-dark-on-surface">Today&apos;s tasks</h2>
               <p className="text-label-xs text-light-on-surface-variant dark:text-dark-on-surface-variant">Next incomplete items from your goals</p>
             </div>
-            <a href="#today" className="text-label-sm font-headline text-electric-indigo hover:underline">Open Today</a>
+            <Link to="/today" className="text-label-sm font-headline text-electric-indigo hover:underline">Open Today</Link>
           </header>
           <div className="flex flex-col gap-2">
             {nextItems.length > 0 ? nextItems.slice(0, 4).map((t) => (
-              <a key={t.id} href={`#curriculum-month?month=${t.monthId}&curriculum=${encodeURIComponent(t.curriculumId)}`} className="flex items-start justify-between gap-3 rounded-xl border border-hairline dark:border-dark-outline p-3 hover:border-electric-indigo/40 transition">
+              <Link key={t.id} to={`/curriculum-month?month=${t.monthId}&curriculum=${encodeURIComponent(t.curriculumId)}`} className="flex items-start justify-between gap-3 rounded-xl border border-hairline dark:border-dark-outline p-3 hover:border-electric-indigo/40 transition">
                 <div className="min-w-0">
                   <p className="font-headline text-label-sm text-charcoal dark:text-dark-on-surface line-clamp-2">{t.title}</p>
                   <p className="mt-1 text-[11px] text-light-on-surface-variant dark:text-dark-on-surface-variant">{t.curriculumTitle} · Month {t.monthNumber}</p>
                 </div>
                 <span className="shrink-0 rounded-full bg-soft-lavender dark:bg-dark-primary-container px-2 py-0.5 text-[10px] font-headline text-electric-indigo dark:text-dark-primary uppercase">{t.type}</span>
-              </a>
+              </Link>
             )) : (
               <div className="rounded-xl bg-mint-fill/40 p-4 text-center text-label-sm text-mint-text">All caught up. Open a goal to plan more.</div>
             )}
@@ -152,7 +159,7 @@ export default function DashboardPage() {
             <h3 className="mt-3 font-headline text-title-md text-charcoal dark:text-dark-on-surface">Stay disturbed</h3>
             <p className="mt-1 text-label-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">Daily nudges and alerts keep goals moving.</p>
           </div>
-          <a href="#nudges" className="inline-flex items-center justify-center gap-2 rounded-full bg-electric-indigo px-4 py-2.5 font-headline text-label-sm text-white hover:bg-electric-indigo-hover">Open nudges <ArrowRight className="h-4 w-4" /></a>
+          <Link to="/nudges" className="inline-flex items-center justify-center gap-2 rounded-full bg-electric-indigo px-4 py-2.5 font-headline text-label-sm text-white hover:bg-electric-indigo-hover">Open nudges <ArrowRight className="h-4 w-4" /></Link>
         </div>
 
         <div className="flex flex-col justify-between gap-3 lg:col-span-4">
@@ -162,7 +169,7 @@ export default function DashboardPage() {
             ))}
             {goals.length === 0 && <div className="rounded-xl border border-hairline p-4 text-label-sm">No goals</div>}
           </div>
-          <WallSpotlightCard name={user} role={activeMonth ? `Month ${activeMonth.number} · ${activeMonth.title}` : 'Get started'} onEdit={() => {}} onViewGoal={() => { window.location.hash = activeGoal ? `curriculum?curriculum=${encodeURIComponent(activeGoal.id)}` : '#goals' }} onOpenWall={() => { window.location.hash = '#wall' }} />
+          <WallSpotlightCard name={user} role={activeMonth ? `Month ${activeMonth.number} · ${activeMonth.title}` : 'Get started'} onEdit={() => {}} onViewGoal={() => { navigate(activeGoal ? `/curriculum?curriculum=${encodeURIComponent(activeGoal.id)}` : '/goals') }} onOpenWall={goWall} />
         </div>
       </section>
     </div>

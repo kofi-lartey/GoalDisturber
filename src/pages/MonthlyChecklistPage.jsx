@@ -2,6 +2,7 @@ import { useMemo, useState } from 'react'
 import { motion, AnimatePresence } from 'framer-motion'
 import { ArrowLeft, CheckCircle2, Filter, ListChecks, ChevronDown, ChevronUp, ExternalLink } from 'lucide-react'
 import { Sidebar, TopNav } from '../components/dashboard'
+import { Link, useSearchParams } from 'react-router-dom'
 import { useTheme } from '../context/ThemeContext'
 import { curricula } from '../data/curriculum.ai-ml'
 import { useCurriculumProgress, getMonthById, monthItems } from '../hooks/useCurriculumProgress'
@@ -19,7 +20,10 @@ const FILTERS = [
   { id: 'climax', label: 'Climax' },
 ]
 
-export default function MonthlyChecklistPage({ monthId, curriculumId }) {
+export default function MonthlyChecklistPage({ monthId: monthIdProp, curriculumId: curriculumIdProp }) {
+  const [searchParams] = useSearchParams()
+  const monthId = monthIdProp || searchParams.get('month') || 'm1'
+  const curriculumId = curriculumIdProp || searchParams.get('curriculum') || ''
   const { isDark } = useTheme()
   const { curriculum, month } = useMemo(() => getMonthById(monthId || 'm1', curriculumId), [monthId, curriculumId])
   const { isDone, toggle, monthProgress, claimReward } = useCurriculumProgress(curriculum)
@@ -64,9 +68,9 @@ export default function MonthlyChecklistPage({ monthId, curriculumId }) {
         <motion.header initial={{ opacity: 0, y: -8 }} animate={{ opacity: 1, y: 0 }} className="rounded-2xl border border-hairline dark:border-dark-outline bg-light-surface dark:bg-dark-surface p-4 sm:p-6 shadow-[var(--shadow-card)]">
           <div className="flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">
             <div className="flex items-start gap-3 min-w-0">
-              <a href={`#curriculum-month?month=${month.id}&curriculum=${encodeURIComponent(curriculum.id)}`} aria-label="Back to module" className="mt-0.5 flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-hairline dark:border-dark-outline hover:bg-soft-lavender dark:hover:bg-dark-primary-container transition">
+              <Link to={`/curriculum-month?month=${month.id}&curriculum=${encodeURIComponent(curriculum.id)}`} aria-label="Back to module" className="mt-0.5 flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-hairline dark:border-dark-outline hover:bg-soft-lavender dark:hover:bg-dark-primary-container transition">
                 <ArrowLeft className="h-4 w-4" />
-              </a>
+              </Link>
               <div className="min-w-0">
                 <p className="text-label-xs font-headline uppercase tracking-wider text-electric-indigo">Monthly checklist</p>
                 <h1 className="mt-1 font-headline text-xl sm:text-2xl font-semibold text-charcoal dark:text-dark-on-surface">Month {month.number} - {month.title}</h1>
@@ -176,9 +180,9 @@ export default function MonthlyChecklistPage({ monthId, curriculumId }) {
             <div className="rounded-2xl border border-electric-indigo/20 bg-electric-indigo/[0.04] p-4">
               <p className="font-headline text-label-sm text-charcoal dark:text-dark-on-surface">Tip</p>
               <p className="mt-1 text-label-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">Work in order: LEARN, READ, then TASK. Use the quiz to confirm understanding before you ship the monthly climax task.</p>
-              <a href={`#curriculum-month?month=${month.id}&curriculum=${encodeURIComponent(curriculum.id)}`} className="mt-3 inline-flex items-center gap-1 text-label-sm font-headline text-electric-indigo hover:underline">
+              <Link to={`/curriculum-month?month=${month.id}&curriculum=${encodeURIComponent(curriculum.id)}`} className="mt-3 inline-flex items-center gap-1 text-label-sm font-headline text-electric-indigo hover:underline">
                 Back to module view <ExternalLink className="h-3.5 w-3.5" />
-              </a>
+              </Link>
             </div>
           </aside>
         </div>

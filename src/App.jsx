@@ -1,7 +1,7 @@
 ﻿import { useEffect } from 'react'
-import { useHashRoute } from './hooks/useHashRoute'
+import { BrowserRouter, Routes, Route, Navigate, Outlet, useNavigate } from 'react-router-dom'
 import { AuthProvider, useAuth } from './context/AuthContext'
-import { ThemeProvider, useTheme } from './context/ThemeContext'
+import { ThemeProvider } from './context/ThemeContext'
 import Home from './components/Home'
 import HowItWorksPage from './components/HowItWorksPage'
 import FeaturesPage from './components/FeaturesPage'
@@ -31,73 +31,20 @@ import MonthlyChecklistPage from './pages/MonthlyChecklistPage'
 import GoalDetailPage from './pages/GoalDetailPage'
 import GoalsPage from './pages/GoalsPage'
 import DashboardLayout from './layout/DashboardLayout'
-import mainPageBg from './assets/MianPageBg2.jpg.jpg'
-
-// Private routes: require authentication, rendered inside DashboardLayout
-const PRIVATE_ROUTES = new Set(['account', 'dashboard', 'today', 'calendar', 'describe', 'import', 'parse', 'nudges', 'alerts', 'wall', 'profile', 'settings', 'integrations', 'checklists', 'month-detail', 'curriculum', 'curriculum-month', 'curriculum-checklist', 'goals', 'goal-detail'])
-
-// Private routes that render their own layout (no DashboardLayout wrapper)
-const PRIVATE_SELF_LAYOUT = new Set(['month-detail', 'checklists', 'curriculum', 'curriculum-month', 'curriculum-checklist', 'goal-detail'])
-
-function getRouteComponent(name, params) {
-  switch (name) {
-    // Public
-    case 'how-it-works': return <HowItWorksPage />
-    case 'features': return <FeaturesPage />
-    case 'faqs': return <FaqsPage />
-    case 'goal-wall': return <GoalWallPage />
-    case 'signup': return <SignUp />
-    case 'login': return <Login />
-    case 'verify-otp': return <VerifyOtp params={params} />
-    case 'forgot-password': return <ForgotPassword />
-    case 'reset-password': return <ResetPassword params={params} />
-    // Private
-    case 'month-detail': return <MonthDetailPage monthId={params.month} />
-    case 'checklists': return <GoalChecklistPage />
-    case 'curriculum': return <CurriculumOverviewPage curriculumId={params.curriculum} />
-    case 'curriculum-month': return <CourseModulePage monthId={params.month} curriculumId={params.curriculum} />
-    case 'curriculum-checklist': return <MonthlyChecklistPage monthId={params.month} curriculumId={params.curriculum} />
-    case 'dashboard':
-    case 'account': return <DashboardPage />
-    case 'today': return <TodayPage />
-    case 'calendar': return <CalendarPage />
-    case 'describe': return <DescribePage />
-    case 'import': return <ImportPage />
-    case 'parse': return <ParsePage />
-    case 'nudges': return <NudgesPage />
-    case 'alerts': return <AlertsPage />
-    case 'wall': return <WallPage />
-    case 'profile': return <ProfilePage />
-    case 'settings': return <SettingsPage />
-    case 'goal-detail': return <GoalDetailPage goalId={params.id} curriculumId={params.curriculum} />
-    case 'goals': return <GoalsPage />
-    case 'integrations': return <SettingsPage />
-    default: return <Home />
-  }
-}
-
-function getLayout(name) {
-  if (PRIVATE_SELF_LAYOUT.has(name)) return 'self'
-  if (PRIVATE_ROUTES.has(name)) return 'dashboard'
-  return 'public'
-}
 
 function AuthGuard({ children }) {
   const { status } = useAuth()
-  const { isDark } = useTheme()
+  const navigate = useNavigate()
 
   useEffect(() => {
     if (status === 'anon') {
-      window.location.hash = '#login'
+      navigate('/login', { replace: true })
     }
-  }, [status])
+  }, [status, navigate])
 
   if (status === 'loading') {
     return (
-      <div
-        className={`flex min-h-screen w-full items-center justify-center bg-shell-surface dark:bg-dark-surface-variant ${isDark ? 'dark' : ''}`}
-        style={{ colorScheme: isDark ? 'dark' : 'light' }}
-      >
+      <div className="flex min-h-screen w-full items-center justify-center bg-shell-surface dark:bg-dark-surface-variant">
         <p className="font-headline text-body-md text-light-on-surface-variant dark:text-dark-on-surface-variant">Loading…</p>
       </div>
     )
@@ -107,50 +54,59 @@ function AuthGuard({ children }) {
     return null
   }
 
-  return children
-}
-
-function AppRoutes() {
-  const { name, params } = useHashRoute()
-
-  useEffect(() => {
-    window.scrollTo({ top: 0 })
-  }, [name])
-
-  const layout = getLayout(name)
-  const content = getRouteComponent(name, params)
-
-  // Public routes (including #goal-wall) render in the public marketing shell
-  if (layout === 'public') {
-    return (
-      <div
-        className="flex min-h-screen w-full items-center justify-center bg-canvas-bg bg-cover bg-center p-3 font-body text-charcoal antialiased lg:p-6"
-        style={{ backgroundImage: `url(${mainPageBg})` }}
-      >
-        <div className="flex w-full max-w-[1220px] flex-col overflow-hidden rounded-xl border border-hairline bg-shell-surface shadow-[0_24px_60px_-15px_rgba(36,33,69,0.12)]">
-          {content}
-        </div>
-      </div>
-    )
-  }
-
-  // Private routes require authentication
-  if (layout === 'self') {
-    return <AuthGuard>{content}</AuthGuard>
-  }
-
-  return (
-    <AuthGuard>
-      <DashboardLayout>{content}</DashboardLayout>
-    </AuthGuard>
-  )
+  return children || <Outlet />
 }
 
 export default function App() {
   return (
     <ThemeProvider>
       <AuthProvider>
-        <AppRoutes />
+        <BrowserRouter>
+          <Routes>
+            {/* Public routes */}
+            <Route path="/" element={<Home />} />
+            <Route path="/how-it-works" element={<HowItWorksPage />} />
+            <Route path="/features" element={<FeaturesPage />} />
+            <Route path="/faqs" element={<FaqsPage />} />
+            <Route path="/goal-wall" element={<GoalWallPage />} />
+            <Route path="/signup" element={<SignUp />} />
+            <Route path="/login" element={<Login />} />
+            <Route path="/verify-otp" element={<VerifyOtp />} />
+            <Route path="/forgot-password" element={<ForgotPassword />} />
+            <Route path="/reset-password" element={<ResetPassword />} />
+
+            {/* Private routes with DashboardLayout */}
+            <Route element={<AuthGuard><DashboardLayout /></AuthGuard>}>
+              <Route path="/dashboard" element={<DashboardPage />} />
+              <Route path="/account" element={<DashboardPage />} />
+              <Route path="/today" element={<TodayPage />} />
+              <Route path="/calendar" element={<CalendarPage />} />
+              <Route path="/checklists" element={<GoalChecklistPage />} />
+              <Route path="/nudges" element={<NudgesPage />} />
+              <Route path="/alerts" element={<AlertsPage />} />
+              <Route path="/wall" element={<WallPage />} />
+              <Route path="/profile" element={<ProfilePage />} />
+              <Route path="/settings" element={<SettingsPage />} />
+              <Route path="/goals" element={<GoalsPage />} />
+              <Route path="/integrations" element={<SettingsPage />} />
+            </Route>
+
+            {/* Private routes with self layout */}
+            <Route element={<AuthGuard />}>
+              <Route path="/describe" element={<DescribePage />} />
+              <Route path="/import" element={<ImportPage />} />
+              <Route path="/parse" element={<ParsePage />} />
+              <Route path="/month-detail" element={<MonthDetailPage />} />
+              <Route path="/curriculum" element={<CurriculumOverviewPage />} />
+              <Route path="/curriculum-month" element={<CourseModulePage />} />
+              <Route path="/curriculum-checklist" element={<MonthlyChecklistPage />} />
+              <Route path="/goal-detail" element={<GoalDetailPage />} />
+            </Route>
+
+            {/* Catch-all */}
+            <Route path="*" element={<Navigate to="/" replace />} />
+          </Routes>
+        </BrowserRouter>
       </AuthProvider>
     </ThemeProvider>
   )

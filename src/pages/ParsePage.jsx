@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { ArrowLeft, Check, Save, Globe, Lock, Info, Loader2, Plus, Trash2, ChevronDown, ChevronRight, Trophy, Flag } from 'lucide-react'
 import { Button } from '../components/ui'
+import { Link } from 'react-router-dom'
 
 const STORAGE = { answer: 'goal-disturber-ai-answer', draft: 'goal-disturber-parse-draft', saved: 'goal-disturber-saved-goal' }
 const FALLBACK = `MONTH 1 - Foundations
@@ -134,7 +135,7 @@ export default function ParsePage() {
   return (
     <div className="min-h-screen w-full bg-[#f5f6fb] text-charcoal antialiased dark:bg-dark-surface-variant dark:text-dark-on-surface">
       <main className="mx-auto w-full max-w-6xl px-4 py-8 lg:px-8 lg:py-12">
-        <a href="#import" className="inline-flex items-center gap-2 font-headline text-label-sm text-light-on-surface-variant hover:text-charcoal dark:text-dark-on-surface-variant"><ArrowLeft className="h-4 w-4" /> Back</a>
+        <Link to="/import" className="inline-flex items-center gap-2 font-headline text-label-sm text-light-on-surface-variant hover:text-charcoal dark:text-dark-on-surface-variant"><ArrowLeft className="h-4 w-4" /> Back</Link>
         <h1 className="mt-4 font-display text-display-lg-mobile text-charcoal dark:text-dark-on-surface">Review your plan</h1>
         <p className="mt-2 font-body text-body-md text-light-on-surface-variant dark:text-dark-on-surface-variant">Edit items, choose privacy, then save. Privacy is set at creation and cannot be changed after saving.</p>
 
@@ -288,7 +289,7 @@ export default function ParsePage() {
             <Button variant="primary" onClick={saveGoal} disabled={saving || saved || !plan.length} className="w-full gap-2">
               {saving ? <><Loader2 className="h-4 w-4 animate-spin" /> Saving...</> : saved ? <><Check className="h-4 w-4" /> Goal saved</> : <><Save className="h-4 w-4" /> Save goal</>}
             </Button>
-            {saved && <a href="#wall" className="inline-flex items-center justify-center rounded-full px-4 py-2.5 font-headline text-label-sm text-electric-indigo hover:bg-electric-indigo/5">View Goal Wall</a>}
+            {saved && <Link to="/wall" className="inline-flex items-center justify-center rounded-full px-4 py-2.5 font-headline text-label-sm text-electric-indigo hover:bg-electric-indigo/5">View Goal Wall</Link>}
           </aside>
         </div>
       </main>

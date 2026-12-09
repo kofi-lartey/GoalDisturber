@@ -10,7 +10,7 @@ export const linkClass =
   'font-headline text-label-lg text-electric-indigo hover:underline'
 
 export function go(hash) {
-  window.location.hash = hash
+  window.location.pathname = hash.replace(/^#/, '')
 }
 
 import { FEATURED_GOALS as featuredGoals } from '../data/goals.unified'

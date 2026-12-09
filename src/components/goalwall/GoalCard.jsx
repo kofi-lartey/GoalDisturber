@@ -1,5 +1,6 @@
 ﻿import { useState } from 'react'
 import { Heart, Lock, Globe, Eye, Copy, Check, ChevronDown, ChevronUp } from 'lucide-react'
+import { Link } from 'react-router-dom'
 
 export default function GoalCard({
   goal,
@@ -97,9 +98,9 @@ export default function GoalCard({
         {isPublic ? (
           <div className="flex flex-col gap-2">
             <div className="flex items-center gap-2">
-              <a title="View details" aria-label="View details" href={'#goal-detail?id=' + encodeURIComponent(goal?.id || '') + (goal?.curriculumId ? '&curriculum=' + encodeURIComponent(goal.curriculumId) : '')} className="flex-1 inline-flex items-center justify-center gap-1.5 rounded-full border border-hairline dark:border-dark-outline bg-light-surface dark:bg-dark-surface px-3 py-2 font-headline text-label-sm text-charcoal dark:text-dark-on-surface hover:bg-soft-lavender dark:hover:bg-dark-primary-container transition-colors">
+              <Link title="View details" aria-label="View details" to={'/goal-detail?id=' + encodeURIComponent(goal?.id || '') + (goal?.curriculumId ? '&curriculum=' + encodeURIComponent(goal.curriculumId) : '')} className="flex-1 inline-flex items-center justify-center gap-1.5 rounded-full border border-hairline dark:border-dark-outline bg-light-surface dark:bg-dark-surface px-3 py-2 font-headline text-label-sm text-charcoal dark:text-dark-on-surface hover:bg-soft-lavender dark:hover:bg-dark-primary-container transition-colors">
                 <Eye size={14} strokeWidth={1.8} aria-hidden="true" />
-              </a>
+              </Link>
               <button type="button" title={copied ? 'Copied!' : 'Copy plan'} aria-label={copied ? 'Copied!' : 'Copy plan'} onClick={copyPlan} disabled={!plan} className="flex-1 inline-flex items-center justify-center gap-1.5 rounded-full bg-electric-indigo px-3 py-2 font-headline text-label-sm text-white hover:bg-electric-indigo-hover disabled:opacity-50 transition-colors">
                 {copied ? <Check size={14} strokeWidth={1.8} aria-hidden="true" /> : <Copy size={14} strokeWidth={1.8} aria-hidden="true" />}
               </button>

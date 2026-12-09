@@ -6,6 +6,7 @@ import {
   ChevronDown, BookOpen, ListChecks, Sparkles, Users, Check,
 } from 'lucide-react'
 import { Sidebar, TopNav } from '../components/dashboard'
+import { Link, useSearchParams } from 'react-router-dom'
 import { useTheme } from '../context/ThemeContext'
 import { useAuth } from '../context/AuthContext'
 import { curricula } from '../data/curriculum.ai-ml'
@@ -50,7 +51,10 @@ function normalizeGoal(g, curriculum, progress) {
 function relativeTime(ts) { if (!ts) return 'Recently'; const diff = Date.now() - ts; const m = Math.floor(diff / 60000); if (m < 1) return 'Just now'; if (m < 60) return m + 'm ago'; const h = Math.floor(m / 60); if (h < 24) return h + 'h ago'; return Math.floor(h / 24) + 'd ago' }
 const typeMeta = { task_completed: { label: 'Completed task', tone: 'bg-mint-fill text-mint-text' }, quiz_passed: { label: 'Passed quiz', tone: 'bg-amber-100 text-amber-700' }, climax_shipped: { label: 'Shipped climax', tone: 'bg-fuchsia-50 text-fuchsia-700' }, comment: { label: 'Comment', tone: 'bg-soft-lavender text-electric-indigo' } }
 
-export default function GoalDetailPage({ goalId, curriculumId }) {
+export default function GoalDetailPage({ goalId: goalIdProp, curriculumId: curriculumIdProp }) {
+  const [searchParams] = useSearchParams()
+  const goalId = goalIdProp || searchParams.get('id') || ''
+  const curriculumId = curriculumIdProp || searchParams.get('curriculum') || ''
   const { isDark } = useTheme()
   const { user: authUser } = useAuth()
   const savedGoal = useMemo(() => readSavedGoal(authUser), [authUser])
@@ -113,7 +117,7 @@ export default function GoalDetailPage({ goalId, curriculumId }) {
   }, [authUser])
 
   const handleLike = () => setState((prev) => { const liked = !prev.liked; return { ...prev, liked, likes: Math.max(0, prev.likes + (liked ? 1 : -1)) } })
-  const handleShare = async () => { const link = window.location.origin + window.location.pathname + '#goal-detail?id=' + encodeURIComponent(goal.id) + (goal.curriculumId ? '&curriculum=' + encodeURIComponent(goal.curriculumId) : ''); try { await navigator.clipboard.writeText(link) } catch {} }
+  const handleShare = async () => { const link = window.location.origin + window.location.pathname + '?id=' + encodeURIComponent(goal.id) + (goal.curriculumId ? '&curriculum=' + encodeURIComponent(goal.curriculumId) : ''); try { await navigator.clipboard.writeText(link) } catch {} }
   const handleCopyPlan = async () => { try { await navigator.clipboard.writeText(goal.title + '\n' + goal.summary + '\nProgress: ' + goal.progress.pct + '%') } catch {} }
   const handleAddResource = () => { const url = window.prompt('Resource URL'); if (!url) return; const title = window.prompt('Resource title') || url; setState((prev) => ({ ...prev, resources: [...prev.resources, { id: 'r-' + Date.now(), title, url }] })) }
   const handleRemoveResource = (rid) => setState((prev) => ({ ...prev, resources: prev.resources.filter((r) => r.id !== rid) }))
@@ -141,7 +145,7 @@ export default function GoalDetailPage({ goalId, curriculumId }) {
   const contributors = useMemo(() => { const map = new Map(); map.set(goal?.ownerId || 'owner', { name: goal?.ownerName || 'Owner', avatar: goal?.avatarInitials || 'O', count: goal?.progress?.done || 0 }); for (const c of state.comments || []) { if (!map.has(c.userId)) map.set(c.userId, { name: c.userName, avatar: c.avatar, count: 0 }); map.get(c.userId).count += 1 } return Array.from(map.values()).slice(0, 6) }, [goal, state.comments])
 
   if (!goal) return <div className={'min-h-screen w-full flex items-center justify-center ' + (isDark ? 'dark' : '')}><h1 className="font-headline text-2xl text-charcoal dark:text-dark-on-surface">Goal not found</h1></div>
-  if (!isPublic && !isOwner) return <div className={'min-h-screen w-full flex items-center justify-center ' + (isDark ? 'dark' : '')}><div className="text-center max-w-md px-4"><h1 className="font-headline text-2xl text-charcoal dark:text-dark-on-surface">This goal is private</h1><a href="#wall" className="mt-5 inline-flex items-center gap-2 rounded-full bg-electric-indigo px-4 py-2.5 font-headline text-label-sm text-white">Back to Goal Wall</a></div></div>
+  if (!isPublic && !isOwner) return <div className={'min-h-screen w-full flex items-center justify-center ' + (isDark ? 'dark' : '')}><div className="text-center max-w-md px-4"><h1 className="font-headline text-2xl text-charcoal dark:text-dark-on-surface">This goal is private</h1><Link to="/wall" className="mt-5 inline-flex items-center gap-2 rounded-full bg-electric-indigo px-4 py-2.5 font-headline text-label-sm text-white">Back to Goal Wall</Link></div></div>
 
   const isAuthed = !!authUser
   const resources = state.resources || []
@@ -153,7 +157,7 @@ export default function GoalDetailPage({ goalId, curriculumId }) {
       <div className="flex-1 min-w-0 overflow-y-auto">
         <div className="px-3 sm:px-4 lg:px-6 py-3 sm:py-4 lg:py-5 flex flex-col gap-4">
           <TopNav />
-          <a href="#wall" className="inline-flex items-center gap-2 text-label-sm font-headline text-light-on-surface-variant dark:text-dark-on-surface-variant hover:text-electric-indigo"><ArrowLeft className="h-4 w-4" /> Back to Goal Wall</a>
+          <Link to="/wall" className="inline-flex items-center gap-2 text-label-sm font-headline text-light-on-surface-variant dark:text-dark-on-surface-variant hover:text-electric-indigo"><ArrowLeft className="h-4 w-4" /> Back to Goal Wall</Link>
 
           <motion.section initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} className="rounded-2xl border border-hairline dark:border-dark-outline bg-light-surface dark:bg-dark-surface p-4 sm:p-6 shadow-[var(--shadow-card)]">
             <div className="flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">
@@ -218,13 +222,13 @@ export default function GoalDetailPage({ goalId, curriculumId }) {
                   <div className="mt-4 space-y-2">
                     <p className="font-headline text-label-sm text-charcoal dark:text-dark-on-surface">Monthly progress</p>
                     {curriculum.months.map((m) => { const mp = monthProgress(m); return (
-                      <a key={m.id} href={'#curriculum-month?month=' + m.id + '&curriculum=' + encodeURIComponent(curriculum.id)} className="flex items-center gap-3 rounded-xl border border-hairline dark:border-dark-outline p-2.5 hover:border-electric-indigo/40 transition">
+                      <Link key={m.id} to={'/curriculum-month?month=' + m.id + '&curriculum=' + encodeURIComponent(curriculum.id)} className="flex items-center gap-3 rounded-xl border border-hairline dark:border-dark-outline p-2.5 hover:border-electric-indigo/40 transition">
                         <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-soft-lavender text-electric-indigo dark:bg-dark-primary-container dark:text-dark-primary font-headline text-[11px]">{m.number}</span>
                         <div className="min-w-0 flex-1">
                           <div className="flex items-center justify-between gap-2"><p className="font-headline text-label-sm text-charcoal dark:text-dark-on-surface truncate">{m.title}</p><span className="text-[11px] font-headline text-electric-indigo tabular-nums">{mp.pct}%</span></div>
                           <ProgressBar value={mp.pct} size="sm" className="mt-1" />
                         </div>
-                      </a>
+                      </Link>
                     )})}
                   </div>
                 )}
@@ -251,7 +255,7 @@ export default function GoalDetailPage({ goalId, curriculumId }) {
                             <span className="text-[10px] text-light-on-surface-variant dark:text-dark-on-surface-variant">{relativeTime(ev.timestamp)}</span>
                           </div>
                           {ev.body && <p className="mt-1.5 text-body-sm text-charcoal dark:text-dark-on-surface">{ev.body}</p>}
-                          {ev.taskRef && <a href={'#curriculum-month?month=' + ev.taskRef.monthId + '&curriculum=' + encodeURIComponent(ev.taskRef.curriculumId)} className="mt-2 inline-flex items-center gap-1 text-[11px] font-headline text-electric-indigo hover:underline"><Link2 className="h-3 w-3" /> Month {ev.taskRef.monthNumber}: {ev.taskRef.monthTitle}</a>}
+                          {ev.taskRef && <Link to={'/curriculum-month?month=' + ev.taskRef.monthId + '&curriculum=' + encodeURIComponent(ev.taskRef.curriculumId)} className="mt-2 inline-flex items-center gap-1 text-[11px] font-headline text-electric-indigo hover:underline"><Link2 className="h-3 w-3" /> Month {ev.taskRef.monthNumber}: {ev.taskRef.monthTitle}</Link>}
                           <div className="mt-2 flex items-center gap-3">
                             <button type="button" onClick={() => setReplyingTo(ev.id)} className="text-[11px] font-headline text-light-on-surface-variant dark:text-dark-on-surface-variant hover:text-electric-indigo">Reply</button>
                           </div>

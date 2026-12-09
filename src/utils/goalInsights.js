@@ -49,7 +49,7 @@ export function buildNudges({ curriculaList, monthProgress, isDone, userName = '
         channel: 'In-app',
         time: 'Today',
         status: 'unread',
-        href: `#curriculum-month?month=${next.monthId}&curriculum=${encodeURIComponent(cur.id)}`,
+        href: `/curriculum-month?month=${next.monthId}&curriculum=${encodeURIComponent(cur.id)}`,
       })
     }
 
@@ -63,7 +63,7 @@ export function buildNudges({ curriculaList, monthProgress, isDone, userName = '
         channel: 'Web Push',
         time: 'Today',
         status: 'unread',
-        href: `#curriculum-month?month=${active.m.id}&curriculum=${encodeURIComponent(cur.id)}`,
+        href: `/curriculum-month?month=${active.m.id}&curriculum=${encodeURIComponent(cur.id)}`,
       })
     }
 
@@ -77,7 +77,7 @@ export function buildNudges({ curriculaList, monthProgress, isDone, userName = '
         channel: 'In-app',
         time: 'Recently',
         status: 'read',
-        href: `#curriculum-month?month=${completedMonth.m.id}&curriculum=${encodeURIComponent(cur.id)}`,
+        href: `/curriculum-month?month=${completedMonth.m.id}&curriculum=${encodeURIComponent(cur.id)}`,
       })
     }
   }
@@ -101,7 +101,7 @@ export function buildAlerts({ curriculaList, monthProgress, isDone, userName = '
         title: `Month ${notStartedAfterStart.m.number} is slipping`,
         detail: `${cur.title} · "${notStartedAfterStart.m.title}" has not started.`,
         action: 'Open goal',
-        href: `#curriculum-month?month=${notStartedAfterStart.m.id}&curriculum=${encodeURIComponent(cur.id)}`,
+        href: `/curriculum-month?month=${notStartedAfterStart.m.id}&curriculum=${encodeURIComponent(cur.id)}`,
       })
     }
 
@@ -114,7 +114,7 @@ export function buildAlerts({ curriculaList, monthProgress, isDone, userName = '
         title: `Month ${x.m.number} in progress`,
         detail: `${cur.title} · ${x.p.done}/${x.p.total} items done (${x.p.pct}%).`,
         action: 'Continue',
-        href: `#curriculum-month?month=${x.m.id}&curriculum=${encodeURIComponent(cur.id)}`,
+        href: `/curriculum-month?month=${x.m.id}&curriculum=${encodeURIComponent(cur.id)}`,
       })
     }
 
@@ -126,7 +126,7 @@ export function buildAlerts({ curriculaList, monthProgress, isDone, userName = '
         title: 'Next action ready',
         detail: `${cur.title} · ${next.title}`,
         action: 'Open task',
-        href: `#curriculum-month?month=${next.monthId}&curriculum=${encodeURIComponent(cur.id)}`,
+        href: `/curriculum-month?month=${next.monthId}&curriculum=${encodeURIComponent(cur.id)}`,
       })
     }
   }
@@ -138,7 +138,7 @@ export function buildAlerts({ curriculaList, monthProgress, isDone, userName = '
       title: 'All clear',
       detail: 'No disturbance alerts right now. Pick a goal to keep momentum.',
       action: 'Open goals',
-      href: '#goals',
+      href: '/goals',
     })
   }
   return alerts.slice(0, 6)

@@ -2,6 +2,7 @@
 import { motion, AnimatePresence } from 'framer-motion'
 import { ArrowRight, Check, ChevronDown, CircleDot, Clock3, Flag, Gauge, Lightbulb, Rocket, Sparkles, Target, TrendingUp, Wand2, AlertCircle, Eye } from 'lucide-react'
 import { Button } from '../components/ui'
+import { Link, useNavigate } from 'react-router-dom'
 import { 
   LEVELS, 
   TIMEFRAME_PRESETS, 
@@ -118,6 +119,7 @@ function Field({ label, hint, error, children }) {
 /* â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ MAIN PAGE â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ */
 export default function DescribePage() {
   const draft = loadDraft()
+  const navigate = useNavigate()
   const today = new Date()
   const [goalTitle, setGoalTitle] = useState(draft?.goalTitle ?? 'Become an AI Engineer')
   const [category, setCategory] = useState(draft?.category ?? 'Tech')
@@ -176,14 +178,14 @@ export default function DescribePage() {
 
   const continueToImport = useCallback(() => {
     sessionStorage.setItem(DRAFT_KEY, JSON.stringify({ goalTitle: goalTitle.trim(), category, duration, level, startMonth, startDay, context, outcome }))
-    window.location.hash = '#import'
+    navigate('/import')
   }, [goalTitle, category, duration, level, startMonth, startDay, context, outcome])
 
   // Keyboard shortcuts
   useEffect(() => {
     const handler = (e) => {
       if ((e.metaKey || e.ctrlKey) && e.key === 'Enter' && !goalError && !startDateError) continueToImport()
-      if (e.key === 'Escape') window.location.hash = '#account'
+      if (e.key === 'Escape') navigate('/account')
     }
     window.addEventListener('keydown', handler)
     return () => window.removeEventListener('keydown', handler)
@@ -360,7 +362,7 @@ export default function DescribePage() {
 
             {/* Actions */}
             <div className="flex flex-col-reverse items-stretch gap-3 border-t border-hairline pt-6 sm:flex-row sm:items-center sm:justify-between dark:border-dark-outline">
-              <a href="#account" className="rounded-full px-5 py-2.5 text-center font-headline text-label-sm text-light-on-surface-variant hover:bg-black/5 dark:text-dark-on-surface-variant dark:hover:bg-white/5">Cancel</a>
+              <Link to="/account" className="rounded-full px-5 py-2.5 text-center font-headline text-label-sm text-light-on-surface-variant hover:bg-black/5 dark:text-dark-on-surface-variant dark:hover:bg-white/5">Cancel</Link>
               <div className="flex items-center gap-3">
                 <button onClick={() => setShowPreview((v) => !v)} className="flex items-center gap-1.5 rounded-full px-4 py-2.5 text-label-sm text-light-on-surface-variant hover:bg-black/5 dark:text-dark-on-surface-variant dark:hover:bg-white/5">
                   <Eye className="h-4 w-4" /> {showPreview ? 'Hide' : 'Preview'} prompt

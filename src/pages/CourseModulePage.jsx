@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'react'
 import { motion } from 'framer-motion'
 import { ArrowLeft, BookOpen, GraduationCap, Hammer, CheckCircle2, ChevronRight, Clock, ListChecks } from 'lucide-react'
 import { Sidebar, TopNav } from '../components/dashboard'
+import { Link, useSearchParams } from 'react-router-dom'
 import { useTheme } from '../context/ThemeContext'
 import { curricula } from '../data/curriculum.ai-ml'
 import { useCurriculumProgress, getMonthById, getCurriculumById } from '../hooks/useCurriculumProgress'
@@ -12,7 +13,10 @@ import { RewardCard } from '../components/curriculum/RewardCard'
 import { ClimaxTaskCard } from '../components/curriculum/ClimaxTaskCard'
 import { QuizCard } from '../components/curriculum/QuizCard'
 
-export default function CourseModulePage({ monthId, curriculumId }) {
+export default function CourseModulePage({ monthId: monthIdProp, curriculumId: curriculumIdProp }) {
+  const [searchParams] = useSearchParams()
+  const monthId = monthIdProp || searchParams.get('month') || 'm1'
+  const curriculumId = curriculumIdProp || searchParams.get('curriculum') || ''
   const { isDark } = useTheme()
   const { curriculum, month } = useMemo(() => getMonthById(monthId || 'm1', curriculumId), [monthId, curriculumId])
   const { isDone, toggle, monthProgress, claimReward } = useCurriculumProgress(curriculum)
@@ -44,9 +48,9 @@ export default function CourseModulePage({ monthId, curriculumId }) {
         <motion.header initial={{ opacity: 0, y: -8 }} animate={{ opacity: 1, y: 0 }} className="rounded-2xl border border-hairline dark:border-dark-outline bg-light-surface dark:bg-dark-surface p-4 sm:p-6 shadow-[var(--shadow-card)]">
           <div className="flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">
             <div className="flex items-start gap-3 min-w-0">
-              <a href={`#curriculum?curriculum=${encodeURIComponent(curriculum.id)}`} aria-label="Back to curriculum" className="mt-0.5 flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-hairline dark:border-dark-outline hover:bg-soft-lavender dark:hover:bg-dark-primary-container transition">
+              <Link to={`/curriculum?curriculum=${encodeURIComponent(curriculum.id)}`} aria-label="Back to curriculum" className="mt-0.5 flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-hairline dark:border-dark-outline hover:bg-soft-lavender dark:hover:bg-dark-primary-container transition">
                 <ArrowLeft className="h-4 w-4" />
-              </a>
+              </Link>
               <div className="min-w-0">
                 <div className="flex items-center gap-2 flex-wrap">
                   <span className="inline-flex items-center rounded-full bg-soft-lavender dark:bg-dark-primary-container px-2.5 py-1 text-label-xs font-headline text-electric-indigo dark:text-dark-primary">Month {month.number} of {curriculum.months.length}</span>
@@ -115,9 +119,9 @@ export default function CourseModulePage({ monthId, curriculumId }) {
                 <p className="font-headline text-label-sm text-charcoal dark:text-dark-on-surface">Week {week.number} checklist</p>
                 <p className="text-label-xs text-light-on-surface-variant dark:text-dark-on-surface-variant">Mark learn/read/task done as you go.</p>
               </div>
-              <a href={`#curriculum-checklist?month=${month.id}&curriculum=${encodeURIComponent(curriculum.id)}`} className="inline-flex items-center gap-1.5 rounded-full border border-hairline dark:border-dark-outline px-3 py-2 font-headline text-label-xs text-electric-indigo hover:border-electric-indigo">
+              <Link to={`/curriculum-checklist?month=${month.id}&curriculum=${encodeURIComponent(curriculum.id)}`} className="inline-flex items-center gap-1.5 rounded-full border border-hairline dark:border-dark-outline px-3 py-2 font-headline text-label-xs text-electric-indigo hover:border-electric-indigo">
                 Open month checklist <ChevronRight className="h-3.5 w-3.5" />
-              </a>
+              </Link>
             </div>
           </main>
 

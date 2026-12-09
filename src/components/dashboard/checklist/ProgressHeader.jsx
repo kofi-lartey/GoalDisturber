@@ -41,8 +41,8 @@ export default function ProgressHeader({ goal, monthId, onJump }) {
         </div>
       </div>
 
-      <a
-        href={`#${monthId}`}
+      <button
+        type="button"
         onClick={(e) => {
           e.preventDefault()
           onJump(monthId)
@@ -58,7 +58,7 @@ export default function ProgressHeader({ goal, monthId, onJump }) {
         >
           <ArrowDown size={16} sm:size={18} />
         </motion.div>
-      </a>
+      </button>
     </section>
   )
 }
