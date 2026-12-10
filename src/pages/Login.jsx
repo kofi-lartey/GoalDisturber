@@ -25,7 +25,12 @@ export default function Login() {
     try {
       await login(form)
       navigate('/account')
-    } catch {
+    } catch (err) {
+      if (err?.code === 'ACCOUNT_PENDING') {
+        const nickname = err?.details?.nickname || form.nickname
+        navigate(`/verify-otp?id=${encodeURIComponent(nickname)}&mode=signup`)
+        return
+      }
       setError('Invalid nickname or passcode.')
     } finally {
       setBusy(false)

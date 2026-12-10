@@ -26,7 +26,7 @@ export default function VerifyOtp({ params = {} }) {
     setError('')
     setBusy(true)
     try {
-      await verifyOtp({ id, code })
+      await verifyOtp({ nickname: id, code })
       navigate('/account')
     } catch (err) {
       setError(
@@ -53,7 +53,7 @@ export default function VerifyOtp({ params = {} }) {
   return (
     <AuthLayout
       title="Verify your email"
-      subtitle={`We sent a 6-digit code to ${id || 'your inbox'}. Enter it below to continue.`}
+      subtitle={`We sent a 6-digit code to the email for ${id || 'your account'}. Enter it below to continue.`}
     >
       <form onSubmit={onSubmit} className="flex flex-col gap-4" noValidate>
         <div>

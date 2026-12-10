@@ -41,8 +41,8 @@ export default function SignUp() {
     }
     setBusy(true)
     try {
-      const result = await signup(form)
-      navigate(`/verify-otp?id=${encodeURIComponent(result.id)}&mode=signup`)
+      await signup(form)
+      navigate(`/verify-otp?id=${encodeURIComponent(form.nickname)}&mode=signup`)
     } catch (err) {
       setError(err.message === 'exists' ? 'That nickname is already taken.' : 'Could not create your account.')
     } finally {

@@ -1,11 +1,12 @@
 const API_BASE = import.meta.env.VITE_API_BASE || 'http://localhost:8765/api/v1';
 
 export class ApiError extends Error {
-  constructor(status, code, message) {
+  constructor(status, code, message, details) {
     super(message);
     this.name = 'ApiError';
     this.status = status;
     this.code = code;
+    this.details = details;
   }
 }
 
@@ -41,6 +42,7 @@ async function request(path, options = {}) {
       res.status,
       body?.error?.code,
       body?.error?.message || `HTTP ${res.status}`,
+      body?.error?.details,
     );
   }
 
