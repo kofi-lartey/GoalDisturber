@@ -89,13 +89,13 @@ export default function App() {
               <Route path="/settings" element={<SettingsPage />} />
               <Route path="/goals" element={<GoalsPage />} />
               <Route path="/integrations" element={<SettingsPage />} />
+              <Route path="/describe" element={<DescribePage />} />
+              <Route path="/import" element={<ImportPage />} />
+              <Route path="/parse" element={<ParsePage />} />
             </Route>
 
             {/* Private routes with self layout */}
             <Route element={<AuthGuard />}>
-              <Route path="/describe" element={<DescribePage />} />
-              <Route path="/import" element={<ImportPage />} />
-              <Route path="/parse" element={<ParsePage />} />
               <Route path="/month-detail" element={<MonthDetailPage />} />
               <Route path="/curriculum" element={<CurriculumOverviewPage />} />
               <Route path="/curriculum-month" element={<CourseModulePage />} />

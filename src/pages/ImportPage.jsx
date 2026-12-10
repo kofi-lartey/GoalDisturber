@@ -54,6 +54,9 @@ Rules:
 - Exactly 1 QUIZ, 1 MONTHLY CLIMAX TASK, 1 REWARD per month
 - No vague advice, no markdown, no bold, no bullets
 - Number months sequentially 1 to ${months}
+- Include a direct working resource URL in parentheses after each named LEARN/READ item when available
+- Verify each URL works and is not a broken/search-only link when a direct resource exists
+- Prefer recent videos/resources (within last 2 years; if unavailable, within 3 years, then older)
 - Start immediately with "MONTH 1 -". No preamble.`,
   },
   skill: {
@@ -98,6 +101,9 @@ Rules:
 - Exactly 4 WEEK blocks per month, each with 1 LEARN, 1 READ, 1 TASK
 - Exactly 1 QUIZ, 1 MONTHLY CLIMAX TASK, 1 REWARD per month
 - Output raw lines only - no headers, no markdown, no bullet points
+- Include a direct working resource URL in parentheses after each named LEARN/READ item when available
+- Verify each URL works and is not a broken/search-only link when a direct resource exists
+- Prefer recent videos/resources (within last 2 years; if unavailable, within 3 years, then older)
 - Begin output with "MONTH 1 -"`,
   },
   habit: {
@@ -142,6 +148,9 @@ Rules:
 - Exactly 4 WEEK blocks per month, each with 1 LEARN, 1 READ, 1 DRILL
 - Exactly 1 QUIZ, 1 MONTHLY CLIMAX TASK, 1 REWARD per month
 - No markdown, no bold, no bullets
+- Include a direct working resource URL in parentheses after each named LEARN/READ item when available
+- Verify each URL works and is not a broken/search-only link when a direct resource exists
+- Prefer recent videos/resources (within last 2 years; if unavailable, within 3 years, then older)
 - Start with "MONTH 1 -"`,
   },
 }

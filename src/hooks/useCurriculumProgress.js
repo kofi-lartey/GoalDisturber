@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react'
 import api from '../lib/api'
 import { curriculum as defaultCurriculum, curricula, CURRICULUM_ID } from '../data/curriculum.ai-ml'
 import { STORAGE_KEYS } from '../config/system'
+import { getSavedCurriculum, SAVED_CURRICULUM_ID } from '../utils/savedCurriculum'
 
 const STORAGE_KEY = STORAGE_KEYS.curriculumProgress
 
@@ -23,12 +24,17 @@ export function monthItems(month) {
 }
 
 export function getCurriculumById(curriculumId) {
-  return curricula.find((c) => c.id === curriculumId) || defaultCurriculum
+  if (curriculumId === SAVED_CURRICULUM_ID) return getSavedCurriculum() || defaultCurriculum
+  const found = curricula.find((c) => c.id === curriculumId)
+  if (found) return found
+  if (!curriculumId) return getSavedCurriculum() || defaultCurriculum
+  return getSavedCurriculum() || defaultCurriculum
 }
 
 export function getMonthById(monthId, curriculumId) {
-  const cur = curriculumId ? getCurriculumById(curriculumId) : (curricula.find((c) => c.months.some((m) => m.id === monthId)) || defaultCurriculum)
-  return { curriculum: cur, month: cur.months.find((m) => m.id === monthId) || cur.months[0] }
+  const cur = curriculumId ? getCurriculumById(curriculumId) : (curricula.find((c) => c.months.some((m) => m.id === monthId)) || getSavedCurriculum() || defaultCurriculum)
+  if (!cur) return { curriculum: null, month: null }
+  return { curriculum: cur, month: cur.months.find((m) => m.id === monthId) || cur.months[0] || null }
 }
 
 /**

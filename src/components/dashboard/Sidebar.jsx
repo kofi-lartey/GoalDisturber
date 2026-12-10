@@ -76,7 +76,7 @@ export default function Sidebar() {
   const { pathname } = useLocation()
   const navigate = useNavigate()
   const name = routeNameFromPath(pathname)
-  const { user, signOut } = useAuth()
+  const { user, logout } = useAuth()
   const activeHref = resolveActiveHref(name)
   const unread = useUnreadCount()
 
@@ -91,8 +91,8 @@ export default function Sidebar() {
 
   const mobileItems = items.filter((i) => MOBILE_VISIBLE.includes(i.key))
 
-  const handleSignOut = () => {
-    signOut()
+  const handleSignOut = async () => {
+    await logout()
     setMobileOpen(false)
   }
 
@@ -178,8 +178,8 @@ export default function Sidebar() {
         <div className="flex h-18 shrink-0 items-center justify-between border-b border-white/10 px-3 py-3 dark:border-dark-outline">
           <AnimatePresence mode="wait" initial={false}>
             {expanded ? (
-              <Link to="/dashboard" key="brand" asChild>
-                <motion.a
+              <Link to="/dashboard" key="brand">
+                <motion.div
                   initial={{ opacity: 0, x: -6 }}
                   animate={{ opacity: 1, x: 0 }}
                   exit={{ opacity: 0, x: -6 }}
@@ -192,7 +192,7 @@ export default function Sidebar() {
                     Goal<span className="text-electric-indigo dark:text-dark-primary">Disturber</span>
                   </span>
                 </span>
-              </motion.a>
+              </motion.div>
               </Link>
             ) : (
               <Link to="/dashboard" key="brand-icon" asChild>

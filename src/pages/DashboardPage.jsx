@@ -1,13 +1,13 @@
 import { useMemo } from 'react'
 import { motion } from 'framer-motion'
-import { Target, ArrowRight, Sparkles, CheckCircle2, AlertCircle, CalendarDays, Clock, Bell, Flag, TrendingUp, BookOpen, ListChecks } from 'lucide-react'
+import { Target, ArrowRight, AlertCircle, CalendarDays, Bell, Flag, TrendingUp, BookOpen, ListChecks, CheckCircle2, RefreshCw } from 'lucide-react'
 import { BentoCard, WeeklyStrip, TimeSlot, CheckInCard, FocusCard, MetricCard, WallSpotlightCard } from '../components/dashboard'
-import { Button } from '../components/ui'
-import { Link } from 'react-router-dom'
-import { useNavigate } from 'react-router-dom'
+import { Link, useNavigate } from 'react-router-dom'
 import { useAuth } from '../context/AuthContext'
-import { useCurriculumProgress, getCurriculumById } from '../hooks/useCurriculumProgress'
-import { flattenIncomplete, buildAlerts, buildNudges } from '../utils/goalInsights'
+import { useUserGoals } from '../hooks/useUserGoals'
+import { useCurriculumProgress, monthItems } from '../hooks/useCurriculumProgress'
+import { getSavedCurriculum } from '../utils/savedCurriculum'
+import { buildAlerts, buildNudges } from '../utils/goalInsights'
 
 function greetingForHour(hour) {
   if (hour < 12) return 'Good morning'
@@ -15,25 +15,50 @@ function greetingForHour(hour) {
   return 'Good evening'
 }
 function formatMonthYear(date) { return date.toLocaleDateString(undefined, { month: 'long', year: 'numeric' }) }
-function formatDateShort(date) { return date.toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric' }) }
+
+function flattenFromCurriculum(cur, isDone, limit = 5) {
+  const out = []
+  if (!cur?.months) return out
+  for (const month of cur.months) {
+    for (const item of monthItems(month)) {
+      if (!isDone(item.id)) {
+        out.push({ id: item.id, title: item.title, type: item.type, curriculumId: cur.id, curriculumTitle: cur.title, monthId: month.id, monthNumber: month.number, monthTitle: month.title })
+        if (out.length >= limit) return out
+      }
+    }
+  }
+  return out
+}
 
 export default function DashboardPage() {
   const { user: authUser } = useAuth()
   const navigate = useNavigate()
-  const { curricula, monthProgress, curriculumProgress, isDone, overallAll } = useCurriculumProgress()
+  const { goals: dbGoals, loading, error, refresh } = useUserGoals()
+  const saved = useMemo(() => getSavedCurriculum(), [])
+  const activeCurriculum = saved || { id: 'none', title: 'No goal', months: [] }
+  const { monthProgress, curriculumProgress, isDone } = useCurriculumProgress(activeCurriculum)
   const now = new Date()
   const greeting = greetingForHour(now.getHours())
   const user = authUser?.name?.split(/\s+/)[0] || 'there'
 
-  const goals = useMemo(() => curricula.map((c) => ({ ...c, p: curriculumProgress(c) })), [curricula, curriculumProgress])
-  const activeGoal = goals.find((g) => g.p.pct > 0 && g.p.pct < 100) || goals.find((g) => g.p.pct < 100) || goals[0]
+  const goals = useMemo(() => {
+    const list = []
+    if (saved) list.push({ ...saved, p: curriculumProgress(saved) })
+    for (const g of dbGoals) {
+      if (saved && g.title === saved.title) continue
+      list.push({ id: g._id || g.id, title: g.title || 'Goal', p: { pct: 0, done: 0, total: 0, monthsDone: 0, monthsTotal: g.durationMonths || 0 }, months: [] })
+    }
+    return list
+  }, [dbGoals, saved, curriculumProgress])
+
+  const activeGoal = goals[0] || null
   const activeMonth = useMemo(() => {
-    if (!activeGoal) return null
+    if (!activeGoal?.months?.length) return null
     return activeGoal.months.find((m) => monthProgress(m).pct < 100) || activeGoal.months[activeGoal.months.length - 1]
   }, [activeGoal, monthProgress])
-  const nextItems = useMemo(() => flattenIncomplete(curricula, isDone, 5), [curricula, isDone])
-  const alerts = useMemo(() => buildAlerts({ curriculaList: curricula, monthProgress, isDone, userName: user }), [curricula, monthProgress, isDone, user])
-  const nudges = useMemo(() => buildNudges({ curriculaList: curricula, monthProgress, isDone, userName: user }), [curricula, monthProgress, isDone, user])
+  const nextItems = useMemo(() => flattenFromCurriculum(saved, isDone, 5), [saved, isDone])
+  const alerts = useMemo(() => saved ? buildAlerts({ curriculaList: [saved], monthProgress, isDone, userName: user }) : [], [saved, monthProgress, isDone, user])
+  const nudges = useMemo(() => saved ? buildNudges({ curriculaList: [saved], monthProgress, isDone, userName: user }) : [], [saved, monthProgress, isDone, user])
 
   const topAlert = alerts[0]
   const currentMonthProgress = activeMonth ? monthProgress(activeMonth) : null
@@ -46,13 +71,17 @@ export default function DashboardPage() {
     <div className="mx-auto w-full max-w-6xl px-4 py-8 lg:px-8 lg:py-12 flex flex-col gap-8">
       <section aria-label="Welcome and quick workflow" className="grid grid-cols-1 items-center gap-8 lg:grid-cols-12">
         <motion.div initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} className="flex flex-col gap-3 lg:col-span-4">
-          <h1 className="font-display text-3xl leading-tight text-charcoal dark:text-dark-on-surface lg:text-4xl">
-            {greeting},<br />
-            <span className="inline-flex items-center gap-2"><span>{user}!</span></span>
-          </h1>
+          <div className="flex items-start justify-between gap-3">
+            <h1 className="font-display text-3xl leading-tight text-charcoal dark:text-dark-on-surface lg:text-4xl">
+              {greeting},<br />
+              <span className="inline-flex items-center gap-2"><span>{user}!</span></span>
+            </h1>
+            <button type="button" onClick={refresh} className="inline-flex items-center gap-2 rounded-full border border-hairline dark:border-dark-outline px-3 py-2 text-label-sm text-light-on-surface-variant hover:text-charcoal"><RefreshCw className={`h-4 w-4 ${loading ? 'animate-spin' : ''}`} />Refresh</button>
+          </div>
           <p className="max-w-md text-body-md text-pretty text-light-on-surface-variant dark:text-dark-on-surface-variant">
             Turn goals into monthly checklists. We disturb you until it&apos;s done.
           </p>
+          {error && <p className="text-label-sm text-red-600">Could not load goals: {error}</p>}
           {topAlert && (
             <Link to={topAlert.href} className="inline-flex items-center gap-2 rounded-xl border border-electric-indigo/30 bg-electric-indigo/5 px-3 py-2 text-label-sm text-electric-indigo transition hover:bg-electric-indigo/10">
               <AlertCircle className="h-4 w-4 shrink-0" />
@@ -88,11 +117,11 @@ export default function DashboardPage() {
           ) : (
             <div className="rounded-xl bg-mint-fill/40 p-4 text-center">
               <CheckCircle2 className="mx-auto h-6 w-6 text-mint-text" />
-              <p className="mt-2 font-headline text-label-sm text-charcoal dark:text-dark-on-surface">Nothing slipping</p>
-              <p className="text-label-xs text-light-on-surface-variant dark:text-dark-on-surface-variant">You're on track.</p>
+              <p className="mt-2 font-headline text-label-sm text-charcoal dark:text-dark-on-surface">{saved ? 'Nothing slipping' : 'No active goal yet'}</p>
+              <p className="text-label-xs text-light-on-surface-variant dark:text-dark-on-surface-variant">{saved ? "You're on track." : 'Create a goal to start tracking.'}</p>
             </div>
           )}
-          <CheckInCard title="Daily check-in" source="GoalDisturber" message={nextItems[0] ? `Hey ${user}, next up: ${nextItems[0].title}` : `Hey ${user}, pick a goal to start today.`} onMenuClick={goNudges} />
+          <CheckInCard title="Daily check-in" source="GoalDisturber" message={nextItems[0] ? `Hey ${user}, next up: ${nextItems[0].title}` : `Hey ${user}, ${saved ? 'you are all caught up.' : 'pick a goal to start today.'}`} onMenuClick={goNudges} />
         </article>
 
         {activeGoal && activeMonth ? (
@@ -112,7 +141,7 @@ export default function DashboardPage() {
         ) : (
           <div className="flex flex-col justify-between rounded-2xl border border-hairline bg-light-surface p-4 shadow-[var(--shadow-card)] dark:border-dark-outline dark:bg-dark-surface lg:col-span-4">
             <header><span className="text-label-sm uppercase tracking-wider text-light-on-surface-variant dark:text-dark-on-surface-variant">This month</span><h2 className="mt-1 font-headline text-headline-md">No active goal yet</h2></header>
-            <Link to="/goals" className="inline-flex items-center justify-center gap-2 rounded-full bg-electric-indigo px-4 py-2.5 font-headline text-label-sm text-white transition hover:bg-electric-indigo-hover">Open goals <ArrowRight className="h-3.5 w-3.5" /></Link>
+            <Link to="/describe" className="inline-flex items-center justify-center gap-2 rounded-full bg-electric-indigo px-4 py-2.5 font-headline text-label-sm text-white transition hover:bg-electric-indigo-hover">Create goal <ArrowRight className="h-3.5 w-3.5" /></Link>
           </div>
         )}
 
@@ -134,7 +163,7 @@ export default function DashboardPage() {
           <header className="flex flex-wrap items-center justify-between gap-3">
             <div>
               <h2 className="font-headline text-headline-md text-charcoal dark:text-dark-on-surface">Today&apos;s tasks</h2>
-              <p className="text-label-xs text-light-on-surface-variant dark:text-dark-on-surface-variant">Next incomplete items from your goals</p>
+              <p className="text-label-xs text-light-on-surface-variant dark:text-dark-on-surface-variant">Next incomplete items from your goal</p>
             </div>
             <Link to="/today" className="text-label-sm font-headline text-electric-indigo hover:underline">Open Today</Link>
           </header>
@@ -148,7 +177,7 @@ export default function DashboardPage() {
                 <span className="shrink-0 rounded-full bg-soft-lavender dark:bg-dark-primary-container px-2 py-0.5 text-[10px] font-headline text-electric-indigo dark:text-dark-primary uppercase">{t.type}</span>
               </Link>
             )) : (
-              <div className="rounded-xl bg-mint-fill/40 p-4 text-center text-label-sm text-mint-text">All caught up. Open a goal to plan more.</div>
+              <div className="rounded-xl bg-mint-fill/40 p-4 text-center text-label-sm text-mint-text">{saved ? 'All caught up. Open a goal to plan more.' : 'No goal yet. Create one to see tasks here.'}</div>
             )}
           </div>
         </article>
@@ -164,10 +193,10 @@ export default function DashboardPage() {
 
         <div className="flex flex-col justify-between gap-3 lg:col-span-4">
           <div className="grid grid-cols-2 gap-3">
-            {goals.slice(0,2).map((g) => (
-              <MetricCard key={g.id} title={g.title} subtitle={`${g.p.monthsDone}/${g.p.monthsTotal} months`} progress={g.p.pct} progressColor="electric-indigo" label={`${g.p.pct}%`} />
+            {goals.slice(0, 2).map((g) => (
+              <MetricCard key={g.id} title={g.title} subtitle={`${g.p.monthsDone || 0}/${g.p.monthsTotal || 0} months`} progress={g.p.pct || 0} progressColor="electric-indigo" label={`${g.p.pct || 0}%`} />
             ))}
-            {goals.length === 0 && <div className="rounded-xl border border-hairline p-4 text-label-sm">No goals</div>}
+            {goals.length === 0 && <div className="rounded-xl border border-hairline p-4 text-label-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">No goals yet</div>}
           </div>
           <WallSpotlightCard name={user} role={activeMonth ? `Month ${activeMonth.number} · ${activeMonth.title}` : 'Get started'} onEdit={() => {}} onViewGoal={() => { navigate(activeGoal ? `/curriculum?curriculum=${encodeURIComponent(activeGoal.id)}` : '/goals') }} onOpenWall={goWall} />
         </div>

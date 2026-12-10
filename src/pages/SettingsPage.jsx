@@ -1,128 +1,388 @@
-import { useMemo } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { motion } from 'framer-motion'
-import { Bell, Moon, Shield, Globe, Mail, SlidersHorizontal, Target, Gauge, CheckCircle2, AlertTriangle } from 'lucide-react'
-import { getSystemConfig } from '../config/system'
+import { Bell, Moon, Shield, Globe, Mail, SlidersHorizontal, Target, Gauge, CheckCircle2, AlertTriangle, Link2, Unlink, Cloud, RefreshCw, CalendarDays, ArrowRight, Download } from 'lucide-react'
+import { Link } from 'react-router-dom'
+import { api } from '../lib/api'
+import { registerWebPush } from '../lib/push'
+import { useAuth } from '../context/AuthContext'
+import { useUserGoals } from '../hooks/useUserGoals'
 import { useCurriculumProgress } from '../hooks/useCurriculumProgress'
+import { getSavedCurriculum } from '../utils/savedCurriculum'
+
+const INTEGRATION_PROVIDERS = [
+  { key: 'google-calendar', name: 'Google Calendar', connectKey: 'google' },
+  { key: 'microsoft-calendar', name: 'Microsoft Calendar', connectKey: 'microsoft' },
+  { key: 'telegram', name: 'Telegram', connectKey: 'telegram' },
+  { key: 'sms', name: 'SMS', connectKey: 'sms' },
+  { key: 'whatsapp', name: 'WhatsApp', connectKey: 'whatsapp' },
+]
 
 export default function SettingsPage() {
-  const config = useMemo(() => getSystemConfig(), [])
-  const { overallAll } = useCurriculumProgress()
+  const { user } = useAuth()
+  const { goals: dbGoals, loading: goalsLoading, error: goalsError, refresh: refreshGoals } = useUserGoals()
+  const saved = useMemo(() => getSavedCurriculum(), [])
+  const active = saved || { id: 'none', months: [] }
+  const { overallAll } = useCurriculumProgress(active)
 
-  const sections = [
-    { icon: Bell, title: 'Notifications', text: 'Control when and how GoalDisturber nudges you.', items: ['WhatsApp nudges', 'Web push reminders', 'Daily email summary'] },
-    { icon: Moon, title: 'Appearance', text: 'Theme and display preferences.', items: ['Light / Dark mode', 'Compact layout', 'Reduce motion'] },
-    { icon: Shield, title: 'Privacy', text: 'Manage what others can see about your goals.', items: ['Profile visibility', 'Goal Wall sharing', 'Data export'] },
-    { icon: Globe, title: 'Integrations', text: 'Connect the tools you already use.', items: ['WhatsApp', 'Google Calendar', 'Webhooks'] },
-    { icon: Mail, title: 'Account', text: 'Email, password, and security.', items: ['Change email', 'Change password', 'Two-factor authentication'] },
-  ]
+  const [settings, setSettings] = useState(null)
+  const [loadingSettings, setLoadingSettings] = useState(true)
+  const [settingsError, setSettingsError] = useState('')
+  const [statusMsg, setStatusMsg] = useState('')
+  const [integrations, setIntegrations] = useState([])
+  const [busy, setBusy] = useState('')
+
+  const [emailForm, setEmailForm] = useState({ newEmail: '', currentPassword: '' })
+  const [passwordForm, setPasswordForm] = useState({ currentPassword: '', newPassword: '' })
+  const [twoFaCode, setTwoFaCode] = useState('')
+  const [twoFaSecret, setTwoFaSecret] = useState('')
+
+  const loadSettings = async () => {
+    setLoadingSettings(true); setSettingsError('')
+    try {
+      const res = await api.get('/settings')
+      setSettings(res?.settings || {})
+    } catch (e) {
+      setSettingsError(e?.message || 'Failed to load settings')
+    } finally {
+      setLoadingSettings(false)
+    }
+  }
+
+  const loadIntegrations = async () => {
+    try {
+      const res = await api.get('/calendar/integrations')
+      setIntegrations(Array.isArray(res?.items) ? res.items : [])
+    } catch { setIntegrations([]) }
+  }
+
+  useEffect(() => { loadSettings(); loadIntegrations() }, [])
+
+  const updateSetting = async (patch) => {
+    try {
+      if (patch?.notifications?.webPush === true) {
+        try { await registerWebPush(); setStatusMsg('Web push enabled and registered.') } catch (e) { setStatusMsg(e?.message || 'Web push permission/registration failed.') }
+      }
+      const res = await api.patch('/settings', patch)
+      setSettings(res?.settings || settings)
+      if (!(patch?.notifications?.webPush === true)) setStatusMsg('Settings saved.')
+    } catch (e) {
+      setStatusMsg(e?.message || 'Failed to save settings.')
+    }
+  }
+
+  const exportData = (format) => {
+    const base = import.meta.env.VITE_API_BASE || 'http://localhost:8765/api/v1'
+    const token = localStorage.getItem('gd_access_token')
+    const url = `${base}/settings/export?format=${format}`
+    fetch(url, { headers: token ? { Authorization: `Bearer ${token}` } : {} })
+      .then((r) => r.blob())
+      .then((b) => {
+        const a = document.createElement('a')
+        a.href = URL.createObjectURL(b)
+        a.download = `goaldisturber-export.${format}`
+        document.body.appendChild(a); a.click(); a.remove()
+      })
+      .catch(() => setStatusMsg('Export failed.'))
+  }
+
+  const connected = (key) => integrations.some((i) => i.provider === key && ['connected', 'opted_in', 'linked'].includes(i.status))
+
+  const connect = async (provider) => {
+    setBusy(provider); setStatusMsg('')
+    try {
+      if (provider === 'telegram') {
+        const res = await api.post('/calendar/integrations/telegram/link', {})
+        if (res?.deepLink) { window.open(res.deepLink, '_blank'); setStatusMsg('Telegram link generated.') }
+        else setStatusMsg(res?.error?.message || 'Telegram not configured.')
+        await loadIntegrations(); return
+      }
+      if (provider === 'whatsapp') {
+        const phone = window.prompt('Enter your WhatsApp number (with country code):')
+        if (!phone) return
+        await api.post('/calendar/integrations/whatsapp/opt-in', { phone })
+        await loadIntegrations(); setStatusMsg('WhatsApp opted in.'); return
+      }
+      if (provider === 'sms') {
+        const phone = window.prompt('Enter your SMS phone number (with country code):')
+        if (!phone) return
+        await api.post('/calendar/integrations/sms/opt-in', { phone })
+        await loadIntegrations(); setStatusMsg('SMS opted in.'); return
+      }
+      const endpoint = provider === 'google' ? '/integrations/google-calendar/connect' : '/integrations/microsoft-calendar/connect'
+      const res = await api.post(endpoint, {})
+      if (res?.url) window.location.href = res.url
+      else setStatusMsg(res?.error?.message || 'Provider not configured.')
+    } catch (e) {
+      setStatusMsg(e?.message || 'Failed to connect.')
+    } finally {
+      setBusy('')
+    }
+  }
+
+  const disconnect = async (provider) => {
+    setBusy(provider); setStatusMsg('')
+    try {
+      await api.delete(`/calendar/integrations/${encodeURIComponent(provider)}`)
+      await loadIntegrations()
+      setStatusMsg(`${provider} disconnected.`)
+    } catch (e) {
+      setStatusMsg(e?.message || 'Failed to disconnect.')
+    } finally {
+      setBusy('')
+    }
+  }
+
+  const sync = async (provider) => {
+    setBusy(provider); setStatusMsg('')
+    try {
+      if (provider !== 'google-calendar') throw new Error('Sync only available for Google Calendar.')
+      const res = await api.post('/integrations/google-calendar/sync', {})
+      await loadIntegrations()
+      setStatusMsg(res?.message || `Synced ${res?.synced ?? 0} events.`)
+    } catch (e) {
+      setStatusMsg(e?.message || 'Failed to sync.')
+    } finally {
+      setBusy('')
+    }
+  }
+
+  const changeEmail = async (e) => {
+    e.preventDefault()
+    setStatusMsg('')
+    try {
+      const res = await api.post('/settings/change-email', emailForm)
+      setStatusMsg(res?.message || 'Email change requested.')
+      setEmailForm({ newEmail: '', currentPassword: '' })
+    } catch (err) { setStatusMsg(err?.message || 'Failed to change email.') }
+  }
+
+  const changePassword = async (e) => {
+    e.preventDefault()
+    setStatusMsg('')
+    try {
+      const res = await api.post('/settings/change-password', passwordForm)
+      setStatusMsg(res?.message || 'Password updated.')
+      setPasswordForm({ currentPassword: '', newPassword: '' })
+    } catch (err) { setStatusMsg(err?.message || 'Failed to change password.') }
+  }
+
+  const setup2FA = async () => {
+    setStatusMsg('')
+    try {
+      const res = await api.post('/settings/2fa/setup', {})
+      setTwoFaSecret(res?.secret || '')
+      setStatusMsg('2FA setup started. Enter a 6-digit code to verify.')
+    } catch (e) { setStatusMsg(e?.message || 'Failed to setup 2FA.') }
+  }
+
+  const verify2FA = async () => {
+    setStatusMsg('')
+    try {
+      const res = await api.post('/settings/2fa/verify', { code: twoFaCode })
+      setStatusMsg(res?.message || '2FA verified.')
+      setTwoFaSecret('')
+      setTwoFaCode('')
+      await loadSettings()
+    } catch (e) { setStatusMsg(e?.message || 'Failed to verify 2FA.') }
+  }
+
+  const disable2FA = async () => {
+    setStatusMsg('')
+    try {
+      const res = await api.post('/settings/2fa/disable', {})
+      setStatusMsg(res?.message || '2FA disabled.')
+      await loadSettings()
+    } catch (e) { setStatusMsg(e?.message || 'Failed to disable 2FA.') }
+  }
+
+  const n = settings?.notifications || {}
+  const a = settings?.appearance || {}
+  const p = settings?.privacy || {}
+  const sec = settings?.security || {}
+
+  const userGoals = useMemo(() => {
+    const list = []
+    if (saved) list.push({ id: saved.id, title: saved.title, months: saved.months?.length || 0 })
+    for (const g of dbGoals) {
+      if (saved && g.title === saved.title) continue
+      list.push({ id: g._id || g.id, title: g.title || 'Untitled', months: Array.isArray(g?.plan?.months) ? g.plan.months.length : (g.durationMonths || 0) })
+    }
+    return list
+  }, [dbGoals, saved])
 
   return (
     <div className="mx-auto flex w-full max-w-6xl flex-col gap-6 px-4 py-8 lg:px-8 lg:py-12">
       <motion.header initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }}>
         <p className="font-headline text-label-sm uppercase tracking-[0.18em] text-electric-indigo">Preferences</p>
         <h1 className="font-display text-display-lg-mobile text-charcoal dark:text-dark-on-surface">Settings</h1>
-        <p className="mt-1 font-body text-body-md text-light-on-surface-variant dark:text-dark-on-surface-variant">
-          Configure notifications, appearance, privacy, and review goal-system configuration.
-        </p>
+        <p className="mt-1 font-body text-body-md text-light-on-surface-variant dark:text-dark-on-surface-variant">Configure notifications, appearance, privacy, account, and integrations.</p>
+        {statusMsg && <p className="mt-2 text-label-sm text-electric-indigo">{statusMsg}</p>}
       </motion.header>
 
+      {/* Notifications */}
       <motion.section initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} className="rounded-2xl border border-hairline bg-light-surface p-5 shadow-[0_8px_24px_-10px_rgba(36,33,69,0.08)] dark:border-dark-outline dark:bg-dark-surface">
-        <div className="flex items-start gap-3">
-          <span className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-soft-lavender text-electric-indigo dark:bg-dark-primary-container dark:text-dark-primary">
-            <Target className="h-5 w-5" />
-          </span>
-          <div className="min-w-0 flex-1">
-            <h2 className="font-headline text-headline-md text-charcoal dark:text-dark-on-surface">Goal system configuration</h2>
-            <p className="mt-1 font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">System parameters aligned to existing goals (architecture, ownership, progress, performance).</p>
-
-            <div className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-4">
-              <Metric label="Configured goals" value={config.goals.length} />
-              <Metric label="Overall progress" value={`${overallAll.pct}%`} />
-              <Metric label="Items tracked" value={overallAll.total} />
-              <Metric label="Rewards unlocked" value={overallAll.rewards} />
-            </div>
-
-            <div className="mt-4 grid grid-cols-1 gap-3 lg:grid-cols-2">
-              <div className="rounded-xl border border-hairline dark:border-dark-outline bg-shell-surface dark:bg-dark-surface-variant p-4">
-                <p className="font-headline text-label-sm text-charcoal dark:text-dark-on-surface">Active goals</p>
-                <ul className="mt-2 space-y-2">
-                  {config.goals.map((g) => (
-                    <li key={g.id} className="flex items-center justify-between gap-3 text-label-sm">
-                      <span className="text-charcoal dark:text-dark-on-surface truncate">{g.title}</span>
-                      <span className="shrink-0 text-light-on-surface-variant dark:text-dark-on-surface-variant">{g.months} months</span>
-                    </li>
-                  ))}
-                </ul>
+        <h2 className="font-headline text-headline-md text-charcoal dark:text-dark-on-surface">Notifications</h2>
+        <div className="mt-4 space-y-3">
+          {[
+            { label: 'Email Monthly Reminders', key: 'dailyEmail', value: !!n.dailyEmail },
+            { label: 'SMS Weekly Reminders', key: 'sms', value: !!n.sms },
+            { label: 'WhatsApp Daily Reminders', key: 'whatsapp', value: !!n.whatsapp, soon: true },
+            { label: 'Telegram Daily Reminders', key: 'telegram', value: !!n.telegram },
+            { label: 'Web Push Daily Reminders', key: 'webPush', value: !!n.webPush },
+          ].map((item) => (
+            <div key={item.label} className="flex items-center justify-between rounded-lg bg-shell-surface px-3 py-2 dark:bg-dark-surface-variant">
+              <div className="flex items-center gap-2">
+                <span className="font-body text-body-sm text-charcoal dark:text-dark-on-surface">{item.label}</span>
+                {item.soon && <span className="rounded-full bg-electric-indigo/10 px-2 py-0.5 font-headline text-label-xs text-electric-indigo">SOON</span>}
               </div>
-              <div className="rounded-xl border border-hairline dark:border-dark-outline bg-shell-surface dark:bg-dark-surface-variant p-4">
-                <div className="flex items-center gap-2">
-                  <Gauge className="h-4 w-4 text-electric-indigo" />
-                  <p className="font-headline text-label-sm text-charcoal dark:text-dark-on-surface">Performance targets</p>
-                </div>
-                <ul className="mt-2 space-y-2 text-label-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">
-                  <li>Goal completion target: {config.performance.goalCompletionPct}%</li>
-                  <li>Quiz pass target: {config.performance.quizPassPct}%</li>
-                  <li>Search success target: {config.performance.searchSuccessPct}%</li>
-                  <li>Max clicks to action: {config.performance.maxClicksToAction}</li>
-                  <li>LCP / INP targets: {config.performance.maxLcpMs}ms / {config.performance.maxInpMs}ms</li>
-                </ul>
-              </div>
+              <button type="button" onClick={() => updateSetting({ notifications: { [item.key]: !item.value } })} className={`relative inline-flex h-6 w-11 items-center rounded-full transition ${item.value ? 'bg-electric-indigo' : 'bg-dashed-border'}`}>
+                <span className={`inline-block h-4 w-4 transform rounded-full bg-white transition ${item.value ? 'translate-x-6' : 'translate-x-1'}`} />
+              </button>
             </div>
+          ))}
+        </div>
+      </motion.section>
 
-            <div className="mt-4 rounded-xl border border-hairline dark:border-dark-outline p-4">
-              <p className="font-headline text-label-sm text-charcoal dark:text-dark-on-surface">Configuration validation</p>
-              <div className="mt-2 space-y-2">
-                {config.validation.map((v) => (
-                  <div key={v.id} className="flex items-start gap-2 text-label-sm">
-                    {v.ok ? <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-emerald-500" /> : <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-amber-500" />}
-                    <div>
-                      <span className="text-charcoal dark:text-dark-on-surface">{v.title}</span>
-                      <span className={`ml-2 ${v.ok ? 'text-emerald-700 dark:text-emerald-300' : 'text-amber-700 dark:text-amber-300'}`}>{v.ok ? 'Valid' : `${v.issues.length} issue(s)`}</span>
-                    </div>
-                  </div>
-                ))}
-              </div>
-            </div>
+      {/* Appearance */}
+      <motion.section initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} className="rounded-2xl border border-hairline bg-light-surface p-5 shadow-[0_8px_24px_-10px_rgba(36,33,69,0.08)] dark:border-dark-outline dark:bg-dark-surface">
+        <h2 className="font-headline text-headline-md text-charcoal dark:text-dark-on-surface">Appearance</h2>
+        <div className="mt-4 space-y-3">
+          <div className="flex items-center justify-between rounded-lg bg-shell-surface px-3 py-2 dark:bg-dark-surface-variant">
+            <span className="font-body text-body-sm text-charcoal dark:text-dark-on-surface">Theme</span>
+            <select value={a.theme || 'system'} onChange={(e) => updateSetting({ appearance: { theme: e.target.value } })} className="rounded-lg border border-hairline dark:border-dark-outline bg-light-surface dark:bg-dark-surface px-2 py-1 text-label-sm">
+              <option value="system">System</option>
+              <option value="light">Light</option>
+              <option value="dark">Dark</option>
+            </select>
+          </div>
+          <Toggle label="Compact layout" checked={!!a.compact} onChange={(v) => updateSetting({ appearance: { compact: v } })} />
+          <Toggle label="Reduce motion" checked={!!a.reduceMotion} onChange={(v) => updateSetting({ appearance: { reduceMotion: v } })} />
+        </div>
+      </motion.section>
+
+      {/* Privacy */}
+      <motion.section initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} className="rounded-2xl border border-hairline bg-light-surface p-5 shadow-[0_8px_24px_-10px_rgba(36,33,69,0.08)] dark:border-dark-outline dark:bg-dark-surface">
+        <h2 className="font-headline text-headline-md text-charcoal dark:text-dark-on-surface">Privacy</h2>
+        <div className="mt-4 space-y-3">
+          <div className="flex items-center justify-between rounded-lg bg-shell-surface px-3 py-2 dark:bg-dark-surface-variant">
+            <span className="font-body text-body-sm text-charcoal dark:text-dark-on-surface">Profile visibility</span>
+            <select value={p.profileVisibility || 'private'} onChange={(e) => updateSetting({ privacy: { profileVisibility: e.target.value } })} className="rounded-lg border border-hairline dark:border-dark-outline bg-light-surface dark:bg-dark-surface px-2 py-1 text-label-sm">
+              <option value="public">Public</option>
+              <option value="friends">Friends only</option>
+              <option value="private">Private</option>
+            </select>
+          </div>
+          <Toggle label="Goal Wall sharing" checked={!!p.goalWallSharing} onChange={(v) => updateSetting({ privacy: { goalWallSharing: v } })} />
+          <div className="flex flex-wrap gap-2">
+            <button type="button" onClick={() => exportData('json')} className="inline-flex items-center gap-2 rounded-full border border-hairline dark:border-dark-outline px-3 py-2 text-label-sm text-electric-indigo hover:border-electric-indigo"><Download className="h-4 w-4" /> Export JSON</button>
+            <button type="button" onClick={() => exportData('csv')} className="inline-flex items-center gap-2 rounded-full border border-hairline dark:border-dark-outline px-3 py-2 text-label-sm text-electric-indigo hover:border-electric-indigo"><Download className="h-4 w-4" /> Export CSV</button>
           </div>
         </div>
       </motion.section>
 
-      <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
-        {sections.map((s, i) => {
-          const Icon = s.icon
-          return (
-            <motion.section
-              key={s.title}
-              initial={{ opacity: 0, y: 8 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ delay: i * 0.04 }}
-              className="rounded-xl border border-hairline bg-light-surface p-5 shadow-[0_8px_24px_-10px_rgba(36,33,69,0.08)] dark:border-dark-outline dark:bg-dark-surface"
-            >
-              <div className="flex items-start gap-3">
-                <span className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-soft-lavender text-electric-indigo dark:bg-dark-primary-container dark:text-dark-primary">
-                  <Icon className="h-5 w-5" />
-                </span>
-                <div className="min-w-0 flex-1">
-                  <div className="flex items-center justify-between gap-3">
-                    <h2 className="font-headline text-headline-md text-charcoal dark:text-dark-on-surface">{s.title}</h2>
-                    <SlidersHorizontal className="h-4 w-4 text-light-on-surface-variant dark:text-dark-on-surface-variant" />
-                  </div>
-                  <p className="mt-1 font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">{s.text}</p>
-                  <ul className="mt-4 space-y-2">
-                    {s.items.map((item) => (
-                      <li key={item} className="flex items-center justify-between rounded-lg bg-shell-surface px-3 py-2 dark:bg-dark-surface-variant">
-                        <span className="font-body text-body-sm text-charcoal dark:text-dark-on-surface">{item}</span>
-                        <span className="rounded-full bg-electric-indigo/10 px-2 py-0.5 font-headline text-label-xs text-electric-indigo">Soon</span>
-                      </li>
-                    ))}
-                  </ul>
+      {/* Account */}
+      <motion.section initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} className="rounded-2xl border border-hairline bg-light-surface p-5 shadow-[0_8px_24px_-10px_rgba(36,33,69,0.08)] dark:border-dark-outline dark:bg-dark-surface">
+        <h2 className="font-headline text-headline-md text-charcoal dark:text-dark-on-surface">Account</h2>
+        <div className="mt-4 grid gap-4 md:grid-cols-2">
+          <form onSubmit={changeEmail} className="rounded-xl border border-hairline dark:border-dark-outline bg-shell-surface dark:bg-dark-surface-variant p-4 space-y-3">
+            <p className="font-headline text-label-sm text-charcoal dark:text-dark-on-surface">Change email</p>
+            <input type="email" placeholder="New email" value={emailForm.newEmail} onChange={(e) => setEmailForm({ ...emailForm, newEmail: e.target.value })} className="w-full rounded-lg border border-hairline dark:border-dark-outline bg-light-surface dark:bg-dark-surface px-3 py-2 text-body-sm" />
+            <input type="password" placeholder="Current password" value={emailForm.currentPassword} onChange={(e) => setEmailForm({ ...emailForm, currentPassword: e.target.value })} className="w-full rounded-lg border border-hairline dark:border-dark-outline bg-light-surface dark:bg-dark-surface px-3 py-2 text-body-sm" />
+            <button type="submit" className="rounded-full bg-electric-indigo px-4 py-2 text-label-sm text-white hover:bg-electric-indigo-hover">Request change</button>
+          </form>
+          <form onSubmit={changePassword} className="rounded-xl border border-hairline dark:border-dark-outline bg-shell-surface dark:bg-dark-surface-variant p-4 space-y-3">
+            <p className="font-headline text-label-sm text-charcoal dark:text-dark-on-surface">Change password</p>
+            <input type="password" placeholder="Current password" value={passwordForm.currentPassword} onChange={(e) => setPasswordForm({ ...passwordForm, currentPassword: e.target.value })} className="w-full rounded-lg border border-hairline dark:border-dark-outline bg-light-surface dark:bg-dark-surface px-3 py-2 text-body-sm" />
+            <input type="password" placeholder="New password (min 8 chars)" value={passwordForm.newPassword} onChange={(e) => setPasswordForm({ ...passwordForm, newPassword: e.target.value })} className="w-full rounded-lg border border-hairline dark:border-dark-outline bg-light-surface dark:bg-dark-surface px-3 py-2 text-body-sm" />
+            <button type="submit" className="rounded-full bg-electric-indigo px-4 py-2 text-label-sm text-white hover:bg-electric-indigo-hover">Update password</button>
+          </form>
+        </div>
+        <div className="mt-4 rounded-xl border border-hairline dark:border-dark-outline bg-shell-surface dark:bg-dark-surface-variant p-4 space-y-3">
+          <p className="font-headline text-label-sm text-charcoal dark:text-dark-on-surface">Two-factor authentication</p>
+          <p className="text-label-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">Status: {sec.twoFactorEnabled ? 'Enabled' : 'Disabled'}</p>
+          {!sec.twoFactorEnabled ? (
+            <div className="space-y-2">
+              <button type="button" onClick={setup2FA} className="rounded-full bg-electric-indigo px-4 py-2 text-label-sm text-white hover:bg-electric-indigo-hover">Set up 2FA</button>
+              {twoFaSecret && (
+                <div className="space-y-2">
+                  <p className="text-label-xs text-light-on-surface-variant dark:text-dark-on-surface-variant">Secret: <code className="break-all">{twoFaSecret}</code></p>
+                  <input type="text" placeholder="6-digit code" value={twoFaCode} onChange={(e) => setTwoFaCode(e.target.value)} className="w-full rounded-lg border border-hairline dark:border-dark-outline bg-light-surface dark:bg-dark-surface px-3 py-2 text-body-sm" />
+                  <button type="button" onClick={verify2FA} className="rounded-full bg-electric-indigo px-4 py-2 text-label-sm text-white hover:bg-electric-indigo-hover">Verify & enable</button>
+                </div>
+              )}
+            </div>
+          ) : (
+            <button type="button" onClick={disable2FA} className="rounded-full border border-red-200 px-4 py-2 text-label-sm text-red-600 hover:bg-red-50">Disable 2FA</button>
+          )}
+        </div>
+      </motion.section>
+
+      {/* Integrations */}
+      <motion.section initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} className="rounded-2xl border border-hairline bg-light-surface p-5 shadow-[0_8px_24px_-10px_rgba(36,33,69,0.08)] dark:border-dark-outline dark:bg-dark-surface">
+        <h2 className="font-headline text-headline-md text-charcoal dark:text-dark-on-surface">Integrations</h2>
+        <p className="mt-1 font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">Connect the tools you already use. Connect to activate; disconnect to deactivate.</p>
+        <div className="mt-4 space-y-3">
+          {INTEGRATION_PROVIDERS.map((p) => {
+            const isConnected = connected(p.key)
+            const isBusy = busy === p.key || busy === p.connectKey
+            return (
+              <div key={p.key} className="flex items-center justify-between gap-3 rounded-lg bg-shell-surface px-3 py-2 dark:bg-dark-surface-variant">
+                <div className="min-w-0">
+                  <p className="font-body text-body-sm text-charcoal dark:text-dark-on-surface">{p.name}</p>
+                  <p className={`text-label-xs ${isConnected ? 'text-green-700 dark:text-green-400' : 'text-light-on-surface-variant dark:text-dark-on-surface-variant'}`}>{isConnected ? 'Active' : 'Inactive'}</p>
+                </div>
+                <div className="flex items-center gap-2">
+                  {p.key === 'google-calendar' && isConnected && (
+                    <button type="button" disabled={isBusy} onClick={() => sync(p.key)} className="rounded-full border border-hairline dark:border-dark-outline px-3 py-1.5 text-label-xs text-charcoal dark:text-dark-on-surface hover:border-electric-indigo disabled:opacity-50">
+                      {isBusy ? '...' : 'Sync'}
+                    </button>
+                  )}
+                  {isConnected ? (
+                    <button type="button" disabled={isBusy} onClick={() => disconnect(p.key)} className="rounded-full border border-red-200 px-3 py-1.5 text-label-xs text-red-600 hover:bg-red-50 disabled:opacity-50">
+                      {isBusy ? '...' : 'Disconnect'}
+                    </button>
+                  ) : (
+                    <button type="button" disabled={isBusy} onClick={() => connect(p.connectKey)} className="rounded-full bg-electric-indigo px-3 py-1.5 text-label-xs text-white hover:bg-electric-indigo-hover disabled:opacity-50">
+                      {isBusy ? '...' : 'Connect'}
+                    </button>
+                  )}
                 </div>
               </div>
-            </motion.section>
-          )
-        })}
-      </div>
+            )
+          })}
+        </div>
+      </motion.section>
+
+      {/* Goals summary */}
+      <motion.section initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} className="rounded-2xl border border-hairline bg-light-surface p-5 shadow-[0_8px_24px_-10px_rgba(36,33,69,0.08)] dark:border-dark-outline dark:bg-dark-surface">
+        <h2 className="font-headline text-headline-md text-charcoal dark:text-dark-on-surface">Your goals</h2>
+        <div className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-4">
+          <Metric label="Goals" value={userGoals.length} />
+          <Metric label="Overall progress" value={`${overallAll.pct}%`} />
+          <Metric label="Items tracked" value={overallAll.total} />
+          <Metric label="Rewards unlocked" value={overallAll.rewards} />
+        </div>
+        <ul className="mt-4 space-y-2">
+          {userGoals.map((g) => (
+            <li key={g.id} className="flex items-center justify-between gap-3 text-label-sm">
+              <span className="text-charcoal dark:text-dark-on-surface truncate">{g.title}</span>
+              <span className="shrink-0 text-light-on-surface-variant dark:text-dark-on-surface-variant">{g.months} months</span>
+            </li>
+          ))}
+        </ul>
+      </motion.section>
     </div>
+  )
+}
+
+function Toggle({ label, checked, onChange }) {
+  return (
+    <label className="flex items-center justify-between rounded-lg bg-shell-surface px-3 py-2 dark:bg-dark-surface-variant">
+      <span className="font-body text-body-sm text-charcoal dark:text-dark-on-surface">{label}</span>
+      <button type="button" onClick={() => onChange(!checked)} className={`relative inline-flex h-6 w-11 items-center rounded-full transition ${checked ? 'bg-electric-indigo' : 'bg-dashed-border'}`}>
+        <span className={`inline-block h-4 w-4 transform rounded-full bg-white transition ${checked ? 'translate-x-6' : 'translate-x-1'}`} />
+      </button>
+    </label>
   )
 }
 

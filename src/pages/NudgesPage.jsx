@@ -1,8 +1,11 @@
 import { useEffect, useMemo, useState } from 'react'
 import { motion } from 'framer-motion'
-import { Bell, CheckCircle2, Clock, MessageSquare, TriangleAlert, Flame, Trophy, Zap, Mail, ArrowRight } from 'lucide-react'
+import { Bell, CheckCircle2, Clock, MessageSquare, TriangleAlert, Flame, Trophy, Zap, Mail, ArrowRight, RefreshCw } from 'lucide-react'
+import { Link } from 'react-router-dom'
 import { useAuth } from '../context/AuthContext'
 import { useCurriculumProgress } from '../hooks/useCurriculumProgress'
+import { getSavedCurriculum } from '../utils/savedCurriculum'
+import { useUserGoals } from '../hooks/useUserGoals'
 import { buildNudges } from '../utils/goalInsights'
 
 const typeMeta = {
@@ -21,9 +24,12 @@ function saveStatuses(v) { try { localStorage.setItem(STATUS_KEY, JSON.stringify
 
 export default function NudgesPage() {
   const { user } = useAuth()
-  const name = user?.name?.split(/s+/)[0] || 'there'
-  const { curricula, monthProgress, isDone } = useCurriculumProgress()
-  const base = useMemo(() => buildNudges({ curriculaList: curricula, monthProgress, isDone, userName: name }), [curricula, monthProgress, isDone, name])
+  const name = user?.name?.split(/\s+/)[0] || 'there'
+  const { loading, error, refresh } = useUserGoals()
+  const saved = useMemo(() => getSavedCurriculum(), [])
+  const active = saved || { id: 'none', months: [] }
+  const { monthProgress, isDone } = useCurriculumProgress(active)
+  const base = useMemo(() => saved ? buildNudges({ curriculaList: [saved], monthProgress, isDone, userName: name }) : [], [saved, monthProgress, isDone, name])
   const [statuses, setStatuses] = useState(loadStatuses)
   const [filter, setFilter] = useState('all')
 
@@ -43,11 +49,15 @@ export default function NudgesPage() {
           <p className="font-headline text-label-sm uppercase tracking-[0.18em] text-electric-indigo">Nudges</p>
           <h1 className="font-display text-display-lg-mobile text-charcoal dark:text-dark-on-surface">Active nudges</h1>
           <p className="mt-1 font-body text-body-md text-light-on-surface-variant dark:text-dark-on-surface-variant">{unread} unread · reminders that keep your goals moving.</p>
+          {error && <p className="mt-1 text-label-sm text-red-600">Could not load goals: {error}</p>}
         </div>
-        <div className="flex items-center gap-1 rounded-full border border-hairline bg-light-surface p-1 dark:border-dark-outline dark:bg-dark-surface">
-          {filters.map((f) => (
-            <button key={f.id} type="button" onClick={() => setFilter(f.id)} className={`rounded-full px-3.5 py-1.5 font-headline text-label-sm transition-colors ${filter === f.id ? 'bg-electric-indigo text-white' : 'text-light-on-surface-variant hover:text-charcoal dark:text-dark-on-surface-variant dark:hover:text-dark-on-surface'}`}>{f.label}</button>
-          ))}
+        <div className="flex items-center gap-2">
+          <div className="flex items-center gap-1 rounded-full border border-hairline bg-light-surface p-1 dark:border-dark-outline dark:bg-dark-surface">
+            {filters.map((f) => (
+              <button key={f.id} type="button" onClick={() => setFilter(f.id)} className={`rounded-full px-3.5 py-1.5 font-headline text-label-sm transition-colors ${filter === f.id ? 'bg-electric-indigo text-white' : 'text-light-on-surface-variant hover:text-charcoal dark:text-dark-on-surface-variant dark:hover:text-dark-on-surface'}`}>{f.label}</button>
+            ))}
+          </div>
+          <button type="button" onClick={refresh} className="inline-flex items-center gap-2 px-3 py-2 rounded-full border border-hairline dark:border-dark-outline text-label-sm text-light-on-surface-variant hover:text-charcoal"><RefreshCw className={`h-4 w-4 ${loading ? 'animate-spin' : ''}`} />Refresh</button>
         </div>
       </motion.header>
 
@@ -90,11 +100,12 @@ export default function NudgesPage() {
               </motion.article>
             )
           })}
-          {visible.length === 0 && (
+          {!loading && visible.length === 0 && (
             <div className="rounded-xl border border-dashed border-hairline bg-light-surface p-10 text-center dark:border-dark-outline dark:bg-dark-surface">
               <Bell className="mx-auto mb-3 h-10 w-10 text-light-on-surface-variant" />
-              <p className="font-headline text-title-md text-charcoal dark:text-dark-on-surface">No nudges here</p>
-              <p className="font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">You&apos;re caught up for this filter.</p>
+              <p className="font-headline text-title-md text-charcoal dark:text-dark-on-surface">{saved ? 'No nudges here' : 'No active goal yet'}</p>
+              <p className="font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">{saved ? "You're caught up for this filter." : 'Create a goal to start receiving progress nudges.'}</p>
+              {!saved && <Link to="/describe" className="mt-3 inline-flex items-center gap-1 font-headline text-label-sm text-electric-indigo hover:underline">Create goal <ArrowRight className="h-3.5 w-3.5" /></Link>}
             </div>
           )}
         </section>
@@ -110,7 +121,7 @@ export default function NudgesPage() {
             </div>
             <div className="mt-5 rounded-lg bg-shell-surface p-4 dark:bg-dark-surface-variant">
               <p className="font-headline text-label-lg text-charcoal dark:text-dark-on-surface">Integration</p>
-              <p className="mt-1 font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">Nudges are generated from your goal progress and link directly to the next curriculum action.</p>
+              <p className="mt-1 font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">Nudges are generated from your goal progress and link directly to the next action.</p>
             </div>
           </div>
         </aside>

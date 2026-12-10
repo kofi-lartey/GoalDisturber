@@ -14,9 +14,11 @@ import {
 
 /* â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ CONSTANTS â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ */
 const SHORTCUTS = [
-  { keys: ['âŒ˜', 'â†µ'], action: 'Continue to step 2' },
+  { keys: ['Ctrl/Cmd', 'Enter'], action: 'Continue to step 2' },
   { keys: ['Esc'], action: 'Cancel and go back' },
 ]
+
+const ICONS = { Target, Sparkles, Gauge, CircleDot, TrendingUp, Rocket }
 
 const MONTHS = [
   'January', 'February', 'March', 'April', 'May', 'June',
@@ -61,7 +63,7 @@ QUIZ: One test that proves the month's material
 MONTHLY CLIMAX TASK: One larger real project combining all 4 weeks
 REWARD: One tangible reward claimed only after the climax task
 
-Rules: 4 WEEK blocks per month, real named resources, checkable tasks, no markdown/bullets. Start with "MONTH 1 -".`
+Rules: 4 WEEK blocks per month, real named resources, checkable tasks, no markdown/bullets. Include a direct working resource URL in parentheses after each named LEARN/READ item when available (e.g. (https://youtube.com/watch?v=...)). Verify each URL works and is not a broken/search-only link when a direct resource exists. Prefer recent videos/resources (within last 2 years; if unavailable, within 3 years, then older). Start with "MONTH 1 -".`
 }
 function loadDraft() {
   try {
@@ -196,8 +198,8 @@ export default function DescribePage() {
   const startLabel = `${MONTHS[startMonth]} ${startDay}`
 
   return (
-    <div className="min-h-screen w-full bg-[#f5f6fb] dark:bg-dark-surface-variant text-charcoal dark:text-dark-on-surface font-body antialiased">
-      <main className="mx-auto w-full max-w-6xl px-4 py-8 lg:px-8 lg:py-12">
+    <div className="w-full text-charcoal dark:text-dark-on-surface font-body">
+      <main className="mx-auto w-full max-w-6xl">
 
         {/* â”€â”€â”€ Header â”€â”€â”€ */}
         <motion.header initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} className="mb-8">
@@ -335,7 +337,9 @@ export default function DescribePage() {
                   <h2 className="font-headline text-title-md">Your level</h2>
                 </div>
                 <div className="flex flex-col gap-1.5">
-                  {LEVELS.map(({ id, icon: Icon, desc }) => (
+                  {LEVELS.map(({ id, icon, desc }) => {
+                    const Icon = ICONS[icon] || CircleDot
+                    return (
                     <button key={id} onClick={() => setLevel(id)} className={`flex items-start gap-2.5 rounded-lg border p-2.5 text-left transition ${
                       level === id ? 'border-electric-indigo bg-electric-indigo/5' : 'border-hairline hover:border-electric-indigo dark:border-dark-outline'
                     }`}>
@@ -345,7 +349,7 @@ export default function DescribePage() {
                         <div className="text-label-xs text-light-on-surface-variant dark:text-dark-on-surface-variant">{desc}</div>
                       </div>
                     </button>
-                  ))}
+                  )})}
                 </div>
               </div>
             </div>
@@ -423,7 +427,7 @@ export default function DescribePage() {
               </div>
               <div className="flex flex-col gap-1.5">
                 {TEMPLATES.map((t) => {
-                  const Icon = t.icon
+                  const Icon = ICONS[t.icon] || Target
                   const active = goalTitle === t.title
                   return (
                     <button key={t.title} onClick={() => applyTemplate(t)} className={`flex items-center gap-2.5 rounded-lg border p-2.5 text-left transition ${
@@ -432,7 +436,7 @@ export default function DescribePage() {
                       <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-electric-indigo/10 text-electric-indigo"><Icon className="h-4 w-4" /></span>
                       <span className="min-w-0 flex-1">
                         <span className="block truncate font-headline text-label-sm">{t.title}</span>
-                        <span className="block text-label-xs text-light-on-surface-variant dark:text-dark-on-surface-variant">{t.duration} mo Â· {t.level}</span>
+                        <span className="block text-label-xs text-light-on-surface-variant dark:text-dark-on-surface-variant">{t.duration} mo · {t.level}</span>
                       </span>
                       {active && <Check className="h-4 w-4 shrink-0 text-electric-indigo" />}
                     </button>

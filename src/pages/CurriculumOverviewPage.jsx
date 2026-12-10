@@ -9,18 +9,37 @@ import { useTheme } from '../context/ThemeContext'
 import { curricula } from '../data/curriculum.ai-ml'
 import { useCurriculumProgress, getCurriculumById } from '../hooks/useCurriculumProgress'
 import { ProgressBar, ProgressRing, StatPill } from '../components/curriculum/Progress'
+import { getSavedCurriculum, SAVED_CURRICULUM_ID } from '../utils/savedCurriculum'
 
 export default function CurriculumOverviewPage({ curriculumId: curriculumIdProp }) {
+  const { isDark } = useTheme()
   const [searchParams] = useSearchParams()
   const curriculumId = curriculumIdProp || searchParams.get('curriculum') || ''
-  const { isDark } = useTheme()
-  const curriculum = useMemo(() => getCurriculumById(curriculumId), [curriculumId])
-  const { monthProgress, curriculumProgress } = useCurriculumProgress(curriculum)
-  const overall = curriculumProgress(curriculum)
+
+  const savedCurriculum = useMemo(() => getSavedCurriculum(), [])
+  const curriculum = useMemo(() => {
+    if (curriculumId === SAVED_CURRICULUM_ID) return savedCurriculum
+    return getCurriculumById(curriculumId)
+  }, [curriculumId, savedCurriculum])
+  const { monthProgress, curriculumProgress } = useCurriculumProgress(curriculum || { id: 'none', months: [] })
+  const overall = curriculum ? curriculumProgress(curriculum) : { total: 0, done: 0, pct: 0, rewards: 0, rewardsTotal: 0, monthsDone: 0, monthsTotal: 0 }
 
   const nextMonth = useMemo(() => {
+    if (!curriculum?.months?.length) return null
     return curriculum.months.find((m) => monthProgress(m).pct < 100) || curriculum.months[curriculum.months.length - 1]
   }, [monthProgress, curriculum])
+
+  if (!curriculum) {
+    return (
+      <div className="space-y-6">
+        <div className="rounded-2xl border border-hairline dark:border-dark-outline bg-light-surface dark:bg-dark-surface p-6">
+          <h1 className="font-headline text-2xl font-semibold text-charcoal dark:text-dark-on-surface">No saved goal found</h1>
+          <p className="mt-2 text-body-md text-light-on-surface-variant dark:text-dark-on-surface-variant">Create and save a goal first, then open it here.</p>
+          <Link to="/describe" className="mt-4 inline-flex items-center gap-2 rounded-full bg-electric-indigo px-4 py-2 font-headline text-label-sm text-white">Create a goal</Link>
+        </div>
+      </div>
+    )
+  }
 
   return (
     <div className={`h-screen w-full flex flex-col lg:flex-row overflow-hidden bg-shell-surface dark:bg-dark-surface-variant text-charcoal dark:text-dark-on-surface font-body antialiased ${isDark ? 'dark' : ''}`} style={{ colorScheme: isDark ? 'dark' : 'light' }}>
@@ -36,16 +55,24 @@ export default function CurriculumOverviewPage({ curriculumId: curriculumIdProp 
                 <BookOpen className="h-4 w-4 text-electric-indigo" />
                 <span>Learning path</span>
               </div>
-              <h1 className="mt-2 font-headline text-2xl sm:text-3xl font-semibold text-charcoal dark:text-dark-on-surface">{curriculum.title}</h1>
+              <h1 className="mt-2 font-headline text-2xl sm:text-3xl font-semibold text-charcoal dark:text-dark-on-surface">
+                {curriculum.title}
+                {curriculum.id !== SAVED_CURRICULUM_ID && <span className="ml-2 align-middle rounded-full bg-amber-100 px-2.5 py-1 text-[11px] font-headline uppercase tracking-wide text-amber-700">Demo</span>}
+              </h1>
               <p className="mt-1 text-body-md text-light-on-surface-variant dark:text-dark-on-surface-variant">{curriculum.subtitle}</p>
               <p className="mt-3 max-w-2xl text-label-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">
                 Follow the roadmap month by month. Each month has 4 weekly blocks (Learn, Read, Task), a quiz, a monthly climax task, and a reward you unlock by shipping the climax.
               </p>
-              {curricula.length > 1 && (
+              {(savedCurriculum || curricula.length > 0) && (
                 <div className="mt-3 flex flex-wrap gap-2">
+                  {savedCurriculum && (
+                    <Link to={`/curriculum?curriculum=${encodeURIComponent(SAVED_CURRICULUM_ID)}`} className={`rounded-full px-3 py-1.5 text-label-xs font-headline transition ${curriculumId === SAVED_CURRICULUM_ID || curriculum?.id === SAVED_CURRICULUM_ID ? 'bg-electric-indigo text-white' : 'border border-hairline dark:border-dark-outline bg-shell-surface dark:bg-dark-surface-variant text-light-on-surface-variant dark:text-dark-on-surface-variant hover:border-electric-indigo'}`}>
+                      {savedCurriculum.title}
+                    </Link>
+                  )}
                   {curricula.map((c) => (
-                    <Link key={c.id} to={`/curriculum?curriculum=${encodeURIComponent(c.id)}`} className={`rounded-full px-3 py-1.5 text-label-xs font-headline transition ${c.id === curriculum.id ? 'bg-electric-indigo text-white' : 'border border-hairline dark:border-dark-outline bg-shell-surface dark:bg-dark-surface-variant text-light-on-surface-variant dark:text-dark-on-surface-variant hover:border-electric-indigo'}`}>
-                      {c.title}
+                    <Link key={c.id} to={`/curriculum?curriculum=${encodeURIComponent(c.id)}`} className={`rounded-full px-3 py-1.5 text-label-xs font-headline transition ${c.id === curriculum?.id ? 'bg-electric-indigo text-white' : 'border border-hairline dark:border-dark-outline bg-shell-surface dark:bg-dark-surface-variant text-light-on-surface-variant dark:text-dark-on-surface-variant hover:border-electric-indigo'}`}>
+                      {c.title} <span className="opacity-70">(Demo)</span>
                     </Link>
                   ))}
                 </div>

@@ -7,7 +7,7 @@ const STORAGE = { answer: 'goal-disturber-ai-answer', draft: 'goal-disturber-par
 const FALLBACK = `MONTH 1 - Foundations
 MONTH GOAL: Build a solid base for the goal.
 WEEK 1 - Setup
-LEARN: Official getting-started tutorial (30m)
+LEARN: Official getting-started tutorial (https://example.com/getting-started) (30m)
 READ: Official documentation intro (20m)
 TASK: Set up your workspace and complete the first exercise (45m)
 WEEK 2 - Core Concepts
@@ -28,6 +28,9 @@ REWARD: Take a favorite guilt-free break after shipping the project`
 
 function uid(p) { return `${p}-${Math.random().toString(36).slice(2, 8)}` }
 
+function extractLinks(text) {
+  return (text.match(/https?:\/\/[^\s)]+/g) || [])
+}
 function parsePlan(text) {
   const out = []
   let month = null
@@ -51,10 +54,10 @@ function parsePlan(text) {
     const mReward = line.match(/^REWARD\s*[:-]\s*(.+)$/i)
 
     if (mGoal) { month.goal = mGoal[1].trim(); return }
-    if (mWeek) { week = { id: uid('w'), number: Number(mWeek[1]), title: mWeek[2].trim(), learn: '', read: '', task: '' }; month.weeks.push(week); return }
-    if (mLearn) { if (week) week.learn = mLearn[1].trim(); else month.tasks.push({ id: uid('t'), text: mLearn[1].trim(), kind: 'learn' }); return }
-    if (mRead) { if (week) week.read = mRead[1].trim(); else month.tasks.push({ id: uid('t'), text: mRead[1].trim(), kind: 'read' }); return }
-    if (mTask) { if (week) week.task = mTask[1].trim(); else month.tasks.push({ id: uid('t'), text: mTask[1].trim(), kind: 'task' }); return }
+    if (mWeek) { week = { id: uid('w'), number: Number(mWeek[1]), title: mWeek[2].trim(), learn: '', read: '', task: '', learnLinks: [], readLinks: [], taskLinks: [] }; month.weeks.push(week); return }
+    if (mLearn) { if (week) { week.learn = mLearn[1].trim(); week.learnLinks = extractLinks(mLearn[1]) } else month.tasks.push({ id: uid('t'), text: mLearn[1].trim(), kind: 'learn', links: extractLinks(mLearn[1]) }); return }
+    if (mRead) { if (week) { week.read = mRead[1].trim(); week.readLinks = extractLinks(mRead[1]) } else month.tasks.push({ id: uid('t'), text: mRead[1].trim(), kind: 'read', links: extractLinks(mRead[1]) }); return }
+    if (mTask) { if (week) { week.task = mTask[1].trim(); week.taskLinks = extractLinks(mTask[1]) } else month.tasks.push({ id: uid('t'), text: mTask[1].trim(), kind: 'task', links: extractLinks(mTask[1]) }); return }
     if (mQuiz) { month.quizzes.push({ id: uid('q'), text: mQuiz[1].trim() }); return }
     if (mClimax) { month.projects.push({ id: uid('p'), text: mClimax[1].trim() }); return }
     if (mReward) { month.rewards.push({ id: uid('r'), text: mReward[1].trim() }); return }
@@ -69,7 +72,7 @@ function normalizePlan(plan) {
     number: m.number || 0,
     title: m.title || '',
     goal: m.goal || '',
-    weeks: Array.isArray(m.weeks) ? m.weeks.map((w) => ({ id: w.id || uid('w'), number: w.number || 0, title: w.title || '', learn: w.learn || '', read: w.read || '', task: w.task || '' })) : [],
+    weeks: Array.isArray(m.weeks) ? m.weeks.map((w) => ({ id: w.id || uid('w'), number: w.number || 0, title: w.title || '', learn: w.learn || '', read: w.read || '', task: w.task || '', learnLinks: Array.isArray(w.learnLinks) ? w.learnLinks : extractLinks(w.learn || ''), readLinks: Array.isArray(w.readLinks) ? w.readLinks : extractLinks(w.read || ''), taskLinks: Array.isArray(w.taskLinks) ? w.taskLinks : extractLinks(w.task || '') })) : [],
     tasks: Array.isArray(m.tasks) ? m.tasks : [],
     quizzes: Array.isArray(m.quizzes) ? m.quizzes : [],
     projects: Array.isArray(m.projects) ? m.projects : [],
@@ -123,9 +126,19 @@ export default function ParsePage() {
   const saveGoal = useCallback(async () => {
     if (!plan.length || saving || saved) return
     setSaving(true)
-    await new Promise((r) => setTimeout(r, 400))
     try {
       const meta = { ...(initial.meta || {}), visibility }
+      const payload = {
+        title: meta.goalTitle || meta.rawText || plan[0]?.title || 'My Goal',
+        category: meta.category || 'General',
+        level: meta.level || 'Beginner',
+        durationMonths: meta.duration || plan.length,
+        visibility,
+        source: 'ai_plan',
+        startDate: meta.startDate || undefined,
+        plan: { months: plan.map((m) => ({ number: m.number, goal: m.goal, title: m.title, weeks: (m.weeks || []).map((w) => ({ number: w.number, title: w.title, learn: w.learn, read: w.read, task: w.task, learnLinks: w.learnLinks||[], readLinks: w.readLinks||[], taskLinks: w.taskLinks||[] })), quizzes: m.quizzes || [], climax: m.projects || [], rewards: m.rewards || [] })) },
+      }
+      try { await (await import('../lib/api')).api.post('/goals', payload) } catch {}
       sessionStorage.setItem(STORAGE.saved, JSON.stringify({ plan, meta, savedAt: new Date().toISOString() }))
       sessionStorage.removeItem(STORAGE.draft)
     } catch {}
@@ -179,8 +192,9 @@ export default function ParsePage() {
                                   ['task', 'Task / Drill'],
                                 ].map(([field, label]) => (
                                   <label key={field} className="block">
-                                    <span className="text-[11px] font-medium uppercase tracking-wide text-light-on-surface-variant dark:text-dark-on-surface-variant">{label}</span>
-                                    <input value={w[field]} disabled={saved} onChange={(e) => updateWeek(month.id, w.id, field, e.target.value)} className="mt-0.5 w-full rounded-lg border border-hairline bg-light-surface px-3 py-2 font-body text-body-sm text-charcoal outline-none focus:border-electric-indigo disabled:opacity-70 dark:border-dark-outline dark:bg-dark-surface dark:text-dark-on-surface" />
+<span className="text-[11px] font-medium uppercase tracking-wide text-light-on-surface-variant dark:text-dark-on-surface-variant">{label}</span>
+<input value={w[field]} disabled={saved} onChange={(e) => updateWeek(month.id, w.id, field, e.target.value)} className="mt-0.5 w-full rounded-lg border border-hairline bg-light-surface px-3 py-2 font-body text-body-sm text-charcoal outline-none focus:border-electric-indigo disabled:opacity-70 dark:border-dark-outline dark:bg-dark-surface dark:text-dark-on-surface" />
+{(w[`${field}Links`] || []).map((u, i) => <a key={i} href={u} target="_blank" rel="noopener noreferrer" className="mt-0.5 block truncate text-[11px] text-electric-indigo hover:underline">{u}</a>)}
                                   </label>
                                 ))}
                               </div>
