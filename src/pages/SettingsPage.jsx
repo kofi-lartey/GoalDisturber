@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react'
+﻿import { useEffect, useMemo, useState } from 'react'
 import { motion } from 'framer-motion'
 import { Bell, Moon, Shield, Globe, Mail, SlidersHorizontal, Target, Gauge, CheckCircle2, AlertTriangle, Link2, Unlink, Cloud, RefreshCw, CalendarDays, ArrowRight, Download } from 'lucide-react'
 import { Link } from 'react-router-dom'
@@ -11,7 +11,6 @@ import { getSavedCurriculum } from '../utils/savedCurriculum'
 
 const INTEGRATION_PROVIDERS = [
   { key: 'google-calendar', name: 'Google Calendar', connectKey: 'google' },
-  { key: 'microsoft-calendar', name: 'Microsoft Calendar', connectKey: 'microsoft' },
   { key: 'telegram', name: 'Telegram', connectKey: 'telegram' },
   { key: 'sms', name: 'SMS', connectKey: 'sms' },
   { key: 'whatsapp', name: 'WhatsApp', connectKey: 'whatsapp' },
@@ -108,7 +107,11 @@ export default function SettingsPage() {
         await api.post('/calendar/integrations/sms/opt-in', { phone })
         await loadIntegrations(); setStatusMsg('SMS opted in.'); return
       }
-      const endpoint = provider === 'google' ? '/integrations/google-calendar/connect' : '/integrations/microsoft-calendar/connect'
+      if (provider !== 'google') {
+        setStatusMsg('This integration is not available yet.')
+        return
+      }
+      const endpoint = '/integrations/google-calendar/connect'
       const res = await api.post(endpoint, {})
       if (res?.url) window.location.href = res.url
       else setStatusMsg(res?.error?.message || 'Provider not configured.')
@@ -394,3 +397,5 @@ function Metric({ label, value }) {
     </div>
   )
 }
+
+
