@@ -30,6 +30,8 @@ import CourseModulePage from './pages/CourseModulePage'
 import MonthlyChecklistPage from './pages/MonthlyChecklistPage'
 import GoalDetailPage from './pages/GoalDetailPage'
 import GoalsPage from './pages/GoalsPage'
+import PrivacyPage from './pages/PrivacyPage'
+import TermsPage from './pages/TermsPage'
 import DashboardLayout from './layout/DashboardLayout'
 
 function AuthGuard({ children }) {
@@ -103,6 +105,8 @@ export default function App() {
               <Route path="/goal-detail" element={<GoalDetailPage />} />
             </Route>
 
+            <Route path="/privacy" element={<PrivacyPage />} />
+            <Route path="/terms" element={<TermsPage />} />
             {/* Catch-all */}
             <Route path="*" element={<Navigate to="/" replace />} />
           </Routes>
