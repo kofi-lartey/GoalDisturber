@@ -29,20 +29,20 @@ MONTH GOAL: One sentence stating the skill or outcome for the month
 WEEK 1 - Week Title
 LEARN: Specific video lesson or course (name the creator/platform) with time estimate
 READ: Specific article, documentation, or book chapter (name the source) with time estimate
-TASK: Checkable practice task with time estimate
+TASK: Checkable practice task with time estimate - include a practical example showing expected input/output or a mini-deliverable
 WEEK 2 - Week Title
 LEARN: Specific video lesson or course with time estimate
 READ: Specific article, documentation, or book chapter with time estimate
-TASK: Checkable practice task with time estimate
+TASK: Checkable practice task with time estimate - include a practical example showing expected input/output or a mini-deliverable
 WEEK 3 - Week Title
 LEARN: Specific video lesson or course with time estimate
 READ: Specific article, documentation, or book chapter with time estimate
-TASK: Checkable practice task with time estimate
+TASK: Checkable practice task with time estimate - include a practical example showing expected input/output or a mini-deliverable
 WEEK 4 - Week Title
 LEARN: Specific video lesson or course with time estimate
 READ: Specific article, documentation, or book chapter with time estimate
-TASK: Checkable practice task with time estimate
-QUIZ: One test that proves I learned the month's material
+TASK: Checkable practice task with time estimate - include a practical example showing expected input/output or a mini-deliverable
+QUIZ: One objective test that proves I learned the month's material - include 3-5 multiple-choice or short-answer questions with correct answers
 MONTHLY CLIMAX TASK: One larger real project I can publish that combines all 4 weeks
 REWARD: One tangible reward I claim only after completing the climax task
 
@@ -57,6 +57,7 @@ Rules:
 - Include a direct working resource URL in parentheses after each named LEARN/READ item when available
 - Verify each URL works and is not a broken/search-only link when a direct resource exists
 - Prefer recent videos/resources (within last 2 years; if unavailable, within 3 years, then older)
+- VERIFICATION STEP: Before outputting, confirm every URL returns HTTP 200, is not a redirect to a search page, and PDF links point to accessible documents (not paywalled or removed)
 - Start immediately with "MONTH 1 -". No preamble.`,
   },
   skill: {
@@ -77,20 +78,20 @@ MONTH GOAL: One sentence stating the mastery outcome
 WEEK 1 - Week Title
 LEARN: Concrete video or course resource with time box
 READ: Concrete written resource with time box
-TASK: Concrete practice task with time box
+TASK: Concrete practice task with time box - include a practical example showing expected input/output or a mini-deliverable
 WEEK 2 - Week Title
 LEARN: Concrete video or course resource with time box
 READ: Concrete written resource with time box
-TASK: Concrete practice task with time box
+TASK: Concrete practice task with time box - include a practical example showing expected input/output or a mini-deliverable
 WEEK 3 - Week Title
 LEARN: Concrete video or course resource with time box
 READ: Concrete written resource with time box
-TASK: Concrete practice task with time box
+TASK: Concrete practice task with time box - include a practical example showing expected input/output or a mini-deliverable
 WEEK 4 - Week Title
 LEARN: Concrete video or course resource with time box
 READ: Concrete written resource with time box
-TASK: Concrete practice task with time box
-QUIZ: A self-check that proves understanding of the full month
+TASK: Concrete practice task with time box - include a practical example showing expected input/output or a mini-deliverable
+QUIZ: A self-check that proves understanding of the full month - include 3-5 multiple-choice or short-answer questions with correct answers
 MONTHLY CLIMAX TASK: A larger shippable artifact combining all 4 weeks
 REWARD: A self-granted reward unlocked only by finishing the climax task
 
@@ -104,6 +105,7 @@ Rules:
 - Include a direct working resource URL in parentheses after each named LEARN/READ item when available
 - Verify each URL works and is not a broken/search-only link when a direct resource exists
 - Prefer recent videos/resources (within last 2 years; if unavailable, within 3 years, then older)
+- VERIFICATION STEP: Before outputting, confirm every URL returns HTTP 200, is not a redirect to a search page, and PDF links point to accessible documents (not paywalled or removed)
 - Begin output with "MONTH 1 -"`,
   },
   habit: {
@@ -124,20 +126,20 @@ MONTH GOAL: One measurable outcome for the month
 WEEK 1 - Week Title
 LEARN: Specific lesson or tutorial to watch with duration
 READ: Specific guide or documentation to read with duration
-DRILL: Specific measurable practice drill with duration
+DRILL: Specific measurable practice drill with duration - include a practical example showing expected performance or outcome
 WEEK 2 - Week Title
 LEARN: Specific lesson or tutorial to watch with duration
 READ: Specific guide or documentation to read with duration
-DRILL: Specific measurable practice drill with duration
+DRILL: Specific measurable practice drill with duration - include a practical example showing expected performance or outcome
 WEEK 3 - Week Title
 LEARN: Specific lesson or tutorial to watch with duration
 READ: Specific guide or documentation to read with duration
-DRILL: Specific measurable practice drill with duration
+DRILL: Specific measurable practice drill with duration - include a practical example showing expected performance or outcome
 WEEK 4 - Week Title
 LEARN: Specific lesson or tutorial to watch with duration
 READ: Specific guide or documentation to read with duration
-DRILL: Specific measurable practice drill with duration
-QUIZ: A self-assessment to confirm progress for the month
+DRILL: Specific measurable practice drill with duration - include a practical example showing expected performance or outcome
+QUIZ: A self-assessment to confirm progress for the month - include 3-5 objective questions with correct answers
 MONTHLY CLIMAX TASK: A milestone project or test that proves the month's training paid off
 REWARD: A recovery reward unlocked only after the climax task is complete
 
@@ -151,6 +153,7 @@ Rules:
 - Include a direct working resource URL in parentheses after each named LEARN/READ item when available
 - Verify each URL works and is not a broken/search-only link when a direct resource exists
 - Prefer recent videos/resources (within last 2 years; if unavailable, within 3 years, then older)
+- VERIFICATION STEP: Before outputting, confirm every URL returns HTTP 200, is not a redirect to a search page, and PDF links point to accessible documents (not paywalled or removed)
 - Start with "MONTH 1 -"`,
   },
 }
@@ -229,19 +232,23 @@ const COUNT_LABELS = ['MONTH', 'WEEK', 'LEARN', 'READ', 'TASK', 'DRILL', 'QUIZ',
 function analyzePlan(text) {
   const lines = text.split('\n')
   const counts = { MONTH: 0, WEEK: 0, LEARN: 0, READ: 0, TASK: 0, DRILL: 0, QUIZ: 0, CLIMAX: 0, REWARD: 0 }
+  const urlIssues = []
   for (const raw of lines) {
-    const line = raw.trim().toUpperCase()
-    if (!line) continue
-    if (line.startsWith('MONTH GOAL')) continue
-    if (line.startsWith('MONTHLY CLIMAX TASK') || line.startsWith('CLIMAX TASK')) { counts.CLIMAX++; continue }
-    if (line.startsWith('MONTH ')) { counts.MONTH++; continue }
-    if (line.startsWith('WEEK ')) { counts.WEEK++; continue }
-    if (line.startsWith('LEARN')) { counts.LEARN++; continue }
-    if (line.startsWith('READ')) { counts.READ++; continue }
-    if (line.startsWith('DRILL')) { counts.DRILL++; continue }
-    if (line.startsWith('TASK')) { counts.TASK++; continue }
-    if (line.startsWith('QUIZ')) { counts.QUIZ++; continue }
-    if (line.startsWith('REWARD')) { counts.REWARD++; continue }
+    const line = raw.trim()
+    const upper = line.toUpperCase()
+    if (!upper) continue
+    const urls = line.match(/https?:\/\/[^\s)]+/g) || []
+    urls.forEach((u) => { if (!/^https?:\/\/.+/i.test(u)) urlIssues.push(u) })
+    if (upper.startsWith('MONTH GOAL')) continue
+    if (upper.startsWith('MONTHLY CLIMAX TASK') || upper.startsWith('CLIMAX TASK')) { counts.CLIMAX++; continue }
+    if (upper.startsWith('MONTH ')) { counts.MONTH++; continue }
+    if (upper.startsWith('WEEK ')) { counts.WEEK++; continue }
+    if (upper.startsWith('LEARN')) { counts.LEARN++; continue }
+    if (upper.startsWith('READ')) { counts.READ++; continue }
+    if (upper.startsWith('DRILL')) { counts.DRILL++; continue }
+    if (upper.startsWith('TASK')) { counts.TASK++; continue }
+    if (upper.startsWith('QUIZ')) { counts.QUIZ++; continue }
+    if (upper.startsWith('REWARD')) { counts.REWARD++; continue }
   }
   const months = counts.MONTH
   const actions = counts.TASK + counts.DRILL
@@ -252,6 +259,7 @@ function analyzePlan(text) {
   return {
     counts, months, complete,
     actions,
+    urlIssues,
     charCount: text.length,
     lineCount: lines.filter((l) => l.trim()).length,
     canParse: text.length >= 50 && months > 0,
@@ -279,15 +287,21 @@ function parsePreview(text) {
     const mLearn = line.match(/^LEARN\s*[:-]\s*(.+)$/i)
     const mRead = line.match(/^READ\s*[:-]\s*(.+)$/i)
     const mTask = line.match(/^(?:TASK|DRILL)\s*[:-]\s*(.+)$/i)
+    const mPractical = line.match(/^(?:PRACTICAL\s+EXAMPLE|EXAMPLE)\s*[:-]\s*(.+)$/i)
     const mQuiz = line.match(/^QUIZ\s*[:-]\s*(.+)$/i)
+    const mQuizQ = line.match(/^QUIZ_Q\d*\s*[:-]\s*(.+)$/i)
+    const mQuizA = line.match(/^QUIZ_A\d*\s*[:-]\s*(.+)$/i)
     const mClimax = line.match(/^(?:MONTHLY\s+CLIMAX\s+TASK|CLIMAX\s+TASK|PROJECT)\s*[:-]\s*(.+)$/i)
     const mReward = line.match(/^REWARD\s*[:-]\s*(.+)$/i)
     if (mGoal) { current.goal = mGoal[1]; continue }
-    if (mWeek) { currentWeek = { number: +mWeek[1], title: mWeek[2], learn: '', read: '', task: '' }; current.weeks.push(currentWeek); continue }
+    if (mWeek) { currentWeek = { number: +mWeek[1], title: mWeek[2], learn: '', read: '', task: '', practicalExample: '' }; current.weeks.push(currentWeek); continue }
     if (mLearn) { if (currentWeek) currentWeek.learn = mLearn[1]; continue }
     if (mRead) { if (currentWeek) currentWeek.read = mRead[1]; continue }
     if (mTask) { if (currentWeek) currentWeek.task = mTask[1]; continue }
-    if (mQuiz) { current.quizzes.push(mQuiz[1]); continue }
+    if (mPractical) { if (currentWeek) currentWeek.practicalExample = mPractical[1]; continue }
+    if (mQuiz) { current.quizzes.push({ id: uid('q'), text: mQuiz[1], questions: [], answers: [] }); continue }
+    if (mQuizQ) { const q = current.quizzes[current.quizzes.length - 1]; if (q) q.questions.push(mQuizQ[1]); continue }
+    if (mQuizA) { const q = current.quizzes[current.quizzes.length - 1]; if (q) q.answers.push(mQuizA[1]); continue }
     if (mClimax) { current.climaxes.push(mClimax[1]); continue }
     if (mReward) { current.rewards.push(mReward[1]); continue }
   }
@@ -607,6 +621,8 @@ export default function ImportPage() {
                 ))}
               </ul>
             </motion.div>
+
+          {stats.urlIssues?.length > 0 && <p className="text-[11px] text-amber-700 mt-1">Check links: {stats.urlIssues.length} possible malformed URL(s) detected.</p>}
 
             {/* Detected months */}
             {preview.length > 0 && (

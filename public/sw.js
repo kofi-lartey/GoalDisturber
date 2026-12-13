@@ -1,4 +1,4 @@
-self.addEventListener('push', function (event) {
+﻿self.addEventListener('push', function (event) {
   let data = {};
   try { data = event.data ? event.data.json() : {}; } catch { data = { body: event.data?.text?.() || '' }; }
   const title = data.title || 'GoalDisturber';
@@ -13,6 +13,7 @@ self.addEventListener('push', function (event) {
 
 self.addEventListener('notificationclick', function (event) {
   event.notification.close();
-  const href = event.notification?.data?.href || '/#/dashboard';
+  const href = event.notification?.data?.href || '/dashboard';
   event.waitUntil(clients.openWindow(href));
 });
+

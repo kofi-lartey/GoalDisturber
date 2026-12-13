@@ -1,6 +1,7 @@
 export const CURRICULUM_ID = 'ai-ml-6mo-v1'
 
-const r = (id, type, kind, title, source, durationMin, url=null) => ({ id, type, kind, title, source, durationMin, url })
+const r = (id, type, kind, title, source, durationMin, url=null, practicalExample=null) => ({ id, type, kind, title, source, durationMin, url, practicalExample })
+const q = (id, title, prompt, pass, questions=[]) => ({ id, title, prompt, pass, questions })
 
 export const curriculum = {
   id: CURRICULUM_ID,
@@ -11,28 +12,33 @@ export const curriculum = {
       id: 'm1', number: 1, title: 'Python and Developer Foundations',
       goal: 'Write, test and publish small Python programs that read files and call web APIs.',
       reward: { id: 'm1-reward', title: 'Buy yourself a good notebook and pen set for sketching your future projects.' },
-      quiz: { id: 'm1-quiz', title: 'Timed coding check (90 min, no AI)', prompt: 'Write a program that loads a CSV of student scores, calculates each average, handles a missing value and passes 3 tests.', pass: 'It runs and all tests are green.' },
+      quiz: q('m1-quiz', 'Timed coding check (90 min, no AI)', 'Write a program that loads a CSV of student scores, calculates each average, handles a missing value and passes 3 tests.', 'It runs and all tests are green.', [
+        { question: 'Which Python structure is best for grouping related student data and behavior?', options: ['A list', 'A class', 'A loop', 'A comment'], answer: 'A class' },
+        { question: 'What should a program do when a CSV value is missing?', options: ['Crash immediately', 'Ignore the file silently', 'Handle it with validation or an exception path', 'Delete the whole dataset'], answer: 'Handle it with validation or an exception path' },
+        { question: 'Which command installs dependencies listed for a project?', options: ['git clone requirements.txt', 'pip install -r requirements.txt', 'python requirements.txt', 'npm run requirements'], answer: 'pip install -r requirements.txt' },
+        { question: 'Why are pytest tests useful before publishing code?', options: ['They make the code shorter', 'They prove expected behavior and catch regressions', 'They replace documentation', 'They remove the need for functions'], answer: 'They prove expected behavior and catch regressions' },
+      ]),
       climaxTask: { id: 'm1-climax', title: 'Publish a CLI personal finance or study tracker on GitHub', deliverables: ['Classes + file storage', 'One API feature', 'Tests (pytest)', 'requirements.txt + README with setup steps', 'Public GitHub repo'] },
       weeks: [
         { id:'m1w1', number:1, title:'Python Basics', resources:[
-          r('m1w1-learn','learn','video',"CS50's Introduction to Programming with Python (Harvard, David Malan) - Lectures 0-2: functions, conditionals, loops",'CS50P / Harvard',360,'https://www.youtube.com/watch?v=OvKCESUCWII'),
-          r('m1w1-read','read','article','The official Python Tutorial - sections 3 and 4','docs.python.org',120,'https://docs.python.org/3/tutorial/'),
-          r('m1w1-task','task','exercise','Build a tip and bill-splitting calculator that takes user input and prints the correct amount per person for 3 test cases','Practice',120),
+          r('m1w1-learn','learn','video',"CS50's Introduction to Programming with Python (Harvard, David Malan) - Lectures 0-2: functions, conditionals, loops",'CS50P / Harvard',360,'https://www.youtube.com/watch?v=OvKCESUCWII','Example: watch up to the conditionals section, then pause and predict the output before running code.'),
+          r('m1w1-read','read','article','The official Python Tutorial - sections 3 and 4','docs.python.org',120,'https://docs.python.org/3/tutorial/','Example: copy one for-loop sample and modify it to print only even numbers from 1-10.'),
+          r('m1w1-task','task','exercise','Build a tip and bill-splitting calculator that takes user input and prints the correct amount per person for 3 test cases','Practice',120,null,'Example: bill=120, tip=10%, people=3 => each person pays 44.00.'),
         ]},
         { id:'m1w2', number:2, title:'Data Structures, Errors and Files', resources:[
-          r('m1w2-learn','learn','video','CS50P Lectures 3, 4 and 6: exceptions, libraries and file I/O','CS50P / Harvard',360,'https://www.youtube.com/watch?v=OvKCESUCWII'),
-          r('m1w2-read','read','book','Automate the Boring Stuff with Python - chapters on dictionaries and on reading and writing files','Al Sweigart / automatetheboringstuff.com',120,'https://automatetheboringstuff.com/'),
-          r('m1w2-task','task','exercise','Build an expense tracker that adds entries, saves them to a CSV file, reloads them and rejects non-numeric amounts','Practice',180),
+          r('m1w2-learn','learn','video','CS50P Lectures 3, 4 and 6: exceptions, libraries and file I/O','CS50P / Harvard',360,'https://www.youtube.com/watch?v=OvKCESUCWII','Example: note how try/except prevents a crash when a user enters text instead of a number.'),
+          r('m1w2-read','read','book','Automate the Boring Stuff with Python - chapters on dictionaries and on reading and writing files','Al Sweigart / automatetheboringstuff.com',120,'https://automatetheboringstuff.com/','Example: use a dictionary record like {"item":"food","amount":25} and append it to CSV.'),
+          r('m1w2-task','task','exercise','Build an expense tracker that adds entries, saves them to a CSV file, reloads them and rejects non-numeric amounts','Practice',180,null,'Example: input amount="abc" => show "Invalid amount" and do not write to expenses.csv.'),
         ]},
         { id:'m1w3', number:3, title:'Git, GitHub and Testing', resources:[
-          r('m1w3-learn','learn','video','Git Tutorial for Beginners + CS50P Lecture 5 on unit tests','Corey Schafer / CS50P',180,'https://www.youtube.com/watch?v=HVsySz-h9r4'),
-          r('m1w3-read','read','book','Pro Git - chapters 1 and 2','Scott Chacon / git-scm.com',120,'https://git-scm.com/book/en/v2'),
-          r('m1w3-task','task','exercise','Push your expense tracker to a public GitHub repo with at least 5 commits and 3 passing pytest tests','Practice',180),
+          r('m1w3-learn','learn','video','Git Tutorial for Beginners + CS50P Lecture 5 on unit tests','Corey Schafer / CS50P',180,'https://www.youtube.com/watch?v=HVsySz-h9r4','Example: make one commit per feature, e.g. "Add CSV save" then "Add pytest for totals".'),
+          r('m1w3-read','read','book','Pro Git - chapters 1 and 2','Scott Chacon / git-scm.com',120,'https://git-scm.com/book/en/v2','Example: run git status before and after staging to see how Git tracks file states.'),
+          r('m1w3-task','task','exercise','Push your expense tracker to a public GitHub repo with at least 5 commits and 3 passing pytest tests','Practice',180,null,'Example test: total([10, 5, 2.5]) returns 17.5.'),
         ]},
         { id:'m1w4', number:4, title:'APIs, Objects and Virtual Environments', resources:[
-          r('m1w4-learn','learn','video','Python Requests tutorial + CS50P Lecture 8 on object-oriented programming','Corey Schafer / CS50P',240,'https://www.youtube.com/watch?v=tb8gHvYlCFs'),
-          r('m1w4-read','read','article','Python Virtual Environments: A Primer + Requests library Quickstart','Real Python / requests',120,'https://realpython.com/python-virtual-environments-a-primer/'),
-          r('m1w4-task','task','exercise','In a fresh virtual environment, write a script that fetches the Accra forecast from the Open-Meteo API and saves it as JSON','Practice',120),
+          r('m1w4-learn','learn','video','Python Requests tutorial + CS50P Lecture 8 on object-oriented programming','Corey Schafer / CS50P',240,'https://www.youtube.com/watch?v=tb8gHvYlCFs','Example: call a GET endpoint and inspect response.json() keys before using them.'),
+          r('m1w4-read','read','article','Python Virtual Environments: A Primer + Requests library Quickstart','Real Python / requests',120,'https://realpython.com/python-virtual-environments-a-primer/','Example: create .venv, activate it, install requests, then freeze to requirements.txt.'),
+          r('m1w4-task','task','exercise','In a fresh virtual environment, write a script that fetches the Accra forecast from the Open-Meteo API and saves it as JSON','Practice',120,null,'Example output file: accra-forecast.json containing latitude, longitude, and current weather fields.'),
         ]},
       ],
     },

@@ -1,4 +1,4 @@
-const API_BASE = import.meta.env.VITE_API_BASE || 'http://localhost:8765/api/v1';
+﻿const API_BASE = import.meta.env.VITE_API_BASE || 'http://localhost:8765/api/v1';
 
 export class ApiError extends Error {
   constructor(status, code, message, details) {
@@ -12,19 +12,18 @@ export class ApiError extends Error {
 
 async function request(path, options = {}) {
   const url = `${API_BASE}${path}`;
+  const isFormData = typeof FormData !== 'undefined' && options.body instanceof FormData;
   const headers = {
-    'Content-Type': 'application/json',
+    ...(isFormData ? {} : { 'Content-Type': 'application/json' }),
     ...options.headers,
   };
 
-  // Attach access token from localStorage for authenticated requests
   const token = localStorage.getItem('gd_access_token');
   if (token) headers.Authorization = `Bearer ${token}`;
 
   const res = await fetch(url, {
     ...options,
     headers,
-    // credentials: 'include' sends the HttpOnly refresh cookie cross-origin
     credentials: 'include',
   });
 
@@ -52,6 +51,7 @@ async function request(path, options = {}) {
 export const api = {
   get: (path, opts) => request(path, { ...opts, method: 'GET' }),
   post: (path, body, opts) => request(path, { ...opts, method: 'POST', body: JSON.stringify(body) }),
+  postForm: (path, formData, opts) => request(path, { ...opts, method: 'POST', body: formData }),
   patch: (path, body, opts) => request(path, { ...opts, method: 'PATCH', body: JSON.stringify(body) }),
   put: (path, body, opts) => request(path, { ...opts, method: 'PUT', body: JSON.stringify(body) }),
   delete: (path, opts) => request(path, { ...opts, method: 'DELETE' }),

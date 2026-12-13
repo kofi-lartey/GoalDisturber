@@ -49,16 +49,22 @@ function parsePlan(text) {
     const mLearn = line.match(/^LEARN\s*[:-]\s*(.+)$/i)
     const mRead = line.match(/^READ\s*[:-]\s*(.+)$/i)
     const mTask = line.match(/^(?:TASK|DRILL)\s*[:-]\s*(.+)$/i)
+    const mPractical = line.match(/^(?:PRACTICAL\s+EXAMPLE|EXAMPLE)\s*[:-]\s*(.+)$/i)
     const mQuiz = line.match(/^QUIZ\s*[:-]\s*(.+)$/i)
+    const mQuizQ = line.match(/^QUIZ_Q\d*\s*[:-]\s*(.+)$/i)
+    const mQuizA = line.match(/^QUIZ_A\d*\s*[:-]\s*(.+)$/i)
     const mClimax = line.match(/^(?:MONTHLY\s+CLIMAX\s+TASK|CLIMAX\s+TASK|PROJECT)\s*[:-]\s*(.+)$/i)
     const mReward = line.match(/^REWARD\s*[:-]\s*(.+)$/i)
 
     if (mGoal) { month.goal = mGoal[1].trim(); return }
-    if (mWeek) { week = { id: uid('w'), number: Number(mWeek[1]), title: mWeek[2].trim(), learn: '', read: '', task: '', learnLinks: [], readLinks: [], taskLinks: [] }; month.weeks.push(week); return }
+    if (mWeek) { week = { id: uid('w'), number: Number(mWeek[1]), title: mWeek[2].trim(), learn: '', read: '', task: '', practicalExample: '', learnLinks: [], readLinks: [], taskLinks: [] }; month.weeks.push(week); return }
     if (mLearn) { if (week) { week.learn = mLearn[1].trim(); week.learnLinks = extractLinks(mLearn[1]) } else month.tasks.push({ id: uid('t'), text: mLearn[1].trim(), kind: 'learn', links: extractLinks(mLearn[1]) }); return }
     if (mRead) { if (week) { week.read = mRead[1].trim(); week.readLinks = extractLinks(mRead[1]) } else month.tasks.push({ id: uid('t'), text: mRead[1].trim(), kind: 'read', links: extractLinks(mRead[1]) }); return }
     if (mTask) { if (week) { week.task = mTask[1].trim(); week.taskLinks = extractLinks(mTask[1]) } else month.tasks.push({ id: uid('t'), text: mTask[1].trim(), kind: 'task', links: extractLinks(mTask[1]) }); return }
-    if (mQuiz) { month.quizzes.push({ id: uid('q'), text: mQuiz[1].trim() }); return }
+    if (mPractical) { if (week) week.practicalExample = mPractical[1].trim(); return }
+    if (mQuiz) { month.quizzes.push({ id: uid('q'), text: mQuiz[1].trim(), questions: [], answers: [] }); return }
+    if (mQuizQ) { const q = month.quizzes[month.quizzes.length - 1]; if (q) q.questions.push(mQuizQ[1].trim()); return }
+    if (mQuizA) { const q = month.quizzes[month.quizzes.length - 1]; if (q) q.answers.push(mQuizA[1].trim()); return }
     if (mClimax) { month.projects.push({ id: uid('p'), text: mClimax[1].trim() }); return }
     if (mReward) { month.rewards.push({ id: uid('r'), text: mReward[1].trim() }); return }
   })
@@ -72,9 +78,9 @@ function normalizePlan(plan) {
     number: m.number || 0,
     title: m.title || '',
     goal: m.goal || '',
-    weeks: Array.isArray(m.weeks) ? m.weeks.map((w) => ({ id: w.id || uid('w'), number: w.number || 0, title: w.title || '', learn: w.learn || '', read: w.read || '', task: w.task || '', learnLinks: Array.isArray(w.learnLinks) ? w.learnLinks : extractLinks(w.learn || ''), readLinks: Array.isArray(w.readLinks) ? w.readLinks : extractLinks(w.read || ''), taskLinks: Array.isArray(w.taskLinks) ? w.taskLinks : extractLinks(w.task || '') })) : [],
+    weeks: Array.isArray(m.weeks) ? m.weeks.map((w) => ({ id: w.id || uid('w'), number: w.number || 0, title: w.title || '', learn: w.learn || '', read: w.read || '', task: w.task || '', practicalExample: w.practicalExample || '', learnLinks: Array.isArray(w.learnLinks) ? w.learnLinks : extractLinks(w.learn || ''), readLinks: Array.isArray(w.readLinks) ? w.readLinks : extractLinks(w.read || ''), taskLinks: Array.isArray(w.taskLinks) ? w.taskLinks : extractLinks(w.task || '') })) : [],
     tasks: Array.isArray(m.tasks) ? m.tasks : [],
-    quizzes: Array.isArray(m.quizzes) ? m.quizzes : [],
+    quizzes: Array.isArray(m.quizzes) ? m.quizzes.map((q) => ({ id: q.id || uid('q'), text: q.text || '', questions: Array.isArray(q.questions) ? q.questions : [], answers: Array.isArray(q.answers) ? q.answers : [] })) : [],
     projects: Array.isArray(m.projects) ? m.projects : [],
     rewards: Array.isArray(m.rewards) ? m.rewards : [],
   }))
@@ -117,7 +123,7 @@ export default function ParsePage() {
   }), [plan])
 
   const updateItem = (mid, type, id, text) => { if (saved) return; setPlan((prev) => prev.map((m) => m.id !== mid ? m : { ...m, [type]: m[type].map((i) => i.id === id ? { ...i, text } : i) })) }
-  const addItem = (mid, type) => { if (saved) return; setPlan((prev) => prev.map((m) => m.id !== mid ? m : { ...m, [type]: [...m[type], { id: uid(type[0]), text: '' }] })) }
+  const addItem = (mid, type) => { if (saved) return; setPlan((prev) => prev.map((m) => m.id !== mid ? m : { ...m, [type]: [...m[type], type === 'quizzes' ? { id: uid(type[0]), text: '', questions: [], answers: [] } : { id: uid(type[0]), text: '' }] })) }
   const removeItem = (mid, type, id) => { if (saved) return; setPlan((prev) => prev.map((m) => m.id !== mid ? m : { ...m, [type]: m[type].filter((i) => i.id !== id) })) }
   const updateWeek = (mid, wid, field, value) => { if (saved) return; setPlan((prev) => prev.map((m) => m.id !== mid ? m : { ...m, weeks: m.weeks.map((w) => w.id === wid ? { ...w, [field]: value } : w) })) }
   const updateMonthField = (mid, field, value) => { if (saved) return; setPlan((prev) => prev.map((m) => m.id !== mid ? m : { ...m, [field]: value })) }
@@ -136,7 +142,8 @@ export default function ParsePage() {
         visibility,
         source: 'ai_plan',
         startDate: meta.startDate || undefined,
-        plan: { months: plan.map((m) => ({ number: m.number, goal: m.goal, title: m.title, weeks: (m.weeks || []).map((w) => ({ number: w.number, title: w.title, learn: w.learn, read: w.read, task: w.task, learnLinks: w.learnLinks||[], readLinks: w.readLinks||[], taskLinks: w.taskLinks||[] })), quizzes: m.quizzes || [], climax: m.projects || [], rewards: m.rewards || [] })) },
+          plan: { months: plan.map((m) => ({ number: m.number, goal: m.goal, title: m.title, weeks: (m.weeks || []).map((w) => ({ number: w.number, title: w.title, learn: w.learn, read: w.read, task: w.task, practicalExample: w.practicalExample || '', learnLinks: w.learnLinks||[], readLinks: w.readLinks||[], taskLinks: w.taskLinks||[] })), quizzes: (m.quizzes || []).map((q) => ({ ...q, questions: q.questions || [], answers: q.answers || [] })), climax: m.projects || [], rewards: m.rewards || [] })) },
+
       }
       try { await (await import('../lib/api')).api.post('/goals', payload) } catch {}
       sessionStorage.setItem(STORAGE.saved, JSON.stringify({ plan, meta, savedAt: new Date().toISOString() }))
@@ -190,6 +197,7 @@ export default function ParsePage() {
                                   ['learn', 'Learn'],
                                   ['read', 'Read'],
                                   ['task', 'Task / Drill'],
+                                  ['practicalExample', 'Practical example'],
                                 ].map(([field, label]) => (
                                   <label key={field} className="block">
 <span className="text-[11px] font-medium uppercase tracking-wide text-light-on-surface-variant dark:text-dark-on-surface-variant">{label}</span>
@@ -221,11 +229,27 @@ export default function ParsePage() {
                       {/* Quiz */}
                       <div className="mt-4">
                         <div className="flex items-center justify-between"><p className="font-headline text-label-sm uppercase tracking-wider text-light-on-surface-variant dark:text-dark-on-surface-variant">Quiz</p>{!saved && <button type="button" onClick={() => addItem(month.id, 'quizzes')} className="inline-flex items-center gap-1 text-label-sm text-electric-indigo"><Plus className="h-3.5 w-3.5" />Add</button>}</div>
-                        <div className="mt-2 space-y-2">
+                        <div className="mt-2 space-y-3">
                           {month.quizzes.map((item) => (
-                            <div key={item.id} className="flex items-center gap-2">
-                              <input value={item.text} disabled={saved} onChange={(e) => updateItem(month.id, 'quizzes', item.id, e.target.value)} className="w-full rounded-lg border border-hairline bg-shell-surface px-3 py-2 font-body text-body-sm text-charcoal outline-none focus:border-electric-indigo disabled:opacity-70 dark:border-dark-outline dark:bg-dark-surface-variant dark:text-dark-on-surface" />
-                              {!saved && <button type="button" onClick={() => removeItem(month.id, 'quizzes', item.id)} className="inline-flex h-8 w-8 items-center justify-center rounded-md text-light-on-surface-variant hover:bg-red-50 hover:text-red-600"><Trash2 className="h-4 w-4" /></button>}
+                            <div key={item.id} className="rounded-lg border border-hairline dark:border-dark-outline p-3">
+                              <div className="flex items-center gap-2">
+                                <input value={item.text} disabled={saved} onChange={(e) => updateItem(month.id, 'quizzes', item.id, e.target.value)} className="w-full rounded-lg border border-hairline bg-shell-surface px-3 py-2 font-body text-body-sm text-charcoal outline-none focus:border-electric-indigo disabled:opacity-70 dark:border-dark-outline dark:bg-dark-surface-variant dark:text-dark-on-surface" placeholder="Quiz prompt / summary" />
+                                {!saved && <button type="button" onClick={() => removeItem(month.id, 'quizzes', item.id)} className="inline-flex h-8 w-8 items-center justify-center rounded-md text-light-on-surface-variant hover:bg-red-50 hover:text-red-600"><Trash2 className="h-4 w-4" /></button>}
+                              </div>
+                              <div className="mt-2 space-y-2">
+                                {(item.questions || []).map((q, idx) => (
+                                  <input key={idx} value={q} disabled={saved} onChange={(e) => setPlan((prev) => prev.map((m) => m.id !== month.id ? m : { ...m, quizzes: m.quizzes.map((qz) => qz.id !== item.id ? qz : { ...qz, questions: qz.questions.map((v,i)=> i===idx ? e.target.value : v) }) }))} className="w-full rounded-md border border-hairline bg-light-surface px-3 py-1.5 text-[12px] dark:border-dark-outline dark:bg-dark-surface" placeholder={`Question ${idx+1}`} />
+                                ))}
+                                {(item.answers || []).map((a, idx) => (
+                                  <input key={`a-${idx}`} value={a} disabled={saved} onChange={(e) => setPlan((prev) => prev.map((m) => m.id !== month.id ? m : { ...m, quizzes: m.quizzes.map((qz) => qz.id !== item.id ? qz : { ...qz, answers: qz.answers.map((v,i)=> i===idx ? e.target.value : v) }) }))} className="w-full rounded-md border border-hairline bg-light-surface px-3 py-1.5 text-[12px] dark:border-dark-outline dark:bg-dark-surface" placeholder={`Answer ${idx+1}`} />
+                                ))}
+                                {!saved && (
+                                  <div className="flex gap-2">
+                                    <button type="button" onClick={() => setPlan((prev)=>prev.map((m)=>m.id!==month.id?m:{...m,quizzes:m.quizzes.map((qz)=>qz.id!==item.id?qz:{...qz,questions:[...(qz.questions||[]),'']})}))} className="text-[11px] text-electric-indigo">+ Question</button>
+                                    <button type="button" onClick={() => setPlan((prev)=>prev.map((m)=>m.id!==month.id?m:{...m,quizzes:m.quizzes.map((qz)=>qz.id!==item.id?qz:{...qz,answers:[...(qz.answers||[]),'']})}))} className="text-[11px] text-electric-indigo">+ Answer</button>
+                                  </div>
+                                )}
+                              </div>
                             </div>
                           ))}
                         </div>

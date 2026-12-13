@@ -71,14 +71,15 @@ export function SmartLink({ url, title, source, kind = 'article', mode = 'embed'
               className="group absolute inset-0 flex w-full items-center justify-center"
               aria-label={`Play ${title}`}
             >
-              {media.type === 'youtube' && (
-                <img
-                  src={`https://i.ytimg.com/vi/${media.id}/hqdefault.jpg`}
-                  alt=""
-                  className="absolute inset-0 h-full w-full object-cover opacity-80 transition group-hover:opacity-100"
-                  loading="lazy"
-                />
-              )}
+        {media.type === 'youtube' && (
+          <img
+            src={`https://i.ytimg.com/vi/${media.id}/hqdefault.jpg`}
+            alt=""
+            className="absolute inset-0 h-full w-full object-cover"
+            loading="lazy"
+            onError={(e) => { if (e.currentTarget.dataset.fallback) { e.currentTarget.style.display = 'none'; return } e.currentTarget.dataset.fallback = '1'; e.currentTarget.src = `https://i.ytimg.com/vi/${media.id}/mqdefault.jpg` }}
+          />
+        )}
               {media.type === 'youtube-playlist' && (
                 <div className="absolute inset-0 bg-[linear-gradient(135deg,#1a1a2e_0%,#5b4bff_100%)]" />
               )}

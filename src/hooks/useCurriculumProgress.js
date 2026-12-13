@@ -1,16 +1,23 @@
-import { useCallback, useEffect, useMemo, useState } from 'react'
+﻿import { useCallback, useEffect, useMemo, useState } from 'react'
 import api from '../lib/api'
 import { curriculum as defaultCurriculum, curricula, CURRICULUM_ID } from '../data/curriculum.ai-ml'
 import { STORAGE_KEYS } from '../config/system'
 import { getSavedCurriculum, SAVED_CURRICULUM_ID } from '../utils/savedCurriculum'
 
 const STORAGE_KEY = STORAGE_KEYS.curriculumProgress
+const ANSWERS_KEY = 'gd_curriculum_answers_v1'
 
 function load() {
   try { return JSON.parse(localStorage.getItem(STORAGE_KEY) || '{}') } catch { return {} }
 }
 function save(v) {
   try { localStorage.setItem(STORAGE_KEY, JSON.stringify(v)) } catch {}
+}
+function loadAnswers() {
+  try { return JSON.parse(localStorage.getItem(ANSWERS_KEY) || '{}') } catch { return {} }
+}
+function saveAnswers(v) {
+  try { localStorage.setItem(ANSWERS_KEY, JSON.stringify(v)) } catch {}
 }
 
 export function monthItems(month) {
@@ -40,16 +47,18 @@ export function getMonthById(monthId, curriculumId) {
 /**
  * useCurriculumProgress
  *
- * When `goalId` is provided, progress is synced with the backend API:
- *   GET    /api/v1/goals/:goalId/progress/items
- *   PUT    /api/v1/goals/:goalId/progress/items/:itemId
- *
- * When `goalId` is omitted, progress falls back to localStorage (existing behavior).
+ * When `goalId` is provided, progress is synced with the backend API.
+ * When omitted, progress falls back to localStorage (existing behavior).
  */
 export function useCurriculumProgress(activeCurriculum = defaultCurriculum, goalId = null) {
+  const curId = activeCurriculum?.id || CURRICULUM_ID
   const [map, setMap] = useState(() => {
     if (goalId) return {}
-    return load()[CURRICULUM_ID] || {}
+    return load()[curId] || load()[CURRICULUM_ID] || {}
+  })
+  const [answers, setAnswers] = useState(() => {
+    if (goalId) return {}
+    return loadAnswers()[curId] || {}
   })
   const [loading, setLoading] = useState(!!goalId)
 
@@ -59,13 +68,16 @@ export function useCurriculumProgress(activeCurriculum = defaultCurriculum, goal
     let cancelled = false
     async function loadProgress() {
       try {
-        const { items } = await api.get(`/goals/${goalId}/progress/items`)
+        const res = await api.get(`/goals/${goalId}/progress/items`)
         if (!cancelled) {
           const itemMap = {}
-          for (const [itemId, val] of Object.entries(items || {})) {
-            itemMap[itemId] = val.done || val === true
+          const answerMap = {}
+          for (const [itemId, val] of Object.entries(res?.items || {})) {
+            itemMap[itemId] = val?.done || val === true
+            if (val?.answer) answerMap[itemId] = val.answer
           }
           setMap(itemMap)
+          setAnswers(answerMap)
         }
       } catch (err) {
         console.error('Failed to load progress:', err)
@@ -80,18 +92,11 @@ export function useCurriculumProgress(activeCurriculum = defaultCurriculum, goal
   // Persist progress to backend API when map changes (only when goalId is provided)
   useEffect(() => {
     if (!goalId) return
-    // Skip the initial empty state
     if (Object.keys(map).length === 0) return
-
     let cancelled = false
     async function syncProgress() {
-      // Sync each changed item to the server
       for (const [itemId, done] of Object.entries(map)) {
-        try {
-          await api.put(`/goals/${goalId}/progress/items/${itemId}`, { done })
-        } catch (err) {
-          console.error(`Failed to sync progress for item ${itemId}:`, err)
-        }
+        try { await api.put(`/goals/${goalId}/progress/items/${itemId}`, { done }) } catch (err) { console.error(`Failed to sync progress for item ${itemId}:`, err) }
       }
     }
     syncProgress()
@@ -102,9 +107,16 @@ export function useCurriculumProgress(activeCurriculum = defaultCurriculum, goal
   useEffect(() => {
     if (goalId) return
     const all = load()
-    all[CURRICULUM_ID] = map
+    all[curId] = map
     save(all)
-  }, [map])
+  }, [map, goalId, curId])
+
+  useEffect(() => {
+    if (goalId) return
+    const all = loadAnswers()
+    all[curId] = answers
+    saveAnswers(all)
+  }, [answers, goalId, curId])
 
   const isDone = useCallback((id) => !!map[id], [map])
   const toggle = useCallback((id) => {
@@ -121,6 +133,64 @@ export function useCurriculumProgress(activeCurriculum = defaultCurriculum, goal
       return next
     })
   }, [])
+
+  const getAnswer = useCallback((id) => answers[id] || { links: [], files: [], note: '' }, [answers])
+
+  const saveAnswer = useCallback(async (itemId, patch) => {
+    const nextLocal = { ...(answers[itemId] || { links: [], files: [], note: '' }), ...patch, updatedAt: new Date().toISOString() }
+    setAnswers((prev) => ({ ...prev, [itemId]: nextLocal }))
+    if (!goalId) return { ok: true, answer: nextLocal, local: true }
+    const res = await api.patch(`/goals/${goalId}/progress/items/${encodeURIComponent(itemId)}/answer`, patch)
+    const saved = res?.item?.answer || nextLocal
+    setAnswers((prev) => ({ ...prev, [itemId]: saved }))
+    return { ok: true, answer: saved }
+  }, [answers, goalId])
+
+  const addAnswerLink = useCallback(async (itemId, link) => {
+    const current = answers[itemId] || { links: [], files: [], note: '' }
+    const url = String(link?.url || '').trim()
+    if (!url) throw new Error('URL is required')
+    if (!/^https?:\/\//i.test(url)) throw new Error('URL must start with http:// or https://')
+    const links = [...(current.links || []), { url, label: String(link?.label || '').trim(), addedAt: new Date().toISOString() }]
+    return saveAnswer(itemId, { links })
+  }, [answers, saveAnswer])
+
+  const removeAnswerLink = useCallback(async (itemId, linkIdOrIndex) => {
+    const current = answers[itemId] || { links: [], files: [], note: '' }
+    const links = (current.links || []).filter((l, idx) => (l._id || String(idx)) !== String(linkIdOrIndex))
+    if (!goalId) return saveAnswer(itemId, { links })
+    // if has _id use delete endpoint
+    const target = (current.links || []).find((l, idx) => (l._id || String(idx)) === String(linkIdOrIndex))
+    if (target?._id) {
+      const res = await api.delete(`/goals/${goalId}/progress/items/${encodeURIComponent(itemId)}/answer/links/${encodeURIComponent(target._id)}`)
+      const saved = res?.item?.answer || { ...current, links }
+      setAnswers((prev) => ({ ...prev, [itemId]: saved }))
+      return { ok: true, answer: saved }
+    }
+    return saveAnswer(itemId, { links })
+  }, [answers, goalId, saveAnswer])
+
+  const uploadAnswerFiles = useCallback(async (itemId, fileList) => {
+    if (!goalId) throw new Error('Save/sync this goal to a backend goal before uploading files.')
+    const form = new FormData()
+    Array.from(fileList || []).forEach((f) => form.append('files', f))
+    const res = await api.postForm(`/goals/${goalId}/progress/items/${encodeURIComponent(itemId)}/answer/files`, form)
+    const saved = res?.item?.answer
+    if (saved) setAnswers((prev) => ({ ...prev, [itemId]: saved }))
+    return res
+  }, [goalId])
+
+  const removeAnswerFile = useCallback(async (itemId, fileId) => {
+    if (!goalId) {
+      const current = answers[itemId] || { links: [], files: [], note: '' }
+      const files = (current.files || []).filter((f, idx) => (f._id || String(idx)) !== String(fileId))
+      return saveAnswer(itemId, { files })
+    }
+    const res = await api.delete(`/goals/${goalId}/progress/items/${encodeURIComponent(itemId)}/answer/files/${encodeURIComponent(fileId)}`)
+    const saved = res?.item?.answer
+    if (saved) setAnswers((prev) => ({ ...prev, [itemId]: saved }))
+    return res
+  }, [answers, goalId, saveAnswer])
 
   const monthProgress = useCallback((month) => {
     const items = monthItems(month)
@@ -161,5 +231,5 @@ export function useCurriculumProgress(activeCurriculum = defaultCurriculum, goal
     return { total, done, pct: total ? Math.round((done / total) * 100) : 0, rewards, monthsDone, monthsTotal, goalsTotal: curricula.length }
   }, [curriculumProgress])
 
-  return { map, loading, isDone, toggle, setDone, monthProgress, overall, claimReward, curriculumProgress, curricula, overallAll }
+  return { map, answers, loading, isDone, toggle, setDone, getAnswer, saveAnswer, addAnswerLink, removeAnswerLink, uploadAnswerFiles, removeAnswerFile, monthProgress, overall, claimReward, curriculumProgress, curricula, overallAll }
 }
