@@ -14,11 +14,13 @@ const PROMPT_VARIANTS = {
   career: {
     label: 'Career',
     icon: Rocket,
-    build: (goal, months, level) => `Act as an expert career coach and mentor.
+    build: (goal, months, level, context = '', outcome = '') => `Act as an expert career coach and mentor.
 
 I want to become: ${goal}
 Timeframe: ${months} months
 My current level: ${level}
+Starting point: ${context?.trim() || 'Not specified. Assume the conservative case for the stated level and pick mainstream beginner-friendly defaults for stack, tools, and session length.'}
+Success looks like: ${outcome?.trim() || 'Not specified. Choose one concrete, publishable finish line that is realistic within the timeframe.'}
 
 Create a ${months}-month step-by-step plan. For EACH month expand into a detailed weekly breakdown.
 
@@ -29,20 +31,34 @@ MONTH GOAL: One sentence stating the skill or outcome for the month
 WEEK 1 - Week Title
 LEARN: Specific video lesson or course (name the creator/platform) with time estimate
 READ: Specific article, documentation, or book chapter (name the source) with time estimate
-TASK: Checkable practice task with time estimate - include a practical example showing expected input/output or a mini-deliverable
+TASK: Checkable practice task with time estimate showing a concrete mini-deliverable
+PRACTICAL EXAMPLE: Input: <one concrete input>; Output: <expected output or finished mini-deliverable>
 WEEK 2 - Week Title
 LEARN: Specific video lesson or course with time estimate
 READ: Specific article, documentation, or book chapter with time estimate
-TASK: Checkable practice task with time estimate - include a practical example showing expected input/output or a mini-deliverable
+TASK: Checkable practice task with time estimate showing a concrete mini-deliverable
+PRACTICAL EXAMPLE: Input: <one concrete input>; Output: <expected output or finished mini-deliverable>
 WEEK 3 - Week Title
 LEARN: Specific video lesson or course with time estimate
 READ: Specific article, documentation, or book chapter with time estimate
-TASK: Checkable practice task with time estimate - include a practical example showing expected input/output or a mini-deliverable
+TASK: Checkable practice task with time estimate showing a concrete mini-deliverable
+PRACTICAL EXAMPLE: Input: <one concrete input>; Output: <expected output or finished mini-deliverable>
 WEEK 4 - Week Title
 LEARN: Specific video lesson or course with time estimate
 READ: Specific article, documentation, or book chapter with time estimate
-TASK: Checkable practice task with time estimate - include a practical example showing expected input/output or a mini-deliverable
-QUIZ: One objective test that proves I learned the month's material - include 3-5 multiple-choice or short-answer questions with correct answers
+TASK: Checkable practice task with time estimate showing a concrete mini-deliverable
+PRACTICAL EXAMPLE: Input: <one concrete input>; Output: <expected output or finished mini-deliverable>
+QUIZ: Monthly comprehension check - choose the best answer for each question
+QUIZ_Q1: <question> A) <option>; B) <option>; C) <option>; D) <option>
+QUIZ_Q2: <question> A) <option>; B) <option>; C) <option>; D) <option>
+QUIZ_Q3: <question> A) <option>; B) <option>; C) <option>; D) <option>
+QUIZ_Q4: <question> A) <option>; B) <option>; C) <option>; D) <option>
+QUIZ_Q5: <question> A) <option>; B) <option>; C) <option>; D) <option>
+QUIZ_A1: <letter>) <correct option text copied verbatim>
+QUIZ_A2: <letter>) <correct option text copied verbatim>
+QUIZ_A3: <letter>) <correct option text copied verbatim>
+QUIZ_A4: <letter>) <correct option text copied verbatim>
+QUIZ_A5: <letter>) <correct option text copied verbatim>
 MONTHLY CLIMAX TASK: One larger real project I can publish that combines all 4 weeks
 REWARD: One tangible reward I claim only after completing the climax task
 
@@ -50,24 +66,27 @@ Rules:
 - Beginner to advanced, in order
 - Every task must be checkable (done / not done) and doable in one sitting
 - Name real, findable resources (channels, courses, docs, books)
-- Exactly 4 WEEK blocks per month, each with 1 LEARN, 1 READ, 1 TASK
+- Exactly 4 WEEK blocks per month, each with 1 LEARN, 1 READ, 1 TASK, and 1 PRACTICAL EXAMPLE on its own line
 - Exactly 1 QUIZ, 1 MONTHLY CLIMAX TASK, 1 REWARD per month
+- Exactly 5 QUIZ_Q questions and 5 QUIZ_A answers per month, 4 options (A-D) each; put all QUIZ_Q lines first, then all QUIZ_A lines; never put the answer inside a QUIZ_Q line; copy the correct option verbatim on its QUIZ_A line; multiple-choice only, no short-answer questions
 - No vague advice, no markdown, no bold, no bullets
 - Number months sequentially 1 to ${months}
-- Include a direct working resource URL in parentheses after each named LEARN/READ item when available
-- Verify each URL works and is not a broken/search-only link when a direct resource exists
+- Include a direct canonical URL in parentheses after each named LEARN/READ item only when you know it confidently (official docs, course page, or well-known video page); never invent a URL, guess a video ID, or use a search-results link - omit the URL rather than fabricate one
+- For every LEARN item name the exact lesson, section, chapter, or timestamp range to complete this week; for every READ item name the exact chapter or section (and page range for books/PDFs), so each time estimate is checkable
 - Prefer recent videos/resources (within last 2 years; if unavailable, within 3 years, then older)
-- VERIFICATION STEP: Before outputting, confirm every URL returns HTTP 200, is not a redirect to a search page, and PDF links point to accessible documents (not paywalled or removed)
+- Do not claim links were HTTP-checked; links are validated after the answer is pasted back
 - Start immediately with "MONTH 1 -". No preamble.`,
   },
   skill: {
     label: 'Skill',
     icon: Target,
-    build: (goal, months, level) => `You are a senior technical mentor.
+    build: (goal, months, level, context = '', outcome = '') => `You are a senior technical mentor.
 
 Skill I want to master: ${goal}
 Timeframe: ${months} months
 My current level: ${level}
+Starting point: ${context?.trim() || 'Not specified. Assume the conservative case for the stated level and do not skip fundamentals.'}
+Success looks like: ${outcome?.trim() || 'Not specified. Choose one concrete, demonstrable mastery finish line that fits the timeframe.'}
 
 Design a ${months}-month mastery plan with weekly detail inside each month.
 
@@ -78,20 +97,34 @@ MONTH GOAL: One sentence stating the mastery outcome
 WEEK 1 - Week Title
 LEARN: Concrete video or course resource with time box
 READ: Concrete written resource with time box
-TASK: Concrete practice task with time box - include a practical example showing expected input/output or a mini-deliverable
+TASK: Concrete practice task with time box showing a concrete mini-deliverable
+PRACTICAL EXAMPLE: Input: <one concrete input>; Output: <expected output or finished mini-deliverable>
 WEEK 2 - Week Title
 LEARN: Concrete video or course resource with time box
 READ: Concrete written resource with time box
-TASK: Concrete practice task with time box - include a practical example showing expected input/output or a mini-deliverable
+TASK: Concrete practice task with time box showing a concrete mini-deliverable
+PRACTICAL EXAMPLE: Input: <one concrete input>; Output: <expected output or finished mini-deliverable>
 WEEK 3 - Week Title
 LEARN: Concrete video or course resource with time box
 READ: Concrete written resource with time box
-TASK: Concrete practice task with time box - include a practical example showing expected input/output or a mini-deliverable
+TASK: Concrete practice task with time box showing a concrete mini-deliverable
+PRACTICAL EXAMPLE: Input: <one concrete input>; Output: <expected output or finished mini-deliverable>
 WEEK 4 - Week Title
 LEARN: Concrete video or course resource with time box
 READ: Concrete written resource with time box
-TASK: Concrete practice task with time box - include a practical example showing expected input/output or a mini-deliverable
-QUIZ: A self-check that proves understanding of the full month - include 3-5 multiple-choice or short-answer questions with correct answers
+TASK: Concrete practice task with time box showing a concrete mini-deliverable
+PRACTICAL EXAMPLE: Input: <one concrete input>; Output: <expected output or finished mini-deliverable>
+QUIZ: Monthly comprehension check - choose the best answer for each question
+QUIZ_Q1: <question> A) <option>; B) <option>; C) <option>; D) <option>
+QUIZ_Q2: <question> A) <option>; B) <option>; C) <option>; D) <option>
+QUIZ_Q3: <question> A) <option>; B) <option>; C) <option>; D) <option>
+QUIZ_Q4: <question> A) <option>; B) <option>; C) <option>; D) <option>
+QUIZ_Q5: <question> A) <option>; B) <option>; C) <option>; D) <option>
+QUIZ_A1: <letter>) <correct option text copied verbatim>
+QUIZ_A2: <letter>) <correct option text copied verbatim>
+QUIZ_A3: <letter>) <correct option text copied verbatim>
+QUIZ_A4: <letter>) <correct option text copied verbatim>
+QUIZ_A5: <letter>) <correct option text copied verbatim>
 MONTHLY CLIMAX TASK: A larger shippable artifact combining all 4 weeks
 REWARD: A self-granted reward unlocked only by finishing the climax task
 
@@ -99,23 +132,26 @@ Rules:
 - Progressive difficulty, never skipping fundamentals
 - Every weekly task must be doable in one sitting
 - Name real, findable resources
-- Exactly 4 WEEK blocks per month, each with 1 LEARN, 1 READ, 1 TASK
+- Exactly 4 WEEK blocks per month, each with 1 LEARN, 1 READ, 1 TASK, and 1 PRACTICAL EXAMPLE on its own line
 - Exactly 1 QUIZ, 1 MONTHLY CLIMAX TASK, 1 REWARD per month
+- Exactly 5 QUIZ_Q questions and 5 QUIZ_A answers per month, 4 options (A-D) each; put all QUIZ_Q lines first, then all QUIZ_A lines; never put the answer inside a QUIZ_Q line; copy the correct option verbatim on its QUIZ_A line; multiple-choice only, no short-answer questions
 - Output raw lines only - no headers, no markdown, no bullet points
-- Include a direct working resource URL in parentheses after each named LEARN/READ item when available
-- Verify each URL works and is not a broken/search-only link when a direct resource exists
+- Include a direct canonical URL in parentheses after each named LEARN/READ item only when you know it confidently (official docs, course page, or well-known video page); never invent a URL, guess a video ID, or use a search-results link - omit the URL rather than fabricate one
+- For every LEARN item name the exact lesson, section, chapter, or timestamp range to complete this week; for every READ item name the exact chapter or section (and page range for books/PDFs), so each time estimate is checkable
 - Prefer recent videos/resources (within last 2 years; if unavailable, within 3 years, then older)
-- VERIFICATION STEP: Before outputting, confirm every URL returns HTTP 200, is not a redirect to a search page, and PDF links point to accessible documents (not paywalled or removed)
+- Do not claim links were HTTP-checked; links are validated after the answer is pasted back
 - Begin output with "MONTH 1 -"`,
   },
   habit: {
     label: 'Endurance',
     icon: Trophy,
-    build: (goal, months, level) => `You are an experienced endurance coach.
+    build: (goal, months, level, context = '', outcome = '') => `You are an experienced endurance coach.
 
 My goal: ${goal}
 Timeframe: ${months} months
 Current fitness level: ${level}
+Starting point: ${context?.trim() || 'Not specified. Assume the conservative case for the stated level, screen for common limitations, and progress gradually.'}
+Success looks like: ${outcome?.trim() || 'Not specified. Choose one concrete, measurable finish line that is realistic within the timeframe.'}
 
 Build a ${months}-month progressive training plan with weekly workouts inside each month.
 
@@ -126,20 +162,34 @@ MONTH GOAL: One measurable outcome for the month
 WEEK 1 - Week Title
 LEARN: Specific lesson or tutorial to watch with duration
 READ: Specific guide or documentation to read with duration
-DRILL: Specific measurable practice drill with duration - include a practical example showing expected performance or outcome
+DRILL: Specific measurable practice drill with duration
+PRACTICAL EXAMPLE: One concrete rep or session with its expected performance or outcome
 WEEK 2 - Week Title
 LEARN: Specific lesson or tutorial to watch with duration
 READ: Specific guide or documentation to read with duration
-DRILL: Specific measurable practice drill with duration - include a practical example showing expected performance or outcome
+DRILL: Specific measurable practice drill with duration
+PRACTICAL EXAMPLE: One concrete rep or session with its expected performance or outcome
 WEEK 3 - Week Title
 LEARN: Specific lesson or tutorial to watch with duration
 READ: Specific guide or documentation to read with duration
-DRILL: Specific measurable practice drill with duration - include a practical example showing expected performance or outcome
+DRILL: Specific measurable practice drill with duration
+PRACTICAL EXAMPLE: One concrete rep or session with its expected performance or outcome
 WEEK 4 - Week Title
 LEARN: Specific lesson or tutorial to watch with duration
 READ: Specific guide or documentation to read with duration
-DRILL: Specific measurable practice drill with duration - include a practical example showing expected performance or outcome
-QUIZ: A self-assessment to confirm progress for the month - include 3-5 objective questions with correct answers
+DRILL: Specific measurable practice drill with duration
+PRACTICAL EXAMPLE: One concrete rep or session with its expected performance or outcome
+QUIZ: Monthly comprehension check - choose the best answer for each question
+QUIZ_Q1: <question> A) <option>; B) <option>; C) <option>; D) <option>
+QUIZ_Q2: <question> A) <option>; B) <option>; C) <option>; D) <option>
+QUIZ_Q3: <question> A) <option>; B) <option>; C) <option>; D) <option>
+QUIZ_Q4: <question> A) <option>; B) <option>; C) <option>; D) <option>
+QUIZ_Q5: <question> A) <option>; B) <option>; C) <option>; D) <option>
+QUIZ_A1: <letter>) <correct option text copied verbatim>
+QUIZ_A2: <letter>) <correct option text copied verbatim>
+QUIZ_A3: <letter>) <correct option text copied verbatim>
+QUIZ_A4: <letter>) <correct option text copied verbatim>
+QUIZ_A5: <letter>) <correct option text copied verbatim>
 MONTHLY CLIMAX TASK: A milestone project or test that proves the month's training paid off
 REWARD: A recovery reward unlocked only after the climax task is complete
 
@@ -147,13 +197,14 @@ Rules:
 - Safe progression, avoid burnout
 - Every drill must be measurable (time, count, or output)
 - Name real, findable resources
-- Exactly 4 WEEK blocks per month, each with 1 LEARN, 1 READ, 1 DRILL
+- Exactly 4 WEEK blocks per month, each with 1 LEARN, 1 READ, 1 DRILL, and 1 PRACTICAL EXAMPLE on its own line
 - Exactly 1 QUIZ, 1 MONTHLY CLIMAX TASK, 1 REWARD per month
+- Exactly 5 QUIZ_Q questions and 5 QUIZ_A answers per month, 4 options (A-D) each; put all QUIZ_Q lines first, then all QUIZ_A lines; never put the answer inside a QUIZ_Q line; copy the correct option verbatim on its QUIZ_A line; multiple-choice only, no short-answer questions
 - No markdown, no bold, no bullets
-- Include a direct working resource URL in parentheses after each named LEARN/READ item when available
-- Verify each URL works and is not a broken/search-only link when a direct resource exists
+- Include a direct canonical URL in parentheses after each named LEARN/READ item only when you know it confidently (official docs, course page, or well-known video page); never invent a URL, guess a video ID, or use a search-results link - omit the URL rather than fabricate one
+- For every LEARN item name the exact lesson, section, chapter, or timestamp range to complete this week; for every READ item name the exact chapter or section (and page range for books/PDFs), so each time estimate is checkable
 - Prefer recent videos/resources (within last 2 years; if unavailable, within 3 years, then older)
-- VERIFICATION STEP: Before outputting, confirm every URL returns HTTP 200, is not a redirect to a search page, and PDF links point to accessible documents (not paywalled or removed)
+- Do not claim links were HTTP-checked; links are validated after the answer is pasted back
 - Start with "MONTH 1 -"`,
   },
 }
@@ -164,19 +215,33 @@ WEEK 1 - Environment Setup
 LEARN: Corey Schafer "Python Tutorial for Beginners 1: Install and Setup" on YouTube (20m)
 READ: Python docs "Using Python on Windows/macOS" getting started section (15m)
 TASK: Install Python 3.11, create a virtual environment, and run a hello script (30m)
+PRACTICAL EXAMPLE: Input: a fresh terminal; Output: python --version prints Python 3.11.x and the hello script prints Hello
 WEEK 2 - Python Basics
 LEARN: freeCodeCamp "Python for Beginners" first hour on YouTube (60m)
 READ: Automate the Boring Stuff chapter 1 "Python Basics" (25m)
 TASK: Write 5 small functions using variables, loops, and conditionals (45m)
+PRACTICAL EXAMPLE: Input: add(2, 3); Output: the function returns 5
 WEEK 3 - Data Structures
 LEARN: Corey Schafer "Python Lists, Tuples, Sets" on YouTube (25m)
 READ: Python docs "Data Structures" tutorial section (20m)
 TASK: Solve 10 list/dict exercises on W3Schools Python Exercises (45m)
+PRACTICAL EXAMPLE: Input: the list [1, 2, 2]; Output: the exercise checker confirms the length result is 3
 WEEK 4 - Math for AI
 LEARN: 3Blue1Brown "Essence of linear algebra" chapter 1 on YouTube (15m)
 READ: Khan Academy "Vectors and spaces" intro article (20m)
 TASK: Compute vector dot products and matrix multiply for 5 examples with NumPy (45m)
-QUIZ: Explain lists vs tuples vs sets and compute one dot product by hand
+PRACTICAL EXAMPLE: Input: vectors [1, 2] and [3, 4]; Output: the dot product prints 11
+QUIZ: Monthly comprehension check - choose the best answer for each question
+QUIZ_Q1: Which collection allows duplicate values? A) set; B) list; C) dict keys; D) frozen set
+QUIZ_Q2: What does a dot product of two equal-length vectors produce? A) A matrix; B) A scalar; C) A list; D) A string
+QUIZ_Q3: Which is immutable? A) list; B) dict; C) tuple; D) set
+QUIZ_Q4: What does len([1, 2, 2]) return? A) 1; B) 2; C) 3; D) Error
+QUIZ_Q5: Which keyword creates a virtual environment folder in this plan's setup? A) pip; B) venv; C) import; D) def
+QUIZ_A1: B) list
+QUIZ_A2: B) A scalar
+QUIZ_A3: C) tuple
+QUIZ_A4: C) 3
+QUIZ_A5: B) venv
 MONTHLY CLIMAX TASK: Build and publish a CLI calculator that uses NumPy for vector operations
 REWARD: Watch one favorite movie guilt-free after publishing the CLI project
 
@@ -186,25 +251,39 @@ WEEK 1 - Working with Data
 LEARN: Corey Schafer "Python Pandas Tutorial Part 1" on YouTube (30m)
 READ: Pandas "10 minutes to pandas" documentation (20m)
 TASK: Load a CSV and compute 5 summary stats with Pandas (45m)
+PRACTICAL EXAMPLE: Input: sales.csv with a revenue column; Output: a printed table of 5 summary stats for revenue
 WEEK 2 - HTTP & APIs
 LEARN: Corey Schafer "Python Requests Tutorial" on YouTube (25m)
 READ: MDN "HTTP overview" article (15m)
 TASK: Fetch data from a public API and print 5 normalized fields (40m)
+PRACTICAL EXAMPLE: Input: a GET request to a public JSON API; Output: 5 records with the same 5 normalized fields printed
 WEEK 3 - Build an API
 LEARN: FastAPI official "Tutorial - User Guide" first steps video by Bitfumes (30m)
 READ: FastAPI docs "First Steps" page (15m)
 TASK: Build a FastAPI endpoint that returns JSON from a local file (60m)
+PRACTICAL EXAMPLE: Input: GET /items in the browser; Output: a JSON response with status 200
 WEEK 4 - Testing & Errors
 LEARN: Corey Schafer "Python Unit Testing" on YouTube (30m)
 READ: FastAPI docs "Handling Errors" page (15m)
 TASK: Add input validation and 3 tests to your FastAPI endpoint (60m)
-QUIZ: Trace a request from route to handler to response and explain one status code
+PRACTICAL EXAMPLE: Input: a request missing a required field; Output: a 422 response and all 3 tests passing
+QUIZ: Monthly comprehension check - choose the best answer for each question
+QUIZ_Q1: What does a 200 status code mean? A) Created; B) Not found; C) OK; D) Server error
+QUIZ_Q2: Which method is best for creating a resource? A) GET; B) POST; C) DELETE; D) HEAD
+QUIZ_Q3: Where does a route handler usually live? A) In the CSS; B) In the route definition; C) In the CSV file; D) In requirements.txt
+QUIZ_Q4: What does JSON stand for? A) Java Standard Output Network; B) JavaScript Object Notation; C) Joint System Object Node; D) Serialized Text Only
+QUIZ_Q5: Which field type returns cleaned numeric stats best? A) Title string; B) Float; C) Boolean; D) URL
+QUIZ_A1: C) OK
+QUIZ_A2: B) POST
+QUIZ_A3: B) In the route definition
+QUIZ_A4: B) JavaScript Object Notation
+QUIZ_A5: B) Float
 MONTHLY CLIMAX TASK: Deploy a FastAPI app that serves cleaned public-API data
 REWARD: Order your favorite meal after the deployed app passes your 3 tests`
 
 const PROMPT_RULES = [
-  { icon: Layers, text: 'Each month has 4 WEEK blocks with LEARN, READ, TASK (or DRILL).' },
-  { icon: Zap, text: 'Each month ends with QUIZ, MONTHLY CLIMAX TASK, and REWARD.' },
+  { icon: Layers, text: 'Each week has LEARN, READ, TASK (or DRILL), and a PRACTICAL EXAMPLE line with concrete input/output.' },
+  { icon: Zap, text: 'Each month ends with QUIZ (5 QUIZ_Q multiple-choice questions + 5 QUIZ_A answers), MONTHLY CLIMAX TASK, and REWARD.' },
   { icon: Target, text: 'MONTH GOAL states the measurable outcome for the month.' },
   { icon: Info, text: 'No markdown, no bold, no bullets - plain lines only.' },
   { icon: CircleDot, text: 'Month and week numbers are sequential, starting at 1.' },
@@ -227,12 +306,17 @@ const AI_LINKS = [
 const spring = { type: 'spring', stiffness: 240, damping: 24 }
 
 /* ----------- PARSER HELPERS ----------- */
-const COUNT_LABELS = ['MONTH', 'WEEK', 'LEARN', 'READ', 'TASK', 'DRILL', 'QUIZ', 'CLIMAX', 'REWARD']
+function uid(p) { return `${p}-${Math.random().toString(36).slice(2, 8)}` }
+
+const COUNT_LABELS = ['MONTH', 'WEEK', 'LEARN', 'READ', 'TASK', 'DRILL', 'PRACTICAL', 'QUIZ', 'QUIZ_Q', 'QUIZ_A', 'CLIMAX', 'REWARD']
 
 function analyzePlan(text) {
   const lines = text.split('\n')
-  const counts = { MONTH: 0, WEEK: 0, LEARN: 0, READ: 0, TASK: 0, DRILL: 0, QUIZ: 0, CLIMAX: 0, REWARD: 0 }
+  const counts = { MONTH: 0, WEEK: 0, LEARN: 0, READ: 0, TASK: 0, DRILL: 0, PRACTICAL: 0, QUIZ: 0, QUIZ_Q: 0, QUIZ_A: 0, CLIMAX: 0, REWARD: 0 }
   const urlIssues = []
+  const quizIssues = []
+  const quizQuestions = []
+  const quizAnswers = []
   for (const raw of lines) {
     const line = raw.trim()
     const upper = line.toUpperCase()
@@ -240,6 +324,7 @@ function analyzePlan(text) {
     const urls = line.match(/https?:\/\/[^\s)]+/g) || []
     urls.forEach((u) => { if (!/^https?:\/\/.+/i.test(u)) urlIssues.push(u) })
     if (upper.startsWith('MONTH GOAL')) continue
+    if (upper.startsWith('PRACTICAL EXAMPLE') || upper.startsWith('EXAMPLE')) { counts.PRACTICAL++; continue }
     if (upper.startsWith('MONTHLY CLIMAX TASK') || upper.startsWith('CLIMAX TASK')) { counts.CLIMAX++; continue }
     if (upper.startsWith('MONTH ')) { counts.MONTH++; continue }
     if (upper.startsWith('WEEK ')) { counts.WEEK++; continue }
@@ -247,19 +332,39 @@ function analyzePlan(text) {
     if (upper.startsWith('READ')) { counts.READ++; continue }
     if (upper.startsWith('DRILL')) { counts.DRILL++; continue }
     if (upper.startsWith('TASK')) { counts.TASK++; continue }
+    if (upper.startsWith('QUIZ_Q')) {
+      counts.QUIZ_Q++
+      const m = line.match(/^QUIZ_Q\d*\s*[:-]\s*(.+)$/i)
+      quizQuestions.push(m?.[1] ?? line)
+      continue
+    }
+    if (upper.startsWith('QUIZ_A')) {
+      counts.QUIZ_A++
+      const m = line.match(/^QUIZ_A\d*\s*[:-]\s*(.+)$/i)
+      quizAnswers.push(m?.[1] ?? line)
+      continue
+    }
     if (upper.startsWith('QUIZ')) { counts.QUIZ++; continue }
     if (upper.startsWith('REWARD')) { counts.REWARD++; continue }
   }
+  quizAnswers.forEach((answer, i) => {
+    const question = quizQuestions[i]
+    const m = String(answer).match(/^\s*\(?([A-D])\)\s*(.+)$/i)
+    if (!question || !m) { quizIssues.push(i + 1); return }
+    const expected = `${m[1].toUpperCase()}) ${m[2].trim().replace(/;\s*$/, '')}`
+    if (!question.includes(expected)) quizIssues.push(i + 1)
+  })
   const months = counts.MONTH
   const actions = counts.TASK + counts.DRILL
   const expectedActions = months * 4
-  const complete = months > 0 && counts.WEEK >= months * 4 && actions >= expectedActions && counts.QUIZ >= months && counts.CLIMAX >= months && counts.REWARD >= months
-  const expectedTotal = months > 0 ? months * (4 + 4 + 4 + 4 + 1 + 1 + 1) : 1 // weeks + learn + read + action + quiz + climax + reward
-  const actualTotal = counts.WEEK + counts.LEARN + counts.READ + actions + counts.QUIZ + counts.CLIMAX + counts.REWARD
+  const complete = months > 0 && counts.WEEK >= months * 4 && actions >= expectedActions && counts.PRACTICAL >= expectedActions && counts.QUIZ >= months && counts.QUIZ_Q >= months * 5 && counts.QUIZ_A >= months * 5 && quizIssues.length === 0 && counts.CLIMAX >= months && counts.REWARD >= months
+  const expectedTotal = months > 0 ? months * (4 + 4 + 4 + 4 + 4 + 1 + 5 + 5 + 1 + 1) : 1 // weeks + learn + read + action + practical + quiz + quiz_q + quiz_a + climax + reward
+  const actualTotal = counts.WEEK + counts.LEARN + counts.READ + actions + counts.PRACTICAL + counts.QUIZ + counts.QUIZ_Q + counts.QUIZ_A + counts.CLIMAX + counts.REWARD
   return {
     counts, months, complete,
     actions,
     urlIssues,
+    quizIssues,
     charCount: text.length,
     lineCount: lines.filter((l) => l.trim()).length,
     canParse: text.length >= 50 && months > 0,
@@ -371,6 +476,8 @@ export default function ImportPage() {
   const months = draft?.duration ?? 6
   const level = draft?.level ?? 'Beginner'
   const category = draft?.category ?? 'Tech'
+  const context = draft?.context ?? ''
+  const outcome = draft?.outcome ?? ''
   const startMonth = typeof draft?.startMonth === 'number' ? draft.startMonth : null
   const startDay = typeof draft?.startDay === 'number' ? draft.startDay : null
   const MONTHS = ['January','February','March','April','May','June','July','August','September','October','November','December']
@@ -384,8 +491,8 @@ export default function ImportPage() {
   const textareaRef = useRef(null)
 
   const promptText = useMemo(
-    () => PROMPT_VARIANTS[variant].build(goalTitle, months, level),
-    [variant, goalTitle, months, level]
+    () => PROMPT_VARIANTS[variant].build(goalTitle, months, level, context, outcome),
+    [variant, goalTitle, months, level, context, outcome]
   )
   const stats = useMemo(() => analyzePlan(aiAnswer), [aiAnswer])
   const preview = useMemo(() => parsePreview(aiAnswer), [aiAnswer])
@@ -623,6 +730,7 @@ export default function ImportPage() {
             </motion.div>
 
           {stats.urlIssues?.length > 0 && <p className="text-[11px] text-amber-700 mt-1">Check links: {stats.urlIssues.length} possible malformed URL(s) detected.</p>}
+          {stats.quizIssues?.length > 0 && <p className="text-[11px] text-amber-700 mt-1">Check quiz answers: question(s) {stats.quizIssues.join(', ')} do not match their options verbatim.</p>}
 
             {/* Detected months */}
             {preview.length > 0 && (

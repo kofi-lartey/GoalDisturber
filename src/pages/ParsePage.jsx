@@ -10,19 +10,33 @@ WEEK 1 - Setup
 LEARN: Official getting-started tutorial (https://example.com/getting-started) (30m)
 READ: Official documentation intro (20m)
 TASK: Set up your workspace and complete the first exercise (45m)
+PRACTICAL EXAMPLE: Input: a fresh workspace; Output: the first exercise runs without setup errors
 WEEK 2 - Core Concepts
 LEARN: Beginner video lesson from a trusted channel (45m)
 READ: Beginner guide chapter on core concepts (20m)
 TASK: Practice the core concept with 5 small exercises (45m)
+PRACTICAL EXAMPLE: Input: exercises 1 to 5 from the guide; Output: all 5 exercises completed and checked
 WEEK 3 - Applied Practice
 LEARN: Hands-on walkthrough video (45m)
 READ: How-to article from official docs (20m)
 TASK: Build a small working example from scratch (60m)
+PRACTICAL EXAMPLE: Input: a one-paragraph example spec; Output: a small working example built from scratch
 WEEK 4 - Review
 LEARN: Summary/crash-course video (30m)
 READ: Cheat sheet or reference page (15m)
 TASK: Refactor and document your small example (45m)
-QUIZ: Explain the 3 core concepts from this month in your own words
+PRACTICAL EXAMPLE: Input: the Week 3 example; Output: a refactored, documented version of it
+QUIZ: Monthly comprehension check - choose the best answer for each question
+QUIZ_Q1: What should exist before you start the first exercise? A) A finished project; B) A working setup; C) A deployed app; D) A payment plan
+QUIZ_Q2: Which items should name the exact section to complete? A) LEARN and READ; B) REWARD; C) QUIZ; D) CLIMAX
+QUIZ_Q3: What makes a practice task checkable? A) A vague topic; B) A long description; C) A concrete mini-deliverable; D) A favorite video
+QUIZ_Q4: What should a PRACTICAL EXAMPLE show? A) A slogan; B) A due date; C) A reward; D) Input and expected output
+QUIZ_Q5: When should the climax task happen? A) Before Week 1; B) After Weeks 1-4 combine into one project; C) Instead of practice; D) Only next year
+QUIZ_A1: B) A working setup
+QUIZ_A2: A) LEARN and READ
+QUIZ_A3: C) A concrete mini-deliverable
+QUIZ_A4: D) Input and expected output
+QUIZ_A5: B) After Weeks 1-4 combine into one project
 MONTHLY CLIMAX TASK: Ship a small public project that combines weeks 1-4
 REWARD: Take a favorite guilt-free break after shipping the project`
 

@@ -5,7 +5,8 @@ import { Sidebar, TopNav } from '../components/dashboard'
 import { Link, useSearchParams } from 'react-router-dom'
 import { useTheme } from '../context/ThemeContext'
 import { curricula } from '../data/curriculum.ai-ml'
-import { useCurriculumProgress, getMonthById, getCurriculumById } from '../hooks/useCurriculumProgress'
+import { useCurriculumProgress, getMonthById } from '../hooks/useCurriculumProgress'
+import { useResolvedCurriculum } from '../hooks/useResolvedCurriculum'
 import { ProgressBar, ProgressRing } from '../components/curriculum/Progress'
 import { SmartLink } from '../components/curriculum/SmartLink'
 import { TypeBadge } from '../components/curriculum/TypeBadge'
@@ -18,24 +19,41 @@ export default function CourseModulePage({ monthId: monthIdProp, curriculumId: c
   const monthId = monthIdProp || searchParams.get('month') || 'm1'
   const curriculumId = curriculumIdProp || searchParams.get('curriculum') || ''
   const { isDark } = useTheme()
-  const { curriculum, month } = useMemo(() => getMonthById(monthId || 'm1', curriculumId), [monthId, curriculumId])
-  const { isDone, toggle, monthProgress, claimReward } = useCurriculumProgress(curriculum)
+  const { curriculum: resolvedCurriculum, loading: curriculumLoading, error: curriculumError, isDbGoal, goalId } = useResolvedCurriculum(curriculumId)
+  const { curriculum, month } = useMemo(() => (resolvedCurriculum ? getMonthById(monthId || 'm1', curriculumId, resolvedCurriculum) : { curriculum: null, month: null }), [resolvedCurriculum, monthId, curriculumId])
+  const { isDone, toggle, monthProgress, claimReward } = useCurriculumProgress(curriculum || { id: 'none', months: [] }, isDbGoal ? goalId : null)
   const mp = monthProgress(month)
 
   const defaultWeek = useMemo(() => {
-    const found = month.weeks.find((w) => w.resources.some((r) => !isDone(r.id)))
-    return found?.id || month.weeks[0]?.id
+    const found = month?.weeks?.find((w) => w.resources.some((r) => !isDone(r.id)))
+    return found?.id || month?.weeks?.[0]?.id
   }, [month, isDone])
   const [weekId, setWeekId] = useState(defaultWeek)
-  useEffect(() => { setWeekId(defaultWeek) }, [defaultWeek, month.id])
+  useEffect(() => { setWeekId(defaultWeek) }, [defaultWeek, month?.id])
 
-  const week = month.weeks.find((w) => w.id === weekId) || month.weeks[0]
-  const learn = week.resources.filter((r) => r.type === 'learn')
-  const read = week.resources.filter((r) => r.type === 'read')
-  const task = week.resources.filter((r) => r.type === 'task')
+  const week = month?.weeks?.find((w) => w.id === weekId) || month?.weeks?.[0]
+  const learn = week?.resources.filter((r) => r.type === 'learn') || []
+  const read = week?.resources.filter((r) => r.type === 'read') || []
+  const task = week?.resources.filter((r) => r.type === 'task') || []
 
   const handleClaim = () => {
     claimReward(month)
+  }
+
+  if (curriculumLoading) {
+    return <div className={'min-h-screen w-full flex items-center justify-center ' + (isDark ? 'dark' : '')}><p className="text-body-md text-light-on-surface-variant dark:text-dark-on-surface-variant">Loading your goal…</p></div>
+  }
+
+  if (!curriculum || !month) {
+    return (
+      <div className={'min-h-screen w-full flex items-center justify-center ' + (isDark ? 'dark' : '')}>
+        <div className="text-center max-w-md px-4">
+          <h1 className="font-headline text-2xl text-charcoal dark:text-dark-on-surface">Curriculum not found</h1>
+          <p className="mt-2 text-label-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">{curriculumError || 'This goal could not be found.'}</p>
+          <Link to="/goals" className="mt-5 inline-flex items-center gap-2 rounded-full bg-electric-indigo px-4 py-2.5 font-headline text-label-sm text-white">Back to your goals</Link>
+        </div>
+      </div>
+    )
   }
 
   return (

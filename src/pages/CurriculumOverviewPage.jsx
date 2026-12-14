@@ -7,7 +7,8 @@ import { Link, useSearchParams } from 'react-router-dom'
 const MotionLink = motion.create(Link)
 import { useTheme } from '../context/ThemeContext'
 import { curricula } from '../data/curriculum.ai-ml'
-import { useCurriculumProgress, getCurriculumById } from '../hooks/useCurriculumProgress'
+import { useCurriculumProgress } from '../hooks/useCurriculumProgress'
+import { useResolvedCurriculum } from '../hooks/useResolvedCurriculum'
 import { ProgressBar, ProgressRing, StatPill } from '../components/curriculum/Progress'
 import { getSavedCurriculum, SAVED_CURRICULUM_ID } from '../utils/savedCurriculum'
 
@@ -17,11 +18,10 @@ export default function CurriculumOverviewPage({ curriculumId: curriculumIdProp 
   const curriculumId = curriculumIdProp || searchParams.get('curriculum') || ''
 
   const savedCurriculum = useMemo(() => getSavedCurriculum(), [])
-  const curriculum = useMemo(() => {
-    if (curriculumId === SAVED_CURRICULUM_ID) return savedCurriculum
-    return getCurriculumById(curriculumId)
-  }, [curriculumId, savedCurriculum])
-  const { monthProgress, curriculumProgress } = useCurriculumProgress(curriculum || { id: 'none', months: [] })
+  // Handles all three kinds of ?curriculum= value: 'saved', a static demo id,
+  // and a backend goal _id (fetched via GET /goals/:id). See useResolvedCurriculum.
+  const { curriculum, loading: curriculumLoading, error: curriculumError, isDbGoal, goalId } = useResolvedCurriculum(curriculumId)
+  const { monthProgress, curriculumProgress } = useCurriculumProgress(curriculum || { id: 'none', months: [] }, isDbGoal ? goalId : null)
   const overall = curriculum ? curriculumProgress(curriculum) : { total: 0, done: 0, pct: 0, rewards: 0, rewardsTotal: 0, monthsDone: 0, monthsTotal: 0 }
 
   const nextMonth = useMemo(() => {
@@ -29,13 +29,23 @@ export default function CurriculumOverviewPage({ curriculumId: curriculumIdProp 
     return curriculum.months.find((m) => monthProgress(m).pct < 100) || curriculum.months[curriculum.months.length - 1]
   }, [monthProgress, curriculum])
 
+  if (curriculumLoading) {
+    return (
+      <div className="space-y-6">
+        <div className="rounded-2xl border border-hairline dark:border-dark-outline bg-light-surface dark:bg-dark-surface p-6">
+          <p className="text-body-md text-light-on-surface-variant dark:text-dark-on-surface-variant">Loading your goal…</p>
+        </div>
+      </div>
+    )
+  }
+
   if (!curriculum) {
     return (
       <div className="space-y-6">
         <div className="rounded-2xl border border-hairline dark:border-dark-outline bg-light-surface dark:bg-dark-surface p-6">
-          <h1 className="font-headline text-2xl font-semibold text-charcoal dark:text-dark-on-surface">No saved goal found</h1>
-          <p className="mt-2 text-body-md text-light-on-surface-variant dark:text-dark-on-surface-variant">Create and save a goal first, then open it here.</p>
-          <Link to="/describe" className="mt-4 inline-flex items-center gap-2 rounded-full bg-electric-indigo px-4 py-2 font-headline text-label-sm text-white">Create a goal</Link>
+          <h1 className="font-headline text-2xl font-semibold text-charcoal dark:text-dark-on-surface">Curriculum not found</h1>
+          <p className="mt-2 text-body-md text-light-on-surface-variant dark:text-dark-on-surface-variant">{curriculumError || 'This goal could not be found. Create and save a goal first, then open it here.'}</p>
+          <Link to="/goals" className="mt-4 inline-flex items-center gap-2 rounded-full bg-electric-indigo px-4 py-2 font-headline text-label-sm text-white">Back to your goals</Link>
         </div>
       </div>
     )
@@ -57,7 +67,7 @@ export default function CurriculumOverviewPage({ curriculumId: curriculumIdProp 
               </div>
               <h1 className="mt-2 font-headline text-2xl sm:text-3xl font-semibold text-charcoal dark:text-dark-on-surface">
                 {curriculum.title}
-                {curriculum.id !== SAVED_CURRICULUM_ID && <span className="ml-2 align-middle rounded-full bg-amber-100 px-2.5 py-1 text-[11px] font-headline uppercase tracking-wide text-amber-700">Demo</span>}
+                {curriculum.id !== SAVED_CURRICULUM_ID && !isDbGoal && <span className="ml-2 align-middle rounded-full bg-amber-100 px-2.5 py-1 text-[11px] font-headline uppercase tracking-wide text-amber-700">Demo</span>}
               </h1>
               <p className="mt-1 text-body-md text-light-on-surface-variant dark:text-dark-on-surface-variant">{curriculum.subtitle}</p>
               <p className="mt-3 max-w-2xl text-label-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">

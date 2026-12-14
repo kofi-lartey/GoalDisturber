@@ -22,24 +22,29 @@ function saveAnswers(v) {
 
 export function monthItems(month) {
   const items = []
-  for (const w of month.weeks) {
-    for (const r of w.resources) items.push({ ...r, week: w.number, weekTitle: w.title })
+  if (!month) return items
+  for (const w of month.weeks || []) {
+    for (const r of w.resources || []) items.push({ ...r, week: w.number, weekTitle: w.title })
   }
-  items.push({ id: month.quiz.id, type: 'quiz', kind: 'quiz', title: month.quiz.title, source: 'Self-check', durationMin: null, meta: month.quiz })
-  items.push({ id: month.climaxTask.id, type: 'climax', kind: 'project', title: month.climaxTask.title, source: 'Monthly climax', durationMin: null, meta: month.climaxTask })
+  if (month.quiz?.id) items.push({ id: month.quiz.id, type: 'quiz', kind: 'quiz', title: month.quiz.title, source: 'Self-check', durationMin: null, meta: month.quiz })
+  if (month.climaxTask?.id) items.push({ id: month.climaxTask.id, type: 'climax', kind: 'project', title: month.climaxTask.title, source: 'Monthly climax', durationMin: null, meta: month.climaxTask })
   return items
 }
 
 export function getCurriculumById(curriculumId) {
-  if (curriculumId === SAVED_CURRICULUM_ID) return getSavedCurriculum() || defaultCurriculum
+  if (curriculumId === SAVED_CURRICULUM_ID) return getSavedCurriculum()
   const found = curricula.find((c) => c.id === curriculumId)
   if (found) return found
   if (!curriculumId) return getSavedCurriculum() || defaultCurriculum
-  return getSavedCurriculum() || defaultCurriculum
+  // Unknown non-empty id (e.g. a backend goal _id): NOT resolvable synchronously.
+  // Callers must use useResolvedCurriculum() to fetch it. Previously this fell
+  // through to the saved/demo curriculum, which is why clicking a DB goal on
+  // the Goals page showed the default demo curriculum instead of that goal.
+  return null
 }
 
-export function getMonthById(monthId, curriculumId) {
-  const cur = curriculumId ? getCurriculumById(curriculumId) : (curricula.find((c) => c.months.some((m) => m.id === monthId)) || getSavedCurriculum() || defaultCurriculum)
+export function getMonthById(monthId, curriculumId, curriculumOverride = null) {
+  const cur = curriculumOverride || (curriculumId ? getCurriculumById(curriculumId) : (curricula.find((c) => c.months.some((m) => m.id === monthId)) || getSavedCurriculum() || defaultCurriculum))
   if (!cur) return { curriculum: null, month: null }
   return { curriculum: cur, month: cur.months.find((m) => m.id === monthId) || cur.months[0] || null }
 }
@@ -197,9 +202,9 @@ export function useCurriculumProgress(activeCurriculum = defaultCurriculum, goal
     const total = items.length
     const done = items.filter((i) => !!map[i.id]).length
     const pct = total ? Math.round((done / total) * 100) : 0
-    const climaxDone = !!map[month.climaxTask.id]
+    const climaxDone = month?.climaxTask ? !!map[month.climaxTask.id] : false
     const rewardUnlocked = climaxDone
-    const rewardClaimed = !!map[month.reward.id + ':claimed']
+    const rewardClaimed = month?.reward ? !!map[month.reward.id + ':claimed'] : false
     return { total, done, pct, climaxDone, rewardUnlocked, rewardClaimed }
   }, [map])
 

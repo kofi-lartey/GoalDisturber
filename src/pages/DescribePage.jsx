@@ -45,25 +45,27 @@ function estimateEndLabel(months, startMonth, startDay) {
 function daysInMonth(monthIndex) {
   return new Date(2024, monthIndex + 1, 0).getDate()
 }
-function buildPromptPreview(goalTitle, months, level) {
+function buildPromptPreview(goalTitle, months, level, context = '', outcome = '') {
   const goal = goalTitle.trim() || 'your goal'
   return `Act as an expert career coach and mentor.
 
 I want to become: ${goal}
 Timeframe: ${months} months
 My current level: ${level}
+Starting point: ${context?.trim() || 'Not specified. Assume the conservative case for the stated level and pick mainstream beginner-friendly defaults for stack, tools, and session length.'}
+Success looks like: ${outcome?.trim() || 'Not specified. Choose one concrete, publishable finish line that is realistic within the timeframe.'}
 
 Create a ${months}-month step-by-step plan. For EACH month expand into a detailed weekly breakdown.
 
 For EACH month use this EXACT structure:
 MONTH X - Month Title
 MONTH GOAL: One sentence outcome
-WEEK 1-4: each with LEARN, READ, TASK (named resource + time estimate)
-QUIZ: One test that proves the month's material
+WEEK 1-4: each with LEARN, READ, TASK (named resource + time estimate), and PRACTICAL EXAMPLE (concrete input/output or mini-deliverable) on its own line
+QUIZ: Monthly comprehension check, then exactly 5 lines QUIZ_Q1 to QUIZ_Q5, each one multiple-choice question with 4 options formatted: question A) option; B) option; C) option; D) option - followed by exactly 5 lines QUIZ_A1 to QUIZ_A5, each formatted: <letter>) <correct option text copied verbatim>. Put all QUIZ_Q lines first, then all QUIZ_A lines. Never put the answer inside a QUIZ_Q line. Multiple-choice only, no short-answer questions.
 MONTHLY CLIMAX TASK: One larger real project combining all 4 weeks
 REWARD: One tangible reward claimed only after the climax task
 
-Rules: 4 WEEK blocks per month, real named resources, checkable tasks, no markdown/bullets. Include a direct working resource URL in parentheses after each named LEARN/READ item when available (e.g. (https://youtube.com/watch?v=...)). Verify each URL works and is not a broken/search-only link when a direct resource exists. Prefer recent videos/resources (within last 2 years; if unavailable, within 3 years, then older). Start with "MONTH 1 -".`
+Rules: 4 WEEK blocks per month, real named resources, checkable tasks, no markdown/bullets. Include a direct canonical URL in parentheses after each named LEARN/READ item only when you know it confidently (e.g. (https://youtube.com/watch?v=...)); never invent a URL or guess a video ID, and omit the URL rather than fabricate one. For every LEARN item name the exact lesson, section, chapter, or timestamp range for this week; for every READ item name the exact chapter or section (and page range for books/PDFs). Prefer recent videos/resources (within last 2 years; if unavailable, within 3 years, then older). Do not claim links were HTTP-checked; links are validated after the answer is pasted back. Start with "MONTH 1 -".`
 }
 function loadDraft() {
   try {
@@ -193,7 +195,7 @@ export default function DescribePage() {
     return () => window.removeEventListener('keydown', handler)
   }, [goalError, startDateError, continueToImport])
 
-  const promptPreview = buildPromptPreview(goalTitle, duration, level)
+  const promptPreview = buildPromptPreview(goalTitle, duration, level, context, outcome)
   const endLabel = estimateEndLabel(duration, startMonth, startDay)
   const startLabel = `${MONTHS[startMonth]} ${startDay}`
 

@@ -1,10 +1,44 @@
 import { useState } from 'react'
-import { Target, CheckCircle2, Circle, ChevronDown, ChevronUp } from 'lucide-react'
+import { Target, CheckCircle2, Circle, Check, X, RotateCcw, Send } from 'lucide-react'
+import { normalizeQuizQuestions } from '../../utils/quiz'
+
+const PASS_RATIO = 0.8
 
 export function QuizCard({ quiz, done, onToggle }) {
-  const [open, setOpen] = useState(false)
-  const [showAnswers, setShowAnswers] = useState(false)
-  const questions = Array.isArray(quiz?.questions) ? quiz.questions : []
+  const questions = normalizeQuizQuestions(quiz?.questions || [], quiz?.answers || [])
+  const hasQuestions = questions.length > 0
+  const hasAnswers = questions.some((q) => q.answer)
+  const [selected, setSelected] = useState({})
+  const [graded, setGraded] = useState(false)
+  const [revealed, setRevealed] = useState(false)
+  const [autoPassedFor, setAutoPassedFor] = useState(null)
+  const [prevQuizId, setPrevQuizId] = useState(quiz?.id)
+
+  if (quiz?.id !== prevQuizId) {
+    setPrevQuizId(quiz?.id)
+    setSelected({})
+    setGraded(false)
+    setRevealed(false)
+    setAutoPassedFor(null)
+  }
+
+  const answeredCount = questions.filter((q, i) => selected[i] != null).length
+  const allAnswered = hasQuestions && answeredCount === questions.length
+  const score = questions.reduce((n, q, i) => n + (q.answer && selected[i] === q.answer ? 1 : 0), 0)
+  const passed = hasQuestions && questions.length > 0 && score / questions.length >= PASS_RATIO
+
+  const handleGrade = () => {
+    setGraded(true)
+    if (passed && !done && autoPassedFor !== quiz?.id) {
+      setAutoPassedFor(quiz?.id)
+      onToggle()
+    }
+  }
+
+  const handleRetake = () => {
+    setSelected({})
+    setGraded(false)
+  }
 
   return (
     <div className={`rounded-2xl border p-4 sm:p-5 ${done ? 'border-amber-300 bg-amber-50/60 dark:border-amber-500/40 dark:bg-amber-500/10' : 'border-hairline bg-light-surface dark:border-dark-outline dark:bg-dark-surface'}`}>
@@ -19,30 +53,85 @@ export function QuizCard({ quiz, done, onToggle }) {
       </div>
       <p className="mt-3 text-label-sm leading-relaxed text-light-on-surface-variant dark:text-dark-on-surface-variant">{quiz.prompt}</p>
 
-      {questions.length > 0 && (
-        <div className="mt-3">
-          <button type="button" onClick={() => setOpen(v => !v)} className="inline-flex items-center gap-1 text-label-xs font-headline text-amber-700 dark:text-amber-300 hover:underline">
-            {open ? <ChevronUp className="h-3.5 w-3.5" /> : <ChevronDown className="h-3.5 w-3.5" />}
-            {open ? 'Hide objective questions' : `Show objective questions (${questions.length})`}
+      {hasQuestions && hasAnswers && (
+        <div className="mt-3 space-y-4">
+          {questions.map((q, i) => {
+            const isCorrect = graded && selected[i] === q.answer
+            const isWrong = graded && selected[i] != null && selected[i] !== q.answer
+            return (
+              <div key={i} className={`rounded-lg border p-3 ${graded ? (isCorrect ? 'border-emerald-300 bg-emerald-50/60 dark:border-emerald-500/40 dark:bg-emerald-500/10' : isWrong ? 'border-red-300 bg-red-50/60 dark:border-red-500/40 dark:bg-red-500/10' : 'border-hairline dark:border-dark-outline') : 'border-amber-200/70 bg-white/70 dark:border-amber-500/20 dark:bg-dark-surface-variant/40'}`}>
+                <p className="flex items-start gap-2 text-label-sm font-medium text-charcoal dark:text-dark-on-surface">
+                  <span className="flex-1">{i + 1}. {q.question}</span>
+                  {graded && (isCorrect
+                    ? <span className="inline-flex shrink-0 items-center gap-1 text-[11px] font-headline text-emerald-700 dark:text-emerald-300"><Check className="h-3.5 w-3.5" /> Correct</span>
+                    : <span className="inline-flex shrink-0 items-center gap-1 text-[11px] font-headline text-red-600 dark:text-red-300"><X className="h-3.5 w-3.5" /> Incorrect</span>)}
+                </p>
+                {Array.isArray(q.options) && q.options.length > 0 ? (
+                  <div className="mt-2 space-y-1.5">
+                    {q.options.map((opt) => {
+                      const isSelected = selected[i] === opt
+                      const isAnswer = graded && opt === q.answer
+                      return (
+                        <label key={opt} className={`flex cursor-pointer items-center gap-2 rounded-md px-2 py-1.5 text-[12px] transition ${isAnswer ? 'bg-emerald-100 font-medium text-emerald-800 dark:bg-emerald-500/20 dark:text-emerald-200' : isWrong && isSelected ? 'bg-red-100 text-red-700 dark:bg-red-500/20 dark:text-red-200' : isSelected ? 'bg-amber-100/80 text-charcoal dark:bg-amber-500/20 dark:text-dark-on-surface' : 'text-light-on-surface-variant hover:bg-black/5 dark:text-dark-on-surface-variant dark:hover:bg-white/5'} ${graded ? 'cursor-default' : ''}`}>
+                          <input
+                            type="radio"
+                            name={`quiz-${quiz.id}-${i}`}
+                            checked={isSelected}
+                            disabled={graded}
+                            onChange={() => setSelected((prev) => ({ ...prev, [i]: opt }))}
+                            className="h-3.5 w-3.5 shrink-0 accent-amber-500"
+                          />
+                          <span>{opt}</span>
+                        </label>
+                      )
+                    })}
+                  </div>
+                ) : (
+                  <p className="mt-1 text-[12px] text-light-on-surface-variant dark:text-dark-on-surface-variant">No options were provided for this question.</p>
+                )}
+                {graded && q.answer && <p className="mt-2 text-[11px] text-emerald-700 dark:text-emerald-300">Answer: {q.answer}</p>}
+              </div>
+            )
+          })}
+
+          {!graded ? (
+            <button
+              type="button"
+              onClick={handleGrade}
+              disabled={!allAnswered}
+              className="inline-flex w-full items-center justify-center gap-2 rounded-full bg-amber-500 px-4 py-2.5 font-headline text-label-sm text-white transition hover:bg-amber-600 disabled:cursor-not-allowed disabled:opacity-50"
+            >
+              <Send className="h-4 w-4" /> Grade my answers ({answeredCount}/{questions.length})
+            </button>
+          ) : (
+            <div className={`rounded-lg px-3 py-2.5 text-center ${passed ? 'bg-emerald-100 text-emerald-800 dark:bg-emerald-500/20 dark:text-emerald-200' : 'bg-red-100 text-red-700 dark:bg-red-500/20 dark:text-red-200'}`}>
+              <p className="font-headline text-label-sm">Score: {score}/{questions.length} ({Math.round((score / questions.length) * 100)}%) — {passed ? 'Passed' : 'Not passed yet'}</p>
+              <button type="button" onClick={handleRetake} className="mt-1.5 inline-flex items-center gap-1 text-[11px] font-headline hover:underline"><RotateCcw className="h-3 w-3" /> Retake quiz</button>
+            </div>
+          )}
+        </div>
+      )}
+
+      {hasQuestions && !hasAnswers && (
+        <div className="mt-3 space-y-3 rounded-lg border border-amber-200/70 bg-white/70 p-3 dark:border-amber-500/20 dark:bg-dark-surface-variant/40">
+          {questions.map((q, i) => (
+            <div key={i}>
+              <p className="text-label-sm font-medium text-charcoal dark:text-dark-on-surface">{i + 1}. {q.question}</p>
+              {Array.isArray(q.options) && q.options.length > 0 && (
+                <ul className="mt-1 space-y-1 pl-1">
+                  {q.options.map((opt) => (
+                    <li key={opt} className="text-[12px] text-light-on-surface-variant dark:text-dark-on-surface-variant">{opt}</li>
+                  ))}
+                </ul>
+              )}
+            </div>
+          ))}
+          <button type="button" onClick={() => setRevealed((v) => !v)} className="text-[11px] font-headline text-electric-indigo hover:underline">
+            {revealed ? 'Hide answers' : 'Reveal answers'}
           </button>
-          {open && (
-            <div className="mt-2 space-y-3 rounded-lg border border-amber-200/70 dark:border-amber-500/20 bg-white/70 dark:bg-dark-surface-variant/40 p-3">
-              {questions.map((q, i) => (
-                <div key={i}>
-                  <p className="text-label-sm font-medium text-charcoal dark:text-dark-on-surface">{i + 1}. {q.question}</p>
-                  {Array.isArray(q.options) && (
-                    <ul className="mt-1 space-y-1 pl-1">
-                      {q.options.map((opt, idx) => (
-                        <li key={idx} className={`text-[12px] ${showAnswers && q.answer === opt ? 'text-emerald-700 dark:text-emerald-300 font-medium' : 'text-light-on-surface-variant dark:text-dark-on-surface-variant'}`}>{opt}</li>
-                      ))}
-                    </ul>
-                  )}
-                  {showAnswers && q.answer && <p className="mt-1 text-[11px] text-emerald-700 dark:text-emerald-300">Answer: {q.answer}</p>}
-                </div>
-              ))}
-              <button type="button" onClick={() => setShowAnswers(v => !v)} className="text-[11px] font-headline text-electric-indigo hover:underline">
-                {showAnswers ? 'Hide answers' : 'Reveal answers'}
-              </button>
+          {revealed && questions.some((q) => q.answer) && (
+            <div className="space-y-1">
+              {questions.map((q, i) => q.answer ? <p key={i} className="text-[11px] text-emerald-700 dark:text-emerald-300">{i + 1}. Answer: {q.answer}</p> : null)}
             </div>
           )}
         </div>
@@ -52,14 +141,16 @@ export function QuizCard({ quiz, done, onToggle }) {
         <p className="text-[11px] font-semibold uppercase tracking-wide text-light-on-surface-variant dark:text-dark-on-surface-variant">Pass criteria</p>
         <p className="mt-0.5 text-label-sm text-charcoal dark:text-dark-on-surface">{quiz.pass}</p>
       </div>
-      <button
-        type="button"
-        onClick={onToggle}
-        className={`mt-4 inline-flex w-full items-center justify-center gap-2 rounded-full px-4 py-2.5 font-headline text-label-sm transition ${done ? 'bg-amber-100 text-amber-700 hover:bg-amber-200 dark:bg-amber-500/20 dark:text-amber-200' : 'bg-amber-500 text-white hover:bg-amber-600'}`}
-        aria-pressed={done}
-      >
-        {done ? <><CheckCircle2 className="h-4 w-4" /> Passed (undo)</> : <><Circle className="h-4 w-4" /> Mark quiz as passed</>}
-      </button>
+      {(!hasQuestions || !hasAnswers) && (
+        <button
+          type="button"
+          onClick={onToggle}
+          className={`mt-4 inline-flex w-full items-center justify-center gap-2 rounded-full px-4 py-2.5 font-headline text-label-sm transition ${done ? 'bg-amber-100 text-amber-700 hover:bg-amber-200 dark:bg-amber-500/20 dark:text-amber-200' : 'bg-amber-500 text-white hover:bg-amber-600'}`}
+          aria-pressed={done}
+        >
+          {done ? <><CheckCircle2 className="h-4 w-4" /> Passed (undo)</> : <><Circle className="h-4 w-4" /> Mark quiz as passed</>}
+        </button>
+      )}
     </div>
   )
 }

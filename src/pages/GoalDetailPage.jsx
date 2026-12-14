@@ -11,7 +11,8 @@ import { useTheme } from '../context/ThemeContext'
 import { useAuth } from '../context/AuthContext'
 import { curricula } from '../data/curriculum.ai-ml'
 import { ALL_GOAL_WALL_GOALS as GOALS, createGoalFromUserData } from '../data/goals.unified'
-import { useCurriculumProgress, getCurriculumById } from '../hooks/useCurriculumProgress'
+import { useCurriculumProgress } from '../hooks/useCurriculumProgress'
+import { useResolvedCurriculum } from '../hooks/useResolvedCurriculum'
 import { flattenIncomplete } from '../utils/goalInsights'
 import { ProgressBar, ProgressRing } from '../components/curriculum/Progress'
 import { SmartLink } from '../components/curriculum/SmartLink'
@@ -62,7 +63,8 @@ export default function GoalDetailPage({ goalId: goalIdProp, curriculumId: curri
   const allGoals = useMemo(() => { const list = [...GOALS, ...curriculumGoals]; if (savedGoal) list.unshift(savedGoal); return list }, [savedGoal])
   const rawGoal = useMemo(() => allGoals.find((g) => String(g.id) === String(goalId)) || allGoals[0] || null, [allGoals, goalId])
   const resolvedCurriculumId = curriculumId || rawGoal?.curriculumId || null
-  const curriculum = useMemo(() => (resolvedCurriculumId ? getCurriculumById(resolvedCurriculumId) : null), [resolvedCurriculumId])
+  const { curriculum: fetchedCurriculum } = useResolvedCurriculum(resolvedCurriculumId || '')
+  const curriculum = resolvedCurriculumId ? fetchedCurriculum : null
   const progressHook = useCurriculumProgress(curriculum || undefined)
   const monthProgress = progressHook.monthProgress
   const curriculumProgress = progressHook.curriculumProgress

@@ -6,6 +6,7 @@ import { Link, useSearchParams } from 'react-router-dom'
 import { useTheme } from '../context/ThemeContext'
 import { curricula } from '../data/curriculum.ai-ml'
 import { useCurriculumProgress, getMonthById, monthItems } from '../hooks/useCurriculumProgress'
+import { useResolvedCurriculum } from '../hooks/useResolvedCurriculum'
 import { ProgressBar, ProgressRing } from '../components/curriculum/Progress'
 import { SmartLink } from '../components/curriculum/SmartLink'
 import { TypeBadge } from '../components/curriculum/TypeBadge'
@@ -25,13 +26,15 @@ export default function MonthlyChecklistPage({ monthId: monthIdProp, curriculumI
   const monthId = monthIdProp || searchParams.get('month') || 'm1'
   const curriculumId = curriculumIdProp || searchParams.get('curriculum') || ''
   const { isDark } = useTheme()
-  const { curriculum, month } = useMemo(() => getMonthById(monthId || 'm1', curriculumId), [monthId, curriculumId])
-  const { isDone, toggle, monthProgress, claimReward, getAnswer, addAnswerLink, removeAnswerLink, uploadAnswerFiles, removeAnswerFile, saveAnswer } = useCurriculumProgress(curriculum)
+  const { curriculum: resolvedCurriculum, loading: curriculumLoading, error: curriculumError, isDbGoal, goalId } = useResolvedCurriculum(curriculumId)
+  const { curriculum, month } = useMemo(() => (resolvedCurriculum ? getMonthById(monthId || 'm1', curriculumId, resolvedCurriculum) : { curriculum: null, month: null }), [resolvedCurriculum, monthId, curriculumId])
+  const { isDone, toggle, monthProgress, claimReward, getAnswer, addAnswerLink, removeAnswerLink, uploadAnswerFiles, removeAnswerFile, saveAnswer } = useCurriculumProgress(curriculum || { id: 'none', months: [] }, isDbGoal ? goalId : null)
   const mp = monthProgress(month)
   const [filter, setFilter] = useState('all')
   const [expanded, setExpanded] = useState({})
 
   const groups = useMemo(() => {
+    if (!month) return []
     const g = month.weeks.map((w) => ({
       id: w.id,
       label: `Week ${w.number} - ${w.title}`,
@@ -57,6 +60,22 @@ export default function MonthlyChecklistPage({ monthId: monthIdProp, curriculumI
   const visibleDone = visibleItems.filter((i) => isDone(i.id)).length
 
   const toggleExpand = (id) => setExpanded((p) => ({ ...p, [id]: !p[id] }))
+
+  if (curriculumLoading) {
+    return <div className={'min-h-screen w-full flex items-center justify-center ' + (isDark ? 'dark' : '')}><p className="text-body-md text-light-on-surface-variant dark:text-dark-on-surface-variant">Loading your goal…</p></div>
+  }
+
+  if (!curriculum || !month) {
+    return (
+      <div className={'min-h-screen w-full flex items-center justify-center ' + (isDark ? 'dark' : '')}>
+        <div className="text-center max-w-md px-4">
+          <h1 className="font-headline text-2xl text-charcoal dark:text-dark-on-surface">Curriculum not found</h1>
+          <p className="mt-2 text-label-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">{curriculumError || 'This goal could not be found.'}</p>
+          <Link to="/goals" className="mt-5 inline-flex items-center gap-2 rounded-full bg-electric-indigo px-4 py-2.5 font-headline text-label-sm text-white">Back to your goals</Link>
+        </div>
+      </div>
+    )
+  }
 
   return (
     <div className={`h-screen w-full flex flex-col lg:flex-row overflow-hidden bg-shell-surface dark:bg-dark-surface-variant text-charcoal dark:text-dark-on-surface font-body antialiased ${isDark ? 'dark' : ''}`} style={{ colorScheme: isDark ? 'dark' : 'light' }}>
@@ -194,6 +213,17 @@ export default function MonthlyChecklistPage({ monthId: monthIdProp, curriculumI
         </div>
         </div>
       </div>
+    </div>
+  )
+}
+
+function MilestoneRow({ label, hit, accent }) {
+  return (
+    <div className="flex items-center gap-2.5">
+      <span className={'flex h-5 w-5 shrink-0 items-center justify-center rounded-full ' + (hit ? (accent === 'fuchsia' ? 'bg-fuchsia-500 text-white' : 'bg-emerald-500 text-white') : 'border border-hairline dark:border-dark-outline text-transparent')}>
+        <CheckCircle2 className="h-3 w-3" />
+      </span>
+      <span className={'text-label-sm ' + (hit ? 'text-charcoal dark:text-dark-on-surface' : 'text-light-on-surface-variant dark:text-dark-on-surface-variant')}>{label}</span>
     </div>
   )
 }
