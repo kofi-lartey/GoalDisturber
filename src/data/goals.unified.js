@@ -90,7 +90,10 @@ export const CATEGORY_IMAGES = {
  * @property {string} category - Category key (e.g., "Tech")
  * @property {string} categoryLabel - Display label (e.g., "ACTIVE GOAL · TECH")
  * @property {string} goalTitle - Goal title (e.g., "Become an AI Engineer")
- * @property {string} task - Current task description
+ * @property {string} author - Author display name
+ * @property {number} durationMonths - Total goal duration in months
+ * @property {number} currentMonth - Current month on the goal timeline (1-based)
+ * @property {number} [currentWeek] - Current week on the goal timeline (1-based, overall)
  * @property {number} progress - Progress percentage (0-100)
  * @property {number} likes - Number of likes
  * @property {'public'|'private'} visibility
@@ -383,22 +386,24 @@ const MORE_BASE_GOALS = [
  */
 function toGoalWallFormat(goal) {
   const currentMonth = goal.monthsData[goal.currentMonth - 1]
-  const currentTask = currentMonth?.tasks?.[0]?.text || `Month ${goal.currentMonth} tasks`
   const totalTasks = countTotalTasks(goal.monthsData)
   const monthsCompleted = goal.monthsData.filter(m => m.status === 'completed').length
-  
+
   return {
     id: goal.id,
     name: goal.name,
+    author: goal.name,
     handle: goal.handle,
     image: getCategoryImage(goal.category),
     alt: `${goal.name} working on ${goal.goalTitle}`,
-    badge: `${goal.progress}% · M${goal.currentMonth}/${goal.months}`,
+    badge: `M${goal.currentMonth}/${goal.months}`,
     badgeTone: getBadgeTone(goal.category),
     category: goal.category,
     categoryLabel: getCategoryLabel(goal.category),
     goalTitle: goal.goalTitle,
-    task: `Current task: ${currentTask} · ${goal.progress}% complete`,
+    summary: currentMonth?.title ? `Month ${goal.currentMonth}: ${currentMonth.title}` : goal.goalTitle,
+    durationMonths: goal.months,
+    currentMonth: goal.currentMonth,
     progress: goal.progress,
     likes: goal.likes,
     visibility: goal.visibility,
@@ -414,18 +419,20 @@ function toGoalWallFormat(goal) {
  * Transform base goal to Home/Featured format (for GoalCard in Hero)
  */
 function toFeaturedFormat(goal) {
-  const currentMonth = goal.monthsData[goal.currentMonth - 1]
-  const currentTask = currentMonth?.tasks?.[0]?.text || `Month ${goal.currentMonth} tasks`
-  
   return {
     id: goal.id,
     image: getCategoryImage(goal.category),
     alt: `Cartoon illustration of ${goal.name.split(' · ')[0]} coding on a laptop`,
-    badge: `${goal.progress}% · M${goal.currentMonth}/${goal.months}`,
+    badge: `M${goal.currentMonth}/${goal.months}`,
     badgeTone: getBadgeTone(goal.category),
     category: getCategoryLabel(goal.category),
     name: goal.name,
-    task: `Current task: ${currentTask} · ${goal.progress}% complete`,
+    author: goal.name,
+    goalTitle: goal.goalTitle,
+    progress: goal.progress,
+    durationMonths: goal.months,
+    currentMonth: goal.currentMonth,
+    visibility: goal.visibility,
     tilt: goal.tilt,
     featured: goal.featured,
   }
@@ -526,7 +533,7 @@ export function createGoalFromUserData(userData) {
     handle: '@you',
     category,
     goalTitle,
-    months: duration,
+    months: duration || monthsData.length || plan?.length,
     currentMonth: 1,
     progress: 0,
     likes: 0,

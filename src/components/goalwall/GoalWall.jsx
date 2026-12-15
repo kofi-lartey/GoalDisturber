@@ -18,6 +18,7 @@ import { Link } from 'react-router-dom'
 import { useAuth } from '../../context/AuthContext'
 import { isOwnGoal } from '../../utils/resolveGoalImage'
 import { useUserGoals } from '../../hooks/useUserGoals'
+import { resolveGoalTimeline } from '../../utils/goalTimeline'
 import { api } from '../../lib/api'
 
 const STORAGE_KEY = 'goal-disturber-saved-goal'
@@ -47,9 +48,11 @@ function buildSystemGoals() {
   return curricula.map((cur) => ({
     id: cur.id,
     name: cur.title,
-    task: cur.subtitle,
+    summary: cur.subtitle,
     category: cur.id.startsWith('photoshop') ? 'Design' : 'Tech',
     progress: 0,
+    durationMonths: cur.months?.length || null,
+    currentMonth: 1,
     likes: 0,
     featured: false,
     tilt: '',
@@ -77,20 +80,34 @@ function dbGoalToWallCard(g, fallbackName = 'You') {
   const owner = g.ownerId && typeof g.ownerId === 'object' ? g.ownerId : null
   const ownerId = owner?._id || g.ownerId
   const months = g.plan?.months || []
-  const firstWeek = months[0]?.weeks?.[0]
-  const firstTask = firstWeek?.task || firstWeek?.learn || months[0]?.goal || 'Goal in progress'
+  const progress = typeof g.progress === 'number' ? g.progress : typeof g.progressPercentage === 'number' ? g.progressPercentage : 0
+  const durationMonths = g.durationMonths || months.length || null
+  const timeline = resolveGoalTimeline({
+    durationMonths,
+    progress,
+    createdAt: g.createdAt,
+    startDate: g.startDate || g.startedAt,
+    plan: g.plan,
+  })
+  const authorName = owner?.fullName || owner?.nickname || fallbackName
   return {
     id: String(g._id || g.id),
     isDbGoal: true,
-    name: owner?.fullName || owner?.nickname || fallbackName,
+    name: authorName,
+    author: authorName,
     ownerId: ownerId ? String(ownerId) : null,
     image: owner?.profileImage?.secureUrl || '',
     alt: `${g.title} goal`,
-    badge: g.durationMonths ? `${g.durationMonths} months` : '',
+    badge: timeline.totalMonths ? `M${timeline.currentMonth}/${timeline.totalMonths}` : '',
     category: g.category || 'Other',
     goalTitle: g.title,
-    task: `Current task: ${firstTask}`,
-    progress: 0,
+    summary: months[0]?.goal || '',
+    durationMonths,
+    currentMonth: timeline.currentMonth,
+    currentWeek: timeline.currentWeek,
+    createdAt: g.createdAt || null,
+    startDate: g.startDate || g.startedAt || null,
+    progress,
     // GoalCard displays likes + (liked ? 1 : 0); subtract my existing like
     // from the server count so an already-liked DB goal is not double-counted.
     likes: Math.max(0, (g.likesCount || 0) - (g.likedByMe ? 1 : 0)),
@@ -198,9 +215,9 @@ export default function GoalWall() {
     const source = visibility === 'all' ? allGoals : allGoals.filter((g) => (g.visibility || 'public') === visibility)
     const base = activeCategory === 'All' ? source : source.filter((g) => g.category === activeCategory)
     const matched = base.filter((goal) => {
-      const textMatch = q ? [goal.name, goal.task, goal.category, goal.badge, goal.alt, goal.goalTitle].join(' ').toLowerCase().includes(q) : true
+      const textMatch = q ? [goal.name, goal.author, goal.category, goal.badge, goal.alt, goal.goalTitle, `${goal.progress ?? 0}%`].join(' ').toLowerCase().includes(q) : true
       const userMatch = u ? (goal.name || '').toLowerCase().includes(u) : true
-      const planMatch = p ? (goal.goalTitle || goal.task || '').toLowerCase().includes(p) : true
+      const planMatch = p ? (goal.goalTitle || '').toLowerCase().includes(p) : true
       return textMatch && userMatch && planMatch
     })
     const sorted = [...matched]
@@ -254,7 +271,7 @@ export default function GoalWall() {
           <div className="flex flex-col gap-gutter-xs">
             <h1 className="font-display text-display-lg-mobile text-charcoal dark:text-dark-on-surface">Goal Wall</h1>
             <p className="font-body text-body-md text-light-on-surface-variant dark:text-dark-on-surface-variant max-w-3xl text-balance">
-              See what people are becoming right now — real monthly checklists, current tasks, and live completion rates.
+              See what people are becoming right now — real monthly checklists, current month and week, and live completion rates.
             </p>
           </div>
           <div className="flex flex-wrap items-center gap-gutter-sm tabular-nums">
@@ -280,7 +297,7 @@ export default function GoalWall() {
           <div className="grid grid-cols-1 gap-2 md:grid-cols-4">
             <div className="relative md:col-span-2">
               <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-muted" aria-hidden="true" />
-              <input type="text" value={query} onChange={(e) => { setQuery(e.target.value); setVisibleCount(9) }} placeholder="Search goals, tasks, or people..." className="w-full rounded-md border border-hairline dark:border-dark-outline bg-light-surface dark:bg-dark-surface py-2.5 pl-9 pr-9 font-body text-body-sm text-charcoal dark:text-dark-on-surface outline-none focus:border-electric-indigo" />
+              <input type="text" value={query} onChange={(e) => { setQuery(e.target.value); setVisibleCount(9) }} placeholder="Search goals or people..." className="w-full rounded-md border border-hairline dark:border-dark-outline bg-light-surface dark:bg-dark-surface py-2.5 pl-9 pr-9 font-body text-body-sm text-charcoal dark:text-dark-on-surface outline-none focus:border-electric-indigo" />
               {query && <button type="button" onClick={() => setQuery('')} className="absolute right-2 top-1/2 -translate-y-1/2 text-slate-muted"><X className="h-4 w-4" /></button>}
             </div>
             <input type="text" value={username} onChange={(e) => { setUsername(e.target.value); setVisibleCount(9) }} placeholder="Filter by username" className="rounded-md border border-hairline dark:border-dark-outline bg-light-surface dark:bg-dark-surface py-2.5 px-3 font-body text-body-sm text-charcoal dark:text-dark-on-surface outline-none focus:border-electric-indigo" />

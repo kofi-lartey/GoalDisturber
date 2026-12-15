@@ -1,4 +1,4 @@
-﻿import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { motion, AnimatePresence } from 'framer-motion'
 import { ArrowLeft, CheckCircle2, Filter, ListChecks, ChevronDown, ChevronUp, ExternalLink } from 'lucide-react'
 import { Sidebar, TopNav } from '../components/dashboard'
@@ -46,7 +46,7 @@ export default function MonthlyChecklistPage({ monthId: monthIdProp, curriculumI
       label: 'Assessment & Milestone',
       items: [
         { id: month.quiz.id, type: 'quiz', kind: 'quiz', title: month.quiz.title, source: 'Self-check', durationMin: null, detail: month.quiz.prompt, pass: month.quiz.pass },
-        { id: month.climaxTask.id, type: 'climax', kind: 'project', title: month.climaxTask.title, source: 'Monthly climax', durationMin: null, detail: (month.climaxTask.deliverables || []).join(' â€¢ ') },
+        { id: month.climaxTask.id, type: 'climax', kind: 'project', title: month.climaxTask.title, source: 'Monthly climax', durationMin: null, detail: (month.climaxTask.deliverables || []).join(' • ') },
       ],
     })
     return g
@@ -267,7 +267,7 @@ function ChecklistRow({ item, checked, onToggle, expanded, onToggleExpand, answe
           <div className="flex flex-wrap items-center gap-2">
             <TypeBadge type={item.type} />
             {item.durationMin ? <span className="text-[11px] text-light-on-surface-variant dark:text-dark-on-surface-variant">{formatDuration(item.durationMin)}</span> : null}
-            {item.source && <span className="text-[11px] text-light-on-surface-variant dark:text-dark-on-surface-variant truncate">Â· {item.source}</span>}
+            {item.source && <span className="text-[11px] text-light-on-surface-variant dark:text-dark-on-surface-variant truncate">· {item.source}</span>}
             {answerCount > 0 && <span className="rounded-full bg-electric-indigo/10 px-2 py-0.5 text-[10px] font-headline text-electric-indigo">{answerCount} answer{answerCount===1?'':'s'}</span>}
           </div>
           <p className={`mt-1 text-label-sm sm:text-body-md leading-snug ${checked ? 'line-through text-light-on-surface-variant dark:text-dark-on-surface-variant' : 'text-charcoal dark:text-dark-on-surface'}`}>{item.title}</p>

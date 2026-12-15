@@ -1,4 +1,4 @@
-﻿import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useState } from 'react'
 import { motion, AnimatePresence } from 'framer-motion'
 import { ArrowRight, Check, ChevronDown, CircleDot, Clock3, Flag, Gauge, Lightbulb, Rocket, Sparkles, Target, TrendingUp, Wand2, AlertCircle, Eye } from 'lucide-react'
 import { Button } from '../components/ui'
@@ -210,7 +210,7 @@ export default function DescribePage() {
           </div>
           <h1 className="font-headline text-2xl font-semibold lg:text-3xl">What would you like to accomplish?</h1>
           <p className="mt-2 max-w-2xl text-body-md text-light-on-surface-variant dark:text-dark-on-surface-variant">
-            Define the outcome once. We'll turn it into a focused monthly plan.
+            Define the outcome once. We'’ll turn it into a focused monthly plan.
           </p>
         </motion.header>
 
@@ -232,7 +232,7 @@ export default function DescribePage() {
 
             {/* Goal title */}
             <div className="rounded-2xl border border-hairline bg-light-surface p-5 lg:p-6 dark:border-dark-outline dark:bg-dark-surface">
-              <Field label="I want toâ€¦" hint="Be specific â€” this becomes your north star" error={goalError}>
+              <Field label="I want to…" hint="Be specific — this becomes your north star" error={goalError}>
                 <input
                   value={goalTitle}
                   onChange={(e) => setGoalTitle(e.target.value)}
@@ -404,7 +404,7 @@ export default function DescribePage() {
                   <Sparkles className="h-3 w-3" /> Your plan
                 </span>
                 <h2 className="relative mt-3 font-headline text-lg leading-tight">{goalTitle || 'Untitled goal'}</h2>
-                <p className="relative mt-1 text-label-sm text-white/70">{category} Â· {duration} months Â· {level}</p>
+                <p className="relative mt-1 text-label-sm text-white/70">{category} · {duration} months · {level}</p>
               </div>
                             <div className="grid grid-cols-4 border-t border-white/10">
                 <div className="p-3 text-center"><span className="block font-headline text-title-md">{duration}</span><span className="text-label-xs text-white/60">Months</span></div>

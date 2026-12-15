@@ -6,23 +6,39 @@ import Navbar from './Navbar'
 import Footer from './Footer'
 import PublicPageShell from './PublicPageShell'
 import { api } from '../lib/api'
+import { resolveGoalTimeline } from '../utils/goalTimeline'
 
 const MIN_PER_HALF = 8
 
 function dbGoalToPublicCard(g) {
   const owner = g.ownerId && typeof g.ownerId === 'object' ? g.ownerId : null
   const months = g.plan?.months || []
-  const firstWeek = months[0]?.weeks?.[0]
-  const firstTask = firstWeek?.task || firstWeek?.learn || months[0]?.goal || 'Goal in progress'
+  const progress = typeof g.progress === 'number' ? g.progress : typeof g.progressPercentage === 'number' ? g.progressPercentage : 0
+  const durationMonths = g.durationMonths || months.length || null
+  const timeline = resolveGoalTimeline({
+    durationMonths,
+    progress,
+    createdAt: g.createdAt,
+    startDate: g.startDate || g.startedAt,
+    plan: g.plan,
+  })
+  const authorName = owner?.fullName || owner?.nickname || 'GoalDisturber member'
   return {
     id: String(g._id || g.id),
-    name: owner?.fullName || owner?.nickname || 'GoalDisturber member',
+    name: authorName,
+    author: authorName,
     image: owner?.profileImage?.secureUrl || '',
     alt: `${g.title} goal`,
-    badge: g.durationMonths ? `${g.durationMonths} months` : 'Active',
+    badge: timeline.totalMonths ? `M${timeline.currentMonth}/${timeline.totalMonths}` : '',
     badgeTone: 'bg-light-surface/90 border-hairline text-electric-indigo-hover',
     category: g.category || 'Other',
-    task: `Current task: ${firstTask}`,
+    goalTitle: g.title,
+    summary: months[0]?.goal || '',
+    durationMonths,
+    currentMonth: timeline.currentMonth,
+    currentWeek: timeline.currentWeek,
+    progress,
+    visibility: g.visibility || 'public',
     tilt: '',
     featured: false,
   }
@@ -54,12 +70,12 @@ export default function GoalWallPage() {
     const q = query.trim().toLowerCase()
     if (!q) return goals
     return goals.filter((goal) =>
-      [goal.name, goal.task, goal.category, goal.badge, goal.alt]
+      [goal.name, goal.author, goal.goalTitle, goal.category, goal.badge, goal.alt]
         .join(' ')
         .toLowerCase()
         .includes(q),
     )
-  }, [query])
+  }, [query, goals])
 
   // Repeat the filtered set so each loop half is wide enough to avoid gaps.
   const half = useMemo(() => {
@@ -82,8 +98,8 @@ export default function GoalWallPage() {
             See what people are becoming
           </h1>
           <p className="mx-auto mt-3 max-w-xl text-pretty font-body text-body-md text-light-on-surface-variant">
-            A live, moving wall of goals and progress shared by the community. Search by task,
-            assignee, or category.{isSample ? ' Sample content for preview.' : ''}
+            A live, moving wall of goals and progress shared by the community. Search by goal,
+            author, or category.{isSample ? ' Sample content for preview.' : ''}
           </p>
         </header>
 
@@ -97,7 +113,7 @@ export default function GoalWallPage() {
               type="text"
               value={query}
               onChange={(event) => setQuery(event.target.value)}
-              placeholder="Search goals, tasks, or people…"
+              placeholder="Search goals or people…"
               aria-label="Search goal cards"
               className="w-full rounded-md border border-hairline bg-light-surface py-2.5 pl-9 pr-10 font-body text-body-sm text-charcoal shadow-sm outline-none transition-colors duration-[120ms] ease-out placeholder:text-slate-muted focus:border-electric-indigo"
             />
@@ -143,7 +159,7 @@ export default function GoalWallPage() {
           <div className="rounded-lg border border-dashed border-dashed-border bg-light-surface p-10 text-center">
             <p className="font-headline text-title-md text-charcoal">No goals found</p>
             <p className="mt-1 font-body text-body-sm text-light-on-surface-variant">
-              Try a different task, name, or category.
+              Try a different goal, name, or category.
             </p>
           </div>
         </div>
