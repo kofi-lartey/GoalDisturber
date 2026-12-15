@@ -17,6 +17,7 @@ import { flattenIncomplete } from '../utils/goalInsights'
 import { ProgressBar, ProgressRing } from '../components/curriculum/Progress'
 import { SmartLink } from '../components/curriculum/SmartLink'
 import { TypeBadge } from '../components/curriculum/TypeBadge'
+import { isOwnGoal } from '../utils/resolveGoalImage'
 
 const STORAGE_PREFIX = 'goal-disturber-goal-detail-'
 
@@ -150,6 +151,10 @@ export default function GoalDetailPage({ goalId: goalIdProp, curriculumId: curri
   if (!isPublic && !isOwner) return <div className={'min-h-screen w-full flex items-center justify-center ' + (isDark ? 'dark' : '')}><div className="text-center max-w-md px-4"><h1 className="font-headline text-2xl text-charcoal dark:text-dark-on-surface">This goal is private</h1><Link to="/wall" className="mt-5 inline-flex items-center gap-2 rounded-full bg-electric-indigo px-4 py-2.5 font-headline text-label-sm text-white">Back to Goal Wall</Link></div></div>
 
   const isAuthed = !!authUser
+  const profileImageUrl = authUser?.profileImage?.secureUrl || null
+  const ownGoal = isOwner || isOwnGoal(goal, authUser)
+  const ownerAvatarUrl = ownGoal ? profileImageUrl : null
+  const userLabel = authUser?.fullName || authUser?.name || authUser?.nickname || 'You'
   const resources = state.resources || []
   const topLevelComments = (state.comments || []).filter((c) => !c.parentId)
 
@@ -164,7 +169,9 @@ export default function GoalDetailPage({ goalId: goalIdProp, curriculumId: curri
           <motion.section initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} className="rounded-2xl border border-hairline dark:border-dark-outline bg-light-surface dark:bg-dark-surface p-4 sm:p-6 shadow-[var(--shadow-card)]">
             <div className="flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">
               <div className="flex items-start gap-4 min-w-0">
-                <span className="flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl bg-soft-lavender text-electric-indigo dark:bg-dark-primary-container dark:text-dark-primary font-headline text-title-md">{goal.avatarInitials}</span>
+                <span className="flex h-14 w-14 shrink-0 items-center justify-center overflow-hidden rounded-2xl bg-soft-lavender text-electric-indigo dark:bg-dark-primary-container dark:text-dark-primary font-headline text-title-md">
+                  {ownerAvatarUrl ? <img src={ownerAvatarUrl} alt={goal.ownerName} className="h-full w-full object-cover" /> : goal.avatarInitials}
+                </span>
                 <div className="min-w-0">
                   <div className="flex flex-wrap items-center gap-2">
                     <span className="text-label-xs font-headline uppercase tracking-wider text-electric-indigo">{goal.category}</span>
@@ -239,7 +246,9 @@ export default function GoalDetailPage({ goalId: goalIdProp, curriculumId: curri
               <section className="rounded-2xl border border-hairline dark:border-dark-outline bg-light-surface dark:bg-dark-surface p-4 sm:p-5 shadow-[var(--shadow-card)]">
                 <h2 className="font-headline text-title-md text-charcoal dark:text-dark-on-surface mb-3">Activity feed</h2>
                 <div className="flex gap-3 mb-4">
-                  <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-soft-lavender text-electric-indigo dark:bg-dark-primary-container dark:text-dark-primary font-headline text-[11px]">{(authUser?.name || 'Y').split(/\s+/).map((p) => p[0]).filter(Boolean).slice(0, 2).join('').toUpperCase()}</span>
+                  <span className="flex h-9 w-9 shrink-0 items-center justify-center overflow-hidden rounded-full bg-soft-lavender text-electric-indigo dark:bg-dark-primary-container dark:text-dark-primary font-headline text-[11px]">
+                    {profileImageUrl ? <img src={profileImageUrl} alt={userLabel} className="h-full w-full object-cover" /> : (authUser?.name || 'Y').split(/\s+/).map((p) => p[0]).filter(Boolean).slice(0, 2).join('').toUpperCase()}
+                  </span>
                   <div className="flex-1">
                     <textarea id="activity-composer" value={composer} onChange={(e) => setComposer(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); addComment(composer) } }} placeholder={isAuthed ? 'Share an update...' : 'Log in to comment'} disabled={!isAuthed} rows={2} className="w-full resize-none rounded-xl border border-hairline dark:border-dark-outline bg-shell-surface dark:bg-dark-surface-variant p-3 font-body text-body-sm text-charcoal dark:text-dark-on-surface outline-none focus:border-electric-indigo disabled:opacity-60" />
                     <div className="mt-2 flex justify-end"><button type="button" onClick={() => addComment(composer)} disabled={!isAuthed || !composer.trim()} className="inline-flex items-center gap-1.5 rounded-full bg-electric-indigo px-4 py-2 font-headline text-label-sm text-white hover:bg-electric-indigo-hover disabled:opacity-50">Post</button></div>
@@ -248,7 +257,9 @@ export default function GoalDetailPage({ goalId: goalIdProp, curriculumId: curri
                 <div className="flex flex-col gap-3">
                   {visibleActivity.map((ev) => (
                     <div key={ev.id} className="flex gap-3">
-                      <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-soft-lavender text-electric-indigo dark:bg-dark-primary-container dark:text-dark-primary font-headline text-[11px]">{ev.avatar}</span>
+                      <span className="flex h-9 w-9 shrink-0 items-center justify-center overflow-hidden rounded-full bg-soft-lavender text-electric-indigo dark:bg-dark-primary-container dark:text-dark-primary font-headline text-[11px]">
+                        {ownGoal && profileImageUrl && (ev.userId === goal.ownerId || ev.userName === goal.ownerName) ? <img src={profileImageUrl} alt={ev.userName} className="h-full w-full object-cover" /> : ev.avatar}
+                      </span>
                       <div className="min-w-0 flex-1">
                         <div className="rounded-xl border border-hairline dark:border-dark-outline bg-shell-surface dark:bg-dark-surface-variant p-3">
                           <div className="flex flex-wrap items-center gap-2">
@@ -270,7 +281,9 @@ export default function GoalDetailPage({ goalId: goalIdProp, curriculumId: curri
                         )}
                         {(ev.replies || []).map((r) => (
                           <div key={r.id} className="mt-2 ml-6 flex gap-2">
-                            <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-soft-lavender text-electric-indigo dark:bg-dark-primary-container dark:text-dark-primary font-headline text-[10px]">{r.avatar}</span>
+                            <span className="flex h-7 w-7 shrink-0 items-center justify-center overflow-hidden rounded-full bg-soft-lavender text-electric-indigo dark:bg-dark-primary-container dark:text-dark-primary font-headline text-[10px]">
+                              {profileImageUrl && (r.userId === authUser?.id || r.userId === authUser?.email) ? <img src={profileImageUrl} alt={r.userName} className="h-full w-full object-cover" /> : r.avatar}
+                            </span>
                             <div className="rounded-xl border border-hairline dark:border-dark-outline bg-shell-surface dark:bg-dark-surface-variant p-2.5 flex-1">
                               <div className="flex flex-wrap items-center gap-2"><span className="font-headline text-label-sm text-charcoal dark:text-dark-on-surface">{r.userName}</span><span className="text-[10px] text-light-on-surface-variant dark:text-dark-on-surface-variant">{relativeTime(r.timestamp)}</span></div>
                               <p className="mt-1 text-body-sm text-charcoal dark:text-dark-on-surface">{r.body}</p>

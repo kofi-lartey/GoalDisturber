@@ -63,13 +63,25 @@ const spring = { type: 'spring', stiffness: 320, damping: 32 }
 const WIDTH_EXPANDED = 240
 const WIDTH_COLLAPSED = 88
 
-function initials(name = '') {
-  return name
+function initials(name = '', nickname = '') {
+  const source = name || nickname || ''
+  return source
     .split(/\s+/)
     .filter(Boolean)
     .slice(0, 2)
     .map((w) => w[0]?.toUpperCase() ?? '')
     .join('') || 'U'
+}
+
+function Avatar({ user, size = 'md', className = '' }) {
+  const url = user?.profileImage?.secureUrl
+  const label = user?.fullName || user?.name || user?.nickname || 'User'
+  const sizes = { sm: 'h-9 w-9 text-label-xs', md: 'h-9 w-9 text-label-sm', lg: 'h-10 w-10 text-label-sm' }
+  return (
+    <span className={`inline-flex shrink-0 items-center justify-center overflow-hidden rounded-full bg-soft-lavender font-headline font-semibold text-electric-indigo dark:bg-dark-primary-container dark:text-dark-primary ${sizes[size] || sizes.md} ${className}`}>
+      {url ? <img src={url} alt={label} className="h-full w-full object-cover" /> : initials(user?.fullName || user?.name, user?.nickname)}
+    </span>
+  )
 }
 
 export default function Sidebar() {
@@ -387,12 +399,10 @@ export default function Sidebar() {
 
               <div className="border-t border-white/10 p-3 dark:border-dark-outline">
                 <div className="mb-2 flex items-center gap-2.5 rounded-lg px-2 py-2">
-                  <span className="inline-flex h-9 w-9 items-center justify-center rounded-full bg-soft-lavender font-headline text-label-sm font-semibold text-electric-indigo">
-                    {initials(user?.name)}
-                  </span>
+                  <Avatar user={user} size="md" />
                   <div className="min-w-0">
                     <p className="truncate text-label-sm font-medium text-white">
-                      {user?.name || 'User'}
+                      {user?.fullName || user?.name || user?.nickname || 'User'}
                     </p>
                     <p className="truncate text-label-xs text-white/50">
                       {user?.email || 'user@example.com'}
@@ -506,12 +516,10 @@ function UserFooter({ user, expanded, onSignOut, onBackToWebsite }) {
         >
           {/* User info */}
           <div className="flex items-center gap-2.5 rounded-lg px-2 py-2">
-            <span className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-soft-lavender font-headline text-label-sm font-semibold text-electric-indigo dark:bg-dark-primary-container dark:text-dark-primary">
-              {initials(user?.name)}
-            </span>
+            <Avatar user={user} size="md" />
             <div className="min-w-0">
               <p className="truncate font-headline text-label-sm font-medium text-white dark:text-dark-on-surface">
-                {user?.name || 'User'}
+                {user?.fullName || user?.name || user?.nickname || 'User'}
               </p>
               <p className="truncate text-label-xs text-white/50 dark:text-dark-on-surface-variant">
                 {user?.email || 'user@example.com'}
@@ -534,11 +542,11 @@ function UserFooter({ user, expanded, onSignOut, onBackToWebsite }) {
           exit={{ opacity: 0, scale: 0.9 }}
           transition={{ duration: 0.15 }}
           onClick={() => { /* drawer not needed; could open popover */ }}
-          aria-label={`Account: ${user?.name || 'User'}`}
-          title={user?.name || 'User'}
-          className="mx-auto inline-flex h-10 w-10 items-center justify-center rounded-full bg-soft-lavender font-headline text-label-sm font-semibold text-electric-indigo transition hover:ring-2 hover:ring-white/40 dark:bg-dark-primary-container dark:text-dark-primary dark:hover:ring-dark-primary/40"
+          aria-label={`Account: ${user?.fullName || user?.name || user?.nickname || 'User'}`}
+          title={user?.fullName || user?.name || user?.nickname || 'User'}
+          className="mx-auto inline-flex h-10 w-10 items-center justify-center overflow-hidden rounded-full bg-soft-lavender font-headline text-label-sm font-semibold text-electric-indigo transition hover:ring-2 hover:ring-white/40 dark:bg-dark-primary-container dark:text-dark-primary dark:hover:ring-dark-primary/40"
         >
-          {initials(user?.name)}
+          {user?.profileImage?.secureUrl ? <img src={user.profileImage.secureUrl} alt={user?.fullName || user?.name || 'User'} className="h-full w-full object-cover" /> : initials(user?.fullName || user?.name, user?.nickname)}
         </motion.button>
       )}
     </AnimatePresence>

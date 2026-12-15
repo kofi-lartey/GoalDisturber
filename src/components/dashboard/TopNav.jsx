@@ -9,6 +9,7 @@ import {
   Download, Plus, LogOut, UserRound, ChevronDown, Command,
 } from 'lucide-react'
 import { NAV_ROUTES, resolveActiveHref, routeNameFromPath } from '../../config/nav'
+import { useAuth } from '../../context/AuthContext'
 
 const PRIMARY = ['dashboard', 'today', 'wall', 'integrations']
 
@@ -17,12 +18,15 @@ const spring = { type: 'spring', stiffness: 320, damping: 28 }
 export default function TopNav() {
   const { pathname } = useLocation()
   const navigate = useNavigate()
+  const { user } = useAuth()
   const name = routeNameFromPath(pathname)
   const activeHref = resolveActiveHref(name)
   const [menuOpen, setMenuOpen] = useState(false)
   const [moreOpen, setMoreOpen] = useState(false)
   const menuRef = useRef(null)
   const moreRef = useRef(null)
+  const avatarUrl = user?.profileImage?.secureUrl
+  const userLabel = user?.fullName || user?.name || user?.nickname || 'User'
 
   useEffect(() => {
     const onDown = (e) => {
@@ -152,8 +156,8 @@ export default function TopNav() {
               aria-label="Open user menu"
               className="ml-1 inline-flex items-center gap-1.5 rounded-full p-1 pr-2 transition hover:bg-black/5 dark:hover:bg-white/5"
             >
-              <span className="inline-flex h-7 w-7 items-center justify-center rounded-full bg-soft-lavender text-electric-indigo">
-                <UserRound size={14} />
+              <span className="inline-flex h-7 w-7 items-center justify-center overflow-hidden rounded-full bg-soft-lavender text-electric-indigo">
+                {avatarUrl ? <img src={avatarUrl} alt={userLabel} className="h-full w-full object-cover" /> : <UserRound size={14} />}
               </span>
               <ChevronDown className="h-3.5 w-3.5 text-light-on-surface-variant dark:text-dark-on-surface-variant" />
             </button>

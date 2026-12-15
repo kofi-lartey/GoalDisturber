@@ -198,7 +198,7 @@ export default function DashboardPage() {
             ))}
             {goals.length === 0 && <div className="rounded-xl border border-hairline p-4 text-label-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">No goals yet</div>}
           </div>
-          <WallSpotlightCard name={user} role={activeMonth ? `Month ${activeMonth.number} · ${activeMonth.title}` : 'Get started'} onEdit={() => {}} onViewGoal={() => { navigate(activeGoal ? `/curriculum?curriculum=${encodeURIComponent(activeGoal.id)}` : '/goals') }} onOpenWall={goWall} />
+          <WallSpotlightCard name={user} role={activeMonth ? `Month ${activeMonth.number} · ${activeMonth.title}` : 'Get started'} imageUrl={authUser?.profileImage?.secureUrl || null} onEdit={() => {}} onViewGoal={() => { navigate(activeGoal ? `/curriculum?curriculum=${encodeURIComponent(activeGoal.id)}` : '/goals') }} onOpenWall={goWall} />
         </div>
       </section>
     </div>

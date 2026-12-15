@@ -55,6 +55,12 @@ export const api = {
   patch: (path, body, opts) => request(path, { ...opts, method: 'PATCH', body: JSON.stringify(body) }),
   put: (path, body, opts) => request(path, { ...opts, method: 'PUT', body: JSON.stringify(body) }),
   delete: (path, opts) => request(path, { ...opts, method: 'DELETE' }),
+  uploadAvatar: (file) => {
+    const formData = new FormData();
+    formData.append('avatar', file);
+    return request('/settings/avatar', { method: 'POST', body: formData });
+  },
+  deleteAvatar: () => request('/settings/avatar', { method: 'DELETE' }),
 };
 
 export default api;

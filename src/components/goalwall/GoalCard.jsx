@@ -18,10 +18,13 @@ export default function GoalCard({
   onToggleLike,
   visibility = goal?.visibility || 'public',
   plan = goal?.plan,
+  ownerProfileImageUrl = null,
+  isOwn = false,
 }) {
   const [showPlan, setShowPlan] = useState(false)
   const [copied, setCopied] = useState(false)
   const isPublic = visibility === 'public'
+  const displayImage = isOwn && ownerProfileImageUrl ? ownerProfileImageUrl : image
   const shadow = featured ? 'shadow-[0_22px_44px_-12px_rgba(36,33,69,0.16)] hover:-translate-y-1.5' : 'shadow-[0_18px_36px_-12px_rgba(36,33,69,0.12)] hover:-translate-y-1'
   const planText = plan ? `${plan.title}\n${plan.steps.map((s, i) => `${i + 1}. ${s}`).join('\n')}` : ''
 
@@ -46,10 +49,10 @@ export default function GoalCard({
   return (
     <article className={`flex flex-col justify-between gap-3 rounded-lg border border-hairline dark:border-dark-outline bg-light-surface dark:bg-dark-surface p-3 text-center transition-transform duration-[220ms] ease-[cubic-bezier(0.2,0,0,1)] hover:rotate-0 ${shadow} ${tilt} ${featured ? 'relative z-10' : ''}`}>
       <div className="relative flex h-52 w-full items-center justify-center overflow-hidden rounded-md border border-hairline dark:border-dark-outline bg-shell-surface dark:bg-dark-surface-variant">
-        {image ? (
-          <img src={image} alt={alt} loading="lazy" referrerPolicy="no-referrer" onError={(e) => { e.currentTarget.style.display = 'none'; e.currentTarget.nextElementSibling?.classList.remove('hidden') }} className="h-full w-full object-cover" />
+        {displayImage ? (
+          <img src={displayImage} alt={alt} loading="lazy" referrerPolicy="no-referrer" onError={(e) => { e.currentTarget.style.display = 'none'; e.currentTarget.nextElementSibling?.classList.remove('hidden') }} className="h-full w-full object-cover" />
         ) : null}
-        <div className={`${image ? 'hidden' : 'flex'} absolute inset-0 items-center justify-center bg-gradient-to-br from-soft-lavender via-shell-surface to-mint-fill`}>
+        <div className={`${displayImage ? 'hidden' : 'flex'} absolute inset-0 items-center justify-center bg-gradient-to-br from-soft-lavender via-shell-surface to-mint-fill`}>
           <div className="flex flex-col items-center gap-2 px-4">
             <span className="w-14 h-14 rounded-full bg-light-surface/80 border border-hairline flex items-center justify-center font-headline text-title-md text-electric-indigo">
               {name.split(/\s+/).map((p) => p[0]).filter(Boolean).slice(0, 2).join('')}

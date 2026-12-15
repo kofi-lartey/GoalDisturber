@@ -124,6 +124,10 @@ export function AuthProvider({ children }) {
     endSession()
   }
 
+  function updateUser(patch) {
+    setUser((prev) => (prev ? { ...prev, ...(patch || {}) } : prev))
+  }
+
   const value = {
     user,
     status,
@@ -134,6 +138,7 @@ export function AuthProvider({ children }) {
     requestPasswordReset,
     resetPassword,
     logout,
+    updateUser,
   }
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>

@@ -1,7 +1,8 @@
-export default function GoalCard({ goal }) {
+export default function GoalCard({ goal, imageUrl = null }) {
   const shadow = goal.featured
     ? 'shadow-[0_22px_44px_-12px_rgba(36,33,69,0.16)] hover:-translate-y-1.5'
     : 'shadow-[0_18px_36px_-12px_rgba(36,33,69,0.12)] hover:-translate-y-1'
+  const src = imageUrl || goal.image
 
   return (
     <article
@@ -10,7 +11,7 @@ export default function GoalCard({ goal }) {
       }`}
     >
       <div className="relative flex h-52 w-full items-center justify-center overflow-hidden rounded-md border border-hairline bg-shell-surface">
-        <img src={goal.image} alt={goal.alt} className="h-full w-full object-cover" />
+        <img src={src} alt={goal.alt} className="h-full w-full object-cover" />
         <span
           className={`absolute right-2.5 top-2.5 rounded-full px-2.5 py-0.5 font-headline tabular-nums shadow-sm ${goal.badgeTone}`}
         >

@@ -19,6 +19,8 @@ import ShareCtaCard from './ShareCtaCard'
 import StatBadge from './StatBadge'
 import logo from '../../assets/GoalDisturberLogo.png'
 import { Link } from 'react-router-dom'
+import { useAuth } from '../../context/AuthContext'
+import { isOwnGoal } from '../../utils/resolveGoalImage'
 
 const STORAGE_KEY = 'goal-disturber-saved-goal'
 
@@ -65,6 +67,7 @@ function buildSystemGoals() {
 }
 
 export default function GoalWall() {
+  const { user } = useAuth()
   const [activeCategory, setActiveCategory] = useState('Tech')
   const [sortBy, setSortBy] = useState('Trending')
   const [likedIds, setLikedIds] = useState(() => new Set())
@@ -186,6 +189,8 @@ export default function GoalWall() {
                   likes={goal.likes}
                   onToggleLike={() => toggleLike(goal.id)}
                   visibility={goal.visibility || 'public'}
+                  ownerProfileImageUrl={user?.profileImage?.secureUrl || null}
+                  isOwn={isOwnGoal(goal, user)}
                 />
               ))}
             </div>

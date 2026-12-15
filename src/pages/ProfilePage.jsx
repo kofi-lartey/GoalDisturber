@@ -27,8 +27,12 @@ export default function ProfilePage() {
       <motion.section initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} className="rounded-2xl border border-hairline bg-light-surface p-6 shadow-[0_8px_24px_-10px_rgba(36,33,69,0.08)] dark:border-dark-outline dark:bg-dark-surface">
         <div className="flex flex-col gap-5 sm:flex-row sm:items-center sm:justify-between">
           <div className="flex items-center gap-4">
-            <div className="inline-flex h-16 w-16 items-center justify-center rounded-2xl bg-soft-lavender text-electric-indigo dark:bg-dark-primary-container dark:text-dark-primary">
-              <UserRound className="h-8 w-8" />
+            <div className="inline-flex h-16 w-16 items-center justify-center overflow-hidden rounded-2xl bg-soft-lavender text-electric-indigo dark:bg-dark-primary-container dark:text-dark-primary">
+              {user?.profileImage?.secureUrl ? (
+                <img src={user.profileImage.secureUrl} alt={name} className="h-full w-full object-cover" />
+              ) : (
+                <UserRound className="h-8 w-8" />
+              )}
             </div>
             <div>
               <p className="font-headline text-label-sm uppercase tracking-[0.18em] text-electric-indigo">Accountability profile</p>

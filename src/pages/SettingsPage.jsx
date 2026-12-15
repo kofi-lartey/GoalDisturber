@@ -8,6 +8,7 @@ import { useAuth } from '../context/AuthContext'
 import { useUserGoals } from '../hooks/useUserGoals'
 import { useCurriculumProgress } from '../hooks/useCurriculumProgress'
 import { getSavedCurriculum } from '../utils/savedCurriculum'
+import ProfileImageUpload from '../components/settings/ProfileImageUpload'
 
 const INTEGRATION_PROVIDERS = [
   { key: 'google-calendar', name: 'Google Calendar', connectKey: 'google' },
@@ -17,7 +18,7 @@ const INTEGRATION_PROVIDERS = [
 ]
 
 export default function SettingsPage() {
-  const { user } = useAuth()
+  const { user, updateUser } = useAuth()
   const { goals: dbGoals, loading: goalsLoading, error: goalsError, refresh: refreshGoals } = useUserGoals()
   const saved = useMemo(() => getSavedCurriculum(), [])
   const active = saved || { id: 'none', months: [] }
@@ -221,6 +222,15 @@ export default function SettingsPage() {
         <p className="mt-1 font-body text-body-md text-light-on-surface-variant dark:text-dark-on-surface-variant">Configure notifications, appearance, privacy, account, and integrations.</p>
         {statusMsg && <p className="mt-2 text-label-sm text-electric-indigo">{statusMsg}</p>}
       </motion.header>
+
+      {/* Profile */}
+      <motion.section initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} className="rounded-2xl border border-hairline bg-light-surface p-5 shadow-[0_8px_24px_-10px_rgba(36,33,69,0.08)] dark:border-dark-outline dark:bg-dark-surface">
+        <h2 className="font-headline text-headline-md text-charcoal dark:text-dark-on-surface">Profile</h2>
+        <p className="mt-1 font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">Manage the photo shown across your dashboard.</p>
+        <div className="mt-4">
+          <ProfileImageUpload user={user} onUpdated={(profileImage) => updateUser({ profileImage })} />
+        </div>
+      </motion.section>
 
       {/* Notifications */}
       <motion.section initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} className="rounded-2xl border border-hairline bg-light-surface p-5 shadow-[0_8px_24px_-10px_rgba(36,33,69,0.08)] dark:border-dark-outline dark:bg-dark-surface">

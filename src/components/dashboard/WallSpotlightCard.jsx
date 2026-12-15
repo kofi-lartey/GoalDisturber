@@ -5,6 +5,7 @@ import { Edit3 } from 'lucide-react'
 const WallSpotlightCard = forwardRef(({
   name,
   role,
+  imageUrl,
   onEdit,
   onViewGoal,
   onOpenWall,
@@ -21,7 +22,11 @@ const WallSpotlightCard = forwardRef(({
       </header>
 
       <div className="flex items-center gap-gutter-sm">
-        <span className="w-2.5 h-2.5 rounded-full bg-electric-indigo shrink-0" aria-hidden="true" />
+        {imageUrl ? (
+          <img src={imageUrl} alt={name || 'Profile'} className="h-8 w-8 rounded-full object-cover shrink-0" />
+        ) : (
+          <span className="w-2.5 h-2.5 rounded-full bg-electric-indigo shrink-0" aria-hidden="true" />
+        )}
         <p className="font-body text-body-md text-charcoal dark:text-dark-on-surface truncate">{name} · {role}</p>
       </div>
 
