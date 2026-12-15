@@ -5,6 +5,12 @@ import { getSavedCurriculum, dbGoalToCurriculum, SAVED_CURRICULUM_ID } from '../
 
 const cache = new Map()
 
+// Cached curricula are per-user; drop them on logout so the next account on
+// the same tab can never be served the previous user's fetched goal.
+export function clearCurriculumCache() {
+  cache.clear()
+}
+
 export function isStaticCurriculumId(id) {
   return curricula.some((c) => c.id === id)
 }
@@ -14,7 +20,11 @@ export function isStaticCurriculumId(id) {
  *
  * - 'saved'            -> the sessionStorage-saved goal (may be null)
  * - a demo curriculum id ('ai-ml-6mo-v1', 'photoshop-3mo-v1') -> static demo
- * - '' (no param)      -> saved goal, else the default demo (legacy landing)
+ * - '' (no param)      -> saved goal, else the user's first active DB goal
+ *   (fetched via GET /goals?status=active&limit=1), else the default demo
+ *   only once that lookup has settled with no goal. Previously this fell
+ *   straight through to the demo, so landing on /curriculum in a new
+ *   tab/device showed someone else's demo curriculum as "yours".
  * - anything else      -> treated as a backend goal id (this is what
  *   GoalsPage/Dashboard/Profile link to for DB goals, e.g.
  *   /curriculum?curriculum=<mongo _id>) and fetched via GET /goals/:goalId,
@@ -32,13 +42,37 @@ export function useResolvedCurriculum(curriculumId) {
     if (key === SAVED_CURRICULUM_ID) return getSavedCurriculum()
     const demo = curricula.find((c) => c.id === key)
     if (demo) return demo
-    if (!key) return getSavedCurriculum() || defaultCurriculum
+    if (!key) return getSavedCurriculum()
     return cache.get(key) || null
   }, [key])
 
   const [fetchedFor, setFetchedFor] = useState(null)
   const [fetched, setFetched] = useState(null)
   const [error, setError] = useState(null)
+  const [firstGoal, setFirstGoal] = useState(() => cache.get('__first__') || null)
+  const [firstSettled, setFirstSettled] = useState(() => cache.has('__first__'))
+
+  // No ?curriculum= and no session-saved goal: resolve to the user's first
+  // active DB goal rather than the static demo curriculum.
+  useEffect(() => {
+    if (key || getSavedCurriculum() || firstSettled) return undefined
+    let alive = true
+    ;(async () => {
+      try {
+        const res = await api.get('/goals?status=active&limit=1')
+        const items = Array.isArray(res?.items) ? res.items : Array.isArray(res) ? res : []
+        const cur = items[0] ? dbGoalToCurriculum(items[0]) : null
+        if (cur) {
+          cache.set('__first__', cur)
+          cache.set(cur.goalId, cur)
+          if (alive) setFirstGoal(cur)
+        }
+      } catch { /* no usable token/session: demo fallback once settled */ } finally {
+        if (alive) setFirstSettled(true)
+      }
+    })()
+    return () => { alive = false }
+  }, [key, firstSettled])
 
   useEffect(() => {
     if (!isDbGoal || cache.has(key)) return
@@ -59,8 +93,8 @@ export function useResolvedCurriculum(curriculumId) {
   }, [key, isDbGoal])
 
   const fetchedCurriculum = fetchedFor === key ? fetched : cache.get(key) || null
-  const curriculum = syncCurriculum || fetchedCurriculum
-  const loading = isDbGoal && !curriculum && !error
+  const curriculum = syncCurriculum || fetchedCurriculum || firstGoal || (firstSettled ? defaultCurriculum : null)
+  const loading = (isDbGoal && !curriculum && !error) || (!key && !syncCurriculum && !firstSettled)
 
-  return { curriculum, loading, error, isDbGoal, goalId: isDbGoal ? key : null }
+  return { curriculum, loading, error, isDbGoal, goalId: isDbGoal ? key : (firstGoal?.goalId || null) }
 }

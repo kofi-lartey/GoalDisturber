@@ -161,10 +161,24 @@ export default function CalendarPage() {
     }
   }
 
-  const downloadIcs = () => {
+  const downloadIcs = async () => {
+    // The export endpoint is POST + protected; a bare window.open GET with
+    // no Authorization header could never succeed. Fetch it as a blob with
+    // the auth header (via api.postBlob) and download the object URL.
     const from = new Date(Date.now() - 30 * 86400000).toISOString()
     const to = new Date(Date.now() + 365 * 86400000).toISOString()
-    window.open(`${import.meta.env.VITE_API_BASE || 'http://localhost:8765/api/v1'}/calendar/export.ics?from=${encodeURIComponent(from)}&to=${encodeURIComponent(to)}`, '_blank')
+    try {
+      const blob = await api.postBlob(`/calendar/export.ics?from=${encodeURIComponent(from)}&to=${encodeURIComponent(to)}`, {})
+      const url = URL.createObjectURL(blob)
+      const a = document.createElement('a')
+      a.href = url
+      a.download = 'goal-disturber.ics'
+      document.body.appendChild(a); a.click(); a.remove()
+      setTimeout(() => URL.revokeObjectURL(url), 1000)
+      setStatusMsg('Calendar file downloaded.')
+    } catch {
+      setStatusMsg('Calendar export failed.')
+    }
   }
 
   const connectedProviders = new Set(integrations.filter((i) => i.status === 'connected').map((i) => i.provider))
@@ -187,6 +201,7 @@ export default function CalendarPage() {
             ))}
           </div>
           <button type="button" onClick={() => { refreshGoals(); loadIntegrations(); loadEvents(); }} className="inline-flex items-center gap-2 px-3 py-2 rounded-full border border-hairline dark:border-dark-outline text-label-sm text-light-on-surface-variant hover:text-charcoal"><RefreshCw className={`h-4 w-4 ${loading ? 'animate-spin' : ''}`} />Refresh</button>
+          <button type="button" onClick={downloadIcs} className="inline-flex items-center gap-2 px-3 py-2 rounded-full border border-hairline dark:border-dark-outline text-label-sm text-light-on-surface-variant hover:text-charcoal">Export .ics</button>
         </div>
       </section>
 

@@ -18,6 +18,7 @@ import { ProgressBar, ProgressRing } from '../components/curriculum/Progress'
 import { SmartLink } from '../components/curriculum/SmartLink'
 import { TypeBadge } from '../components/curriculum/TypeBadge'
 import { isOwnGoal } from '../utils/resolveGoalImage'
+import { api } from '../lib/api'
 
 const STORAGE_PREFIX = 'goal-disturber-goal-detail-'
 
@@ -46,11 +47,36 @@ function normalizeGoal(g, curriculum, progress) {
   const total = progress ? progress.total : (g.progress?.total ?? 0)
   const monthsDone = progress ? progress.monthsDone : (g.progress?.monthsDone ?? 0)
   const monthsTotal = progress ? progress.monthsTotal : (g.progress?.monthsTotal ?? (curriculum?.months?.length || 0))
-  const streakCurrent = Math.min(60, Math.max(1, Math.round(pct / 4) + monthsDone * 2))
-  return { id: g.id, title: g.goalTitle || g.title || g.name || 'Untitled goal', summary: g.summary || g.task || 'A learning goal on GoalDisturber.', category: g.categoryLabel || g.category || 'General', visibility: g.visibility || 'public', ownerId: g.ownerId || null, ownerName: g.ownerName || g.name || 'Goal owner', avatarInitials: (g.ownerName || g.name || 'G').split(/\s+/).map((p) => p[0]).filter(Boolean).slice(0, 2).join('').toUpperCase(), progress: { pct, done, total, monthsDone, monthsTotal }, streak: { current: streakCurrent, longest: streakCurrent + 5, lastActive: 'Today' }, engagement: g.engagement || { likes: g.likes ?? 0, comments: 0, shares: 0 }, resources: g.resources || [], activity: g.activity || [], curriculumId: g.curriculumId || null, curriculum }
+  const streakCurrent = g._isDbGoal ? 0 : Math.min(60, Math.max(1, Math.round(pct / 4) + monthsDone * 2))
+  return { id: g.id, _isDbGoal: !!g._isDbGoal, likedByMe: !!g.likedByMe, createdAt: g.createdAt || null, title: g.goalTitle || g.title || g.name || 'Untitled goal', summary: g.summary || g.task || 'A learning goal on GoalDisturber.', category: g.categoryLabel || g.category || 'General', visibility: g.visibility || 'public', ownerId: g.ownerId || null, ownerName: g.ownerName || g.name || 'Goal owner', avatarInitials: (g.ownerName || g.name || 'G').split(/\s+/).map((p) => p[0]).filter(Boolean).slice(0, 2).join('').toUpperCase(), progress: { pct, done, total, monthsDone, monthsTotal }, streak: { current: streakCurrent, longest: g._isDbGoal ? 0 : streakCurrent + 5, lastActive: 'Today' }, engagement: g.engagement || { likes: g.likes ?? 0, comments: 0, shares: 0 }, resources: g.resources || [], activity: g.activity || [], curriculumId: g.curriculumId || null, curriculum }
 }
 
 function relativeTime(ts) { if (!ts) return 'Recently'; const diff = Date.now() - ts; const m = Math.floor(diff / 60000); if (m < 1) return 'Just now'; if (m < 60) return m + 'm ago'; const h = Math.floor(m / 60); if (h < 24) return h + 'h ago'; return Math.floor(h / 24) + 'd ago' }
+function initialsOf(name) { return (name || 'Y').split(/\s+/).map((p) => p[0]).filter(Boolean).slice(0, 2).join('').toUpperCase() }
+function mapDbComment(c) {
+  const userObj = c.userId && typeof c.userId === 'object' ? c.userId : null
+  const userName = userObj?.fullName || userObj?.nickname || 'Someone'
+  return {
+    id: String(c._id || c.id),
+    type: 'comment',
+    userId: String(userObj?._id || c.userId || ''),
+    userName,
+    avatar: initialsOf(userName),
+    timestamp: c.createdAt ? Date.parse(c.createdAt) : Date.now(),
+    body: c.body || '',
+    parentId: c.parentId ? String(c.parentId) : null,
+    replies: [],
+  }
+}
+function nestComments(comments) {
+  const byId = new Map(comments.map((c) => [c.id, c]))
+  const top = []
+  for (const c of comments) {
+    if (c.parentId && byId.has(c.parentId)) byId.get(c.parentId).replies.push(c)
+    else top.push(c)
+  }
+  return top
+}
 const typeMeta = { task_completed: { label: 'Completed task', tone: 'bg-mint-fill text-mint-text' }, quiz_passed: { label: 'Passed quiz', tone: 'bg-amber-100 text-amber-700' }, climax_shipped: { label: 'Shipped climax', tone: 'bg-fuchsia-50 text-fuchsia-700' }, comment: { label: 'Comment', tone: 'bg-soft-lavender text-electric-indigo' } }
 
 export default function GoalDetailPage({ goalId: goalIdProp, curriculumId: curriculumIdProp }) {
@@ -62,11 +88,68 @@ export default function GoalDetailPage({ goalId: goalIdProp, curriculumId: curri
   const savedGoal = useMemo(() => readSavedGoal(authUser), [authUser])
   const curriculumGoals = useMemo(() => buildCurriculumGoals(), [])
   const allGoals = useMemo(() => { const list = [...GOALS, ...curriculumGoals]; if (savedGoal) list.unshift(savedGoal); return list }, [savedGoal])
-  const rawGoal = useMemo(() => allGoals.find((g) => String(g.id) === String(goalId)) || allGoals[0] || null, [allGoals, goalId])
+
+  // Real backend goals (24-hex ObjectIds from the wall/API) are not in the
+  // static demo lists. Fetch them instead of silently falling back to
+  // allGoals[0], which previously displayed the wrong goal for DB ids.
+  const isDbId = /^[a-f\d]{24}$/i.test(goalId)
+  const [dbGoal, setDbGoal] = useState(null)
+  const [dbGoalLoading, setDbGoalLoading] = useState(isDbId)
+  useEffect(() => {
+    if (!isDbId) return undefined
+    let cancelled = false
+    setDbGoalLoading(true)
+    ;(async () => {
+      try {
+        const res = await api.get(`/wall/goals/${encodeURIComponent(goalId)}`)
+        const g = res?.goal || res
+        if (!cancelled && g && (g._id || g.id)) { setDbGoal(g); return }
+        throw new Error('not found on wall')
+      } catch {
+        try {
+          const res = await api.get(`/goals/${encodeURIComponent(goalId)}`)
+          const g = res?.goal || res
+          if (!cancelled && g && (g._id || g.id)) setDbGoal(g)
+        } catch { /* settled below as not found */ }
+      } finally {
+        if (!cancelled) setDbGoalLoading(false)
+      }
+    })()
+    return () => { cancelled = true }
+  }, [goalId, isDbId])
+
+  const rawGoal = useMemo(() => {
+    if (isDbId) {
+      if (!dbGoal) return null
+      const owner = dbGoal.ownerId && typeof dbGoal.ownerId === 'object' ? dbGoal.ownerId : null
+      return {
+        id: String(dbGoal._id || dbGoal.id),
+        _isDbGoal: true,
+        goalTitle: dbGoal.title,
+        title: dbGoal.title,
+        summary: dbGoal.plan?.months?.[0]?.goal || '',
+        category: dbGoal.category || 'General',
+        visibility: dbGoal.visibility || 'public',
+        ownerId: owner?._id || dbGoal.ownerId,
+        ownerName: owner?.fullName || owner?.nickname || 'Goal owner',
+        curriculumId: String(dbGoal._id || dbGoal.id),
+        engagement: { likes: dbGoal.likesCount || 0, comments: 0, shares: 0 },
+        likedByMe: !!dbGoal.likedByMe,
+        resources: [],
+        activity: [],
+        createdAt: dbGoal.createdAt || null,
+      }
+    }
+    const found = allGoals.find((g) => String(g.id) === String(goalId))
+    if (found) return found
+    // No id at all: legacy landing behaviour. An explicit unknown id must
+    // never silently show a different (demo) goal.
+    return goalId ? null : (savedGoal || allGoals[0] || null)
+  }, [isDbId, dbGoal, allGoals, goalId, savedGoal])
   const resolvedCurriculumId = curriculumId || rawGoal?.curriculumId || null
-  const { curriculum: fetchedCurriculum } = useResolvedCurriculum(resolvedCurriculumId || '')
+  const { curriculum: fetchedCurriculum, goalId: resolvedGoalId } = useResolvedCurriculum(resolvedCurriculumId || '')
   const curriculum = resolvedCurriculumId ? fetchedCurriculum : null
-  const progressHook = useCurriculumProgress(curriculum || undefined)
+  const progressHook = useCurriculumProgress(curriculum || undefined, curriculum?.isDbGoal ? (curriculum.goalId || resolvedGoalId || null) : null)
   const monthProgress = progressHook.monthProgress
   const curriculumProgress = progressHook.curriculumProgress
   const isDone = progressHook.isDone
@@ -75,11 +158,33 @@ export default function GoalDetailPage({ goalId: goalIdProp, curriculumId: curri
 
   const [state, setState] = useState(() => ({ liked: false, likes: goal?.engagement?.likes ?? 0, comments: [], resources: goal?.resources || [] }))
   useEffect(() => {
-    if (!goal) return
+    if (!goal) return undefined
+    if (goal._isDbGoal) {
+      // Likes/comments/resources for real goals live on the backend; the
+      // localStorage copy below only ever applied to demo/system goals and
+      // made activity vanish on a new device.
+      let cancelled = false
+      ;(async () => {
+        try {
+          const [cRes, rRes] = await Promise.all([
+            api.get(`/wall/goals/${encodeURIComponent(goal.id)}/comments?limit=100`),
+            api.get(`/wall/goals/${encodeURIComponent(goal.id)}/resources`),
+          ])
+          if (cancelled) return
+          const comments = nestComments((Array.isArray(cRes?.items) ? cRes.items : []).map(mapDbComment))
+          const resources = (Array.isArray(rRes?.items) ? rRes.items : []).map((r) => ({ id: String(r._id), title: r.title, url: r.url }))
+          setState({ liked: !!goal.likedByMe, likes: goal.engagement.likes, comments, resources })
+        } catch {
+          if (!cancelled) setState({ liked: !!goal.likedByMe, likes: goal.engagement.likes, comments: [], resources: [] })
+        }
+      })()
+      return () => { cancelled = true }
+    }
     const s = loadState(goal.id)
     if (s) setState(s); else setState({ liked: false, likes: goal.engagement.likes, comments: [], resources: goal.resources })
+    return undefined
   }, [goal?.id])
-  useEffect(() => { if (goal) saveState(goal.id, state) }, [state, goal?.id])
+  useEffect(() => { if (goal && !goal._isDbGoal) saveState(goal.id, state) }, [state, goal?.id])
 
   const seededActivity = useMemo(() => {
     if (!goal) return []
@@ -91,12 +196,13 @@ export default function GoalDetailPage({ goalId: goalIdProp, curriculumId: curri
         if (m.quizzes?.[0] && isDone(m.quizzes[0].id)) doneList.push({ item: m.quizzes[0], month: m, kind: 'quiz' })
         if (m.climaxTask && isDone(m.climaxTask.id)) doneList.push({ item: m.climaxTask, month: m, kind: 'climax' })
       }
-      for (const d of doneList.slice(0, 6)) {
+      const baseTs = goal.createdAt ? (Date.parse(goal.createdAt) || Date.now()) : Date.now() - 86400000
+      doneList.forEach((d, i) => {
         const isQuiz = d.kind === 'quiz'; const isClimax = d.kind === 'climax'
-        items.push({ id: 'act-' + d.item.id, type: isClimax ? 'climax_shipped' : isQuiz ? 'quiz_passed' : 'task_completed', userId: goal.ownerId, userName: goal.ownerName, avatar: goal.avatarInitials, timestamp: Date.now() - Math.random() * 86400000 * 3, body: isClimax ? 'Shipped the monthly climax: ' + d.item.title : isQuiz ? 'Passed: ' + d.item.title : d.item.title, taskRef: { monthId: d.month.id, monthNumber: d.month.number, monthTitle: d.month.title, curriculumId: curriculum.id } })
-      }
+        items.push({ id: 'act-' + d.item.id, type: isClimax ? 'climax_shipped' : isQuiz ? 'quiz_passed' : 'task_completed', userId: goal.ownerId, userName: goal.ownerName, avatar: goal.avatarInitials, timestamp: Math.min(Date.now(), baseTs + (i + 1) * 3600000), body: isClimax ? 'Shipped the monthly climax: ' + d.item.title : isQuiz ? 'Passed: ' + d.item.title : d.item.title, taskRef: { monthId: d.month.id, monthNumber: d.month.number, monthTitle: d.month.title, curriculumId: curriculum.id } })
+      })
     }
-    if (items.length === 0) items.push({ id: 'act-welcome', type: 'comment', userId: goal.ownerId, userName: goal.ownerName, avatar: goal.avatarInitials, timestamp: Date.now() - 86400000, body: 'Started the journey: ' + goal.title })
+    if (items.length === 0) items.push({ id: 'act-welcome', type: 'comment', userId: goal.ownerId, userName: goal.ownerName, avatar: goal.avatarInitials, timestamp: goal.createdAt ? (Date.parse(goal.createdAt) || Date.now()) : Date.now() - 86400000, body: 'Started the journey: ' + goal.title })
     for (const c of (state.comments || [])) items.push(c)
     return items
   }, [goal, curriculum, isDone, state.comments])
@@ -110,20 +216,64 @@ export default function GoalDetailPage({ goalId: goalIdProp, curriculumId: curri
   const addComment = useCallback((body, parentId = null) => {
     if (!body.trim()) return
     const user = authUser
-    const c = { id: 'c-' + Date.now(), type: 'comment', userId: user?.id || user?.email || 'guest', userName: user?.name || 'You', avatar: (user?.name || 'Y').split(/\s+/).map((p) => p[0]).filter(Boolean).slice(0, 2).join('').toUpperCase(), timestamp: Date.now(), body: body.trim(), parentId, replies: [] }
-    setState((prev) => {
-      if (!parentId) return { ...prev, comments: [c, ...prev.comments] }
-      const comments = prev.comments.map((x) => (x.id === parentId ? { ...x, replies: [c, ...(x.replies || [])] } : x))
-      return { ...prev, comments }
-    })
+    const c = { id: 'c-' + Date.now(), type: 'comment', userId: user?.id || user?.email || 'guest', userName: user?.name || user?.fullName || 'You', avatar: initialsOf(user?.name || user?.fullName || 'You'), timestamp: Date.now(), body: body.trim(), parentId, replies: [] }
+    if (!parentId) setState((prev) => ({ ...prev, comments: [c, ...prev.comments] }))
+    else setState((prev) => ({ ...prev, comments: prev.comments.map((x) => (x.id === parentId ? { ...x, replies: [c, ...(x.replies || [])] } : x)) }))
+    if (goal?._isDbGoal) {
+      const tempId = c.id
+      api.post(`/wall/goals/${encodeURIComponent(goal.id)}/comments`, { body: body.trim(), parentId: parentId || undefined })
+        .then((res) => {
+          const dc = res?.comment
+          if (!dc) return
+          const mapped = mapDbComment(dc)
+          setState((prev) => {
+            const swap = (list) => list.map((x) => {
+              if (x.id === tempId) return mapped
+              return x.replies?.length ? { ...x, replies: swap(x.replies) } : x
+            })
+            return { ...prev, comments: swap(prev.comments) }
+          })
+        })
+        .catch(() => {
+          setState((prev) => {
+            const drop = (list) => list.filter((x) => x.id !== tempId).map((x) => (x.replies?.length ? { ...x, replies: drop(x.replies) } : x))
+            return { ...prev, comments: drop(prev.comments) }
+          })
+        })
+    }
     setComposer(''); setReplyText(''); setReplyingTo(null)
-  }, [authUser])
+  }, [authUser, goal])
 
-  const handleLike = () => setState((prev) => { const liked = !prev.liked; return { ...prev, liked, likes: Math.max(0, prev.likes + (liked ? 1 : -1)) } })
+  const handleLike = () => {
+    const wasLiked = state.liked
+    setState((prev) => { const liked = !prev.liked; return { ...prev, liked, likes: Math.max(0, prev.likes + (liked ? 1 : -1)) } })
+    if (goal?._isDbGoal) {
+      const req = wasLiked
+        ? api.delete(`/wall/goals/${encodeURIComponent(goal.id)}/likes`)
+        : api.post(`/wall/goals/${encodeURIComponent(goal.id)}/likes`, {})
+      req.catch(() => setState((prev) => ({ ...prev, liked: wasLiked, likes: Math.max(0, prev.likes + (wasLiked ? 1 : -1)) })))
+    }
+  }
   const handleShare = async () => { const link = window.location.origin + window.location.pathname + '?id=' + encodeURIComponent(goal.id) + (goal.curriculumId ? '&curriculum=' + encodeURIComponent(goal.curriculumId) : ''); try { await navigator.clipboard.writeText(link) } catch {} }
   const handleCopyPlan = async () => { try { await navigator.clipboard.writeText(goal.title + '\n' + goal.summary + '\nProgress: ' + goal.progress.pct + '%') } catch {} }
-  const handleAddResource = () => { const url = window.prompt('Resource URL'); if (!url) return; const title = window.prompt('Resource title') || url; setState((prev) => ({ ...prev, resources: [...prev.resources, { id: 'r-' + Date.now(), title, url }] })) }
-  const handleRemoveResource = (rid) => setState((prev) => ({ ...prev, resources: prev.resources.filter((r) => r.id !== rid) }))
+  const handleAddResource = async () => {
+    const url = window.prompt('Resource URL'); if (!url) return; const title = window.prompt('Resource title') || url
+    if (goal?._isDbGoal) {
+      try {
+        const res = await api.post(`/wall/goals/${encodeURIComponent(goal.id)}/resources`, { title, url })
+        const r = res?.resource
+        if (r) setState((prev) => ({ ...prev, resources: [...prev.resources, { id: String(r._id), title: r.title, url: r.url }] }))
+      } catch { /* keep local list unchanged on failure */ }
+      return
+    }
+    setState((prev) => ({ ...prev, resources: [...prev.resources, { id: 'r-' + Date.now(), title, url }] }))
+  }
+  const handleRemoveResource = async (rid) => {
+    if (goal?._isDbGoal) {
+      try { await api.delete(`/wall/goals/${encodeURIComponent(goal.id)}/resources/${encodeURIComponent(rid)}`) } catch { return }
+    }
+    setState((prev) => ({ ...prev, resources: prev.resources.filter((r) => r.id !== rid) }))
+  }
 
   const isOwner = !!(authUser && (authUser.id === goal?.ownerId || authUser.email === goal?.ownerId))
   const isPublic = goal?.visibility === 'public'
@@ -147,6 +297,7 @@ export default function GoalDetailPage({ goalId: goalIdProp, curriculumId: curri
 
   const contributors = useMemo(() => { const map = new Map(); map.set(goal?.ownerId || 'owner', { name: goal?.ownerName || 'Owner', avatar: goal?.avatarInitials || 'O', count: goal?.progress?.done || 0 }); for (const c of state.comments || []) { if (!map.has(c.userId)) map.set(c.userId, { name: c.userName, avatar: c.avatar, count: 0 }); map.get(c.userId).count += 1 } return Array.from(map.values()).slice(0, 6) }, [goal, state.comments])
 
+  if (isDbId && dbGoalLoading && !goal) return <div className={'min-h-screen w-full flex items-center justify-center ' + (isDark ? 'dark' : '')}><p className="font-body text-body-md text-light-on-surface-variant dark:text-dark-on-surface-variant">Loading goal…</p></div>
   if (!goal) return <div className={'min-h-screen w-full flex items-center justify-center ' + (isDark ? 'dark' : '')}><h1 className="font-headline text-2xl text-charcoal dark:text-dark-on-surface">Goal not found</h1></div>
   if (!isPublic && !isOwner) return <div className={'min-h-screen w-full flex items-center justify-center ' + (isDark ? 'dark' : '')}><div className="text-center max-w-md px-4"><h1 className="font-headline text-2xl text-charcoal dark:text-dark-on-surface">This goal is private</h1><Link to="/wall" className="mt-5 inline-flex items-center gap-2 rounded-full bg-electric-indigo px-4 py-2.5 font-headline text-label-sm text-white">Back to Goal Wall</Link></div></div>
 

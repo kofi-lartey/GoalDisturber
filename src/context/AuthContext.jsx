@@ -1,5 +1,6 @@
 import { createContext, useContext, useEffect, useRef, useState } from 'react'
 import api from '../lib/api'
+import { clearCurriculumCache } from '../hooks/useResolvedCurriculum'
 
 const AuthContext = createContext(null)
 
@@ -16,6 +17,13 @@ const OTP_CONFIG = {
 
 function remove(key) {
   localStorage.removeItem(key)
+}
+
+function withName(u) {
+  if (!u) return u;
+  // Backend users carry fullName/nickname, not `name`; much of the UI reads
+  // user.name (greetings, profile), which otherwise always falls back.
+  return { ...u, name: u.name || u.fullName || u.nickname || '' };
 }
 
 export function AuthProvider({ children }) {
@@ -38,7 +46,7 @@ export function AuthProvider({ children }) {
       try {
         const { user: meUser } = await api.get('/auth/me')
         if (!cancelled) {
-          setUser(meUser)
+          setUser(withName(meUser))
           setStatus('authed')
         }
       } catch (err) {
@@ -50,7 +58,7 @@ export function AuthProvider({ children }) {
             localStorage.setItem(STORAGE_KEYS.ACCESS_TOKEN, accessToken)
             const { user: meUser } = await api.get('/auth/me')
             if (!cancelled) {
-              setUser(meUser)
+              setUser(withName(meUser))
               setStatus('authed')
             }
           } catch (refreshErr) {
@@ -71,13 +79,14 @@ export function AuthProvider({ children }) {
   function startSession(accessToken, nextUser) {
     accessTokenRef.current = accessToken
     localStorage.setItem(STORAGE_KEYS.ACCESS_TOKEN, accessToken)
-    setUser(nextUser)
+    setUser(withName(nextUser))
     setStatus('authed')
   }
 
   function endSession() {
     accessTokenRef.current = null
     remove(STORAGE_KEYS.ACCESS_TOKEN)
+    clearCurriculumCache()
     setUser(null)
     setStatus('anon')
   }
@@ -125,7 +134,7 @@ export function AuthProvider({ children }) {
   }
 
   function updateUser(patch) {
-    setUser((prev) => (prev ? { ...prev, ...(patch || {}) } : prev))
+    setUser((prev) => (prev ? withName({ ...prev, ...(patch || {}) }) : prev))
   }
 
   const value = {

@@ -11,7 +11,16 @@ export default function GoalCard({ goal, imageUrl = null }) {
       }`}
     >
       <div className="relative flex h-52 w-full items-center justify-center overflow-hidden rounded-md border border-hairline bg-shell-surface">
-        <img src={src} alt={goal.alt} className="h-full w-full object-cover" />
+        {src ? (
+          <img src={src} alt={goal.alt} className="h-full w-full object-cover" loading="lazy" referrerPolicy="no-referrer" />
+        ) : (
+          <div className="flex flex-col items-center gap-2 px-4" aria-hidden="true">
+            <span className="w-14 h-14 rounded-full bg-light-surface/80 border border-hairline flex items-center justify-center font-headline text-title-md text-electric-indigo">
+              {(goal.name || 'G').split(/\s+/).map((p) => p[0]).filter(Boolean).slice(0, 2).join('')}
+            </span>
+            <span className="font-headline text-label-sm text-charcoal/80">{goal.task || goal.alt || 'Goal'}</span>
+          </div>
+        )}
         <span
           className={`absolute right-2.5 top-2.5 rounded-full px-2.5 py-0.5 font-headline tabular-nums shadow-sm ${goal.badgeTone}`}
         >

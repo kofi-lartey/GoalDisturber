@@ -16,6 +16,7 @@ function saveProgress(data) {
 }
 
 function collectItems(month) {
+  if (!month) return { weeks: [], weekTasks: [], flatTasks: [], quizzes: [], climaxes: [], rewards: [] }
   const weeks = Array.isArray(month.weeks) ? month.weeks : []
   const weekTasks = []
   weeks.forEach((w, wi) => {
@@ -37,27 +38,28 @@ function collectItems(month) {
 export default function MonthDetailPage({ monthId }) {
   const { isDark } = useTheme()
   const fallbackId = monthId || 'month-3'
-  const month = useMemo(() => checklistMonths.find((item) => item.id === fallbackId) || checklistMonths[2] || checklistMonths[0], [fallbackId])
+  // Unknown ids must not silently substitute a different month (previously
+  // checklistMonths[2]); render an explicit not-found state below.
+  const month = useMemo(() => checklistMonths.find((item) => item.id === fallbackId) || null, [fallbackId])
   const { weeks, weekTasks, flatTasks, quizzes, climaxes, rewards } = useMemo(() => collectItems(month), [month])
 
   const allTrackable = useMemo(() => [...weekTasks, ...flatTasks, ...quizzes, ...climaxes], [weekTasks, flatTasks, quizzes, climaxes])
 
   const [completedIds, setCompletedIds] = useState(() => {
     const stored = loadProgress()
-    if (stored[month.id]) return new Set(stored[month.id])
-    // seed from legacy completed flags
-    const seeded = (month.tasks || []).filter((t) => t.completed).map((t) => t.id)
-    return new Set(seeded)
+    if (month?.id && stored[month.id]) return new Set(stored[month.id])
+    return new Set((month?.tasks || []).filter((t) => t.completed).map((t) => t.id))
   })
 
   useEffect(() => {
+    if (!month) return
     const stored = loadProgress()
     if (stored[month.id]) setCompletedIds(new Set(stored[month.id]))
     else {
       const seeded = (month.tasks || []).filter((t) => t.completed).map((t) => t.id)
       setCompletedIds(new Set(seeded))
     }
-  }, [month.id, month.tasks])
+  }, [month?.id, month?.tasks])
 
   const persist = (next) => {
     const stored = loadProgress()
@@ -88,6 +90,18 @@ export default function MonthDetailPage({ monthId }) {
     })
     return Array.from(map.values())
   }, [weekTasks])
+
+  if (!month) {
+    return (
+      <div className={'min-h-screen w-full flex items-center justify-center ' + (isDark ? 'dark' : '')}>
+        <div className="text-center max-w-md px-4">
+          <h1 className="font-headline text-2xl text-charcoal dark:text-dark-on-surface">Month not found</h1>
+          <p className="mt-2 font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">This checklist month could not be found.</p>
+          <Link to="/checklists" className="mt-5 inline-flex items-center gap-2 rounded-full bg-electric-indigo px-4 py-2.5 font-headline text-label-sm text-white">Back to checklists</Link>
+        </div>
+      </div>
+    )
+  }
 
   return (
     <div

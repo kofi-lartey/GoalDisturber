@@ -1,5 +1,5 @@
 ﻿import { useEffect } from 'react'
-import { BrowserRouter, Routes, Route, Navigate, Outlet, useNavigate } from 'react-router-dom'
+import { BrowserRouter, Routes, Route, Navigate, Outlet, useNavigate, useLocation } from 'react-router-dom'
 import { AuthProvider, useAuth } from './context/AuthContext'
 import { ThemeProvider } from './context/ThemeContext'
 import Home from './components/Home'
@@ -18,8 +18,6 @@ import CalendarPage from './pages/CalendarPage'
 import ImportPage from './pages/ImportPage'
 import DescribePage from './pages/DescribePage'
 import ParsePage from './pages/ParsePage'
-import GoalChecklistPage from './pages/GoalChecklistPage'
-import MonthDetailPage from './pages/MonthDetailPage'
 import NudgesPage from './pages/NudgesPage'
 import AlertsPage from './pages/AlertsPage'
 import WallPage from './pages/WallPage'
@@ -34,8 +32,16 @@ import PrivacyPage from './pages/PrivacyPage'
 import TermsPage from './pages/TermsPage'
 import DashboardLayout from './layout/DashboardLayout'
 
-function AuthGuard({ children }) {
-  const { status } = useAuth()
+// Legacy demo pages (/checklists, /month-detail) rendered a hard-coded
+// sample goal with sessionStorage-only ticks. Redirect them (preserving the
+// query string) to the DB-aware curriculum pages instead of serving demo
+// data as the signed-in user's own checklist.
+function LegacyRedirect({ to }) {
+  const { search } = useLocation()
+  return <Navigate to={`${to}${search}`} replace />
+}
+
+function AuthGuard({ children }) {  const { status } = useAuth()
   const navigate = useNavigate()
 
   useEffect(() => {
@@ -83,7 +89,7 @@ export default function App() {
               <Route path="/account" element={<DashboardPage />} />
               <Route path="/today" element={<TodayPage />} />
               <Route path="/calendar" element={<CalendarPage />} />
-              <Route path="/checklists" element={<GoalChecklistPage />} />
+              <Route path="/checklists" element={<LegacyRedirect to="/curriculum-checklist" />} />
               <Route path="/nudges" element={<NudgesPage />} />
               <Route path="/alerts" element={<AlertsPage />} />
               <Route path="/wall" element={<WallPage />} />
@@ -98,7 +104,7 @@ export default function App() {
 
             {/* Private routes with self layout */}
             <Route element={<AuthGuard />}>
-              <Route path="/month-detail" element={<MonthDetailPage />} />
+              <Route path="/month-detail" element={<LegacyRedirect to="/curriculum-month" />} />
               <Route path="/curriculum" element={<CurriculumOverviewPage />} />
               <Route path="/curriculum-month" element={<CourseModulePage />} />
               <Route path="/curriculum-checklist" element={<MonthlyChecklistPage />} />

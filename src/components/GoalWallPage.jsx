@@ -1,15 +1,54 @@
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { LayoutGrid, Search, X } from 'lucide-react'
-import { FEATURED_GOALS as goals } from '../data/goals.unified'
+import { FEATURED_GOALS as sampleGoals } from '../data/goals.unified'
 import GoalCard from './GoalCard'
 import Navbar from './Navbar'
 import Footer from './Footer'
 import PublicPageShell from './PublicPageShell'
+import { api } from '../lib/api'
 
 const MIN_PER_HALF = 8
 
+function dbGoalToPublicCard(g) {
+  const owner = g.ownerId && typeof g.ownerId === 'object' ? g.ownerId : null
+  const months = g.plan?.months || []
+  const firstWeek = months[0]?.weeks?.[0]
+  const firstTask = firstWeek?.task || firstWeek?.learn || months[0]?.goal || 'Goal in progress'
+  return {
+    id: String(g._id || g.id),
+    name: owner?.fullName || owner?.nickname || 'GoalDisturber member',
+    image: owner?.profileImage?.secureUrl || '',
+    alt: `${g.title} goal`,
+    badge: g.durationMonths ? `${g.durationMonths} months` : 'Active',
+    badgeTone: 'bg-light-surface/90 border-hairline text-electric-indigo-hover',
+    category: g.category || 'Other',
+    task: `Current task: ${firstTask}`,
+    tilt: '',
+    featured: false,
+  }
+}
+
 export default function GoalWallPage() {
   const [query, setQuery] = useState('')
+  // Prefer real public goals from GET /wall/goals; the bundled sample goals
+  // are only a fallback (and are labelled as such) when the API has none.
+  const [goals, setGoals] = useState(sampleGoals)
+  const [isSample, setIsSample] = useState(true)
+
+  useEffect(() => {
+    let cancelled = false
+    api.get('/wall/goals?limit=100')
+      .then((res) => {
+        if (cancelled) return
+        const items = Array.isArray(res?.items) ? res.items : []
+        if (items.length > 0) {
+          setGoals(items.map(dbGoalToPublicCard))
+          setIsSample(false)
+        }
+      })
+      .catch(() => { /* keep labelled sample fallback */ })
+    return () => { cancelled = true }
+  }, [])
 
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase()
@@ -44,7 +83,7 @@ export default function GoalWallPage() {
           </h1>
           <p className="mx-auto mt-3 max-w-xl text-pretty font-body text-body-md text-light-on-surface-variant">
             A live, moving wall of goals and progress shared by the community. Search by task,
-            assignee, or category. Sample content for preview.
+            assignee, or category.{isSample ? ' Sample content for preview.' : ''}
           </p>
         </header>
 

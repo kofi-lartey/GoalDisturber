@@ -19,10 +19,12 @@ const INTEGRATION_PROVIDERS = [
 
 export default function SettingsPage() {
   const { user, updateUser } = useAuth()
-  const { goals: dbGoals, loading: goalsLoading, error: goalsError, refresh: refreshGoals } = useUserGoals()
+  const { goals: dbGoals, curricula: dbCurricula, loading: goalsLoading, error: goalsError, refresh: refreshGoals } = useUserGoals()
   const saved = useMemo(() => getSavedCurriculum(), [])
-  const active = saved || { id: 'none', months: [] }
-  const { overallAll } = useCurriculumProgress(active)
+  const primary = saved || dbCurricula[0] || null
+  const active = primary || { id: 'none', months: [] }
+  const { curriculumProgress } = useCurriculumProgress(active, primary?.isDbGoal ? primary.goalId : null)
+  const overallAll = primary ? curriculumProgress(primary) : { pct: 0, done: 0, total: 0, rewards: 0 }
 
   const [settings, setSettings] = useState(null)
   const [loadingSettings, setLoadingSettings] = useState(true)
@@ -70,19 +72,16 @@ export default function SettingsPage() {
     }
   }
 
-  const exportData = (format) => {
-    const base = import.meta.env.VITE_API_BASE || 'http://localhost:8765/api/v1'
-    const token = localStorage.getItem('gd_access_token')
-    const url = `${base}/settings/export?format=${format}`
-    fetch(url, { headers: token ? { Authorization: `Bearer ${token}` } : {} })
-      .then((r) => r.blob())
-      .then((b) => {
-        const a = document.createElement('a')
-        a.href = URL.createObjectURL(b)
-        a.download = `goaldisturber-export.${format}`
-        document.body.appendChild(a); a.click(); a.remove()
-      })
-      .catch(() => setStatusMsg('Export failed.'))
+  const exportData = async (format) => {
+    try {
+      const blob = await api.getBlob(`/settings/export?format=${encodeURIComponent(format)}`)
+      const url = URL.createObjectURL(blob)
+      const a = document.createElement('a')
+      a.href = url
+      a.download = `goaldisturber-export.${format}`
+      document.body.appendChild(a); a.click(); a.remove()
+      setTimeout(() => URL.revokeObjectURL(url), 1000)
+    } catch { setStatusMsg('Export failed.') }
   }
 
   const connected = (key) => integrations.some((i) => i.provider === key && ['connected', 'opted_in', 'linked'].includes(i.status))

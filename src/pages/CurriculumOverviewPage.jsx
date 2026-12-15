@@ -21,7 +21,7 @@ export default function CurriculumOverviewPage({ curriculumId: curriculumIdProp 
   // Handles all three kinds of ?curriculum= value: 'saved', a static demo id,
   // and a backend goal _id (fetched via GET /goals/:id). See useResolvedCurriculum.
   const { curriculum, loading: curriculumLoading, error: curriculumError, isDbGoal, goalId } = useResolvedCurriculum(curriculumId)
-  const { monthProgress, curriculumProgress } = useCurriculumProgress(curriculum || { id: 'none', months: [] }, isDbGoal ? goalId : null)
+  const { monthProgress, curriculumProgress } = useCurriculumProgress(curriculum || { id: 'none', months: [] }, goalId)
   const overall = curriculum ? curriculumProgress(curriculum) : { total: 0, done: 0, pct: 0, rewards: 0, rewardsTotal: 0, monthsDone: 0, monthsTotal: 0 }
 
   const nextMonth = useMemo(() => {

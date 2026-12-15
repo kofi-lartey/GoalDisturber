@@ -1,12 +1,8 @@
-﻿import { useMemo, useState, useCallback } from 'react'
+﻿import { useEffect, useMemo, useState, useCallback } from 'react'
 import { Search, X } from 'lucide-react'
 import { 
-  GOAL_WALL_STATS, 
   CATEGORIES, 
   SORT_OPTIONS, 
-  ALL_GOAL_WALL_GOALS as GOALS, 
-  TOP_STREAKS, 
-  LIVE_CHECKINS,
   createGoalFromUserData
 } from '../../data/goals.unified'
 import { curricula } from '../../data/curriculum.ai-ml'
@@ -21,6 +17,8 @@ import logo from '../../assets/GoalDisturberLogo.png'
 import { Link } from 'react-router-dom'
 import { useAuth } from '../../context/AuthContext'
 import { isOwnGoal } from '../../utils/resolveGoalImage'
+import { useUserGoals } from '../../hooks/useUserGoals'
+import { api } from '../../lib/api'
 
 const STORAGE_KEY = 'goal-disturber-saved-goal'
 
@@ -66,9 +64,53 @@ function buildSystemGoals() {
   }))
 }
 
+function relativeTime(ts) {
+  if (!ts) return ''
+  const diff = Date.now() - new Date(ts).getTime()
+  if (diff < 60000) return 'just now'
+  if (diff < 3600000) return `${Math.floor(diff / 60000)}m ago`
+  if (diff < 86400000) return `${Math.floor(diff / 3600000)}h ago`
+  return `${Math.floor(diff / 86400000)}d ago`
+}
+
+function dbGoalToWallCard(g, fallbackName = 'You') {
+  const owner = g.ownerId && typeof g.ownerId === 'object' ? g.ownerId : null
+  const ownerId = owner?._id || g.ownerId
+  const months = g.plan?.months || []
+  const firstWeek = months[0]?.weeks?.[0]
+  const firstTask = firstWeek?.task || firstWeek?.learn || months[0]?.goal || 'Goal in progress'
+  return {
+    id: String(g._id || g.id),
+    isDbGoal: true,
+    name: owner?.fullName || owner?.nickname || fallbackName,
+    ownerId: ownerId ? String(ownerId) : null,
+    image: owner?.profileImage?.secureUrl || '',
+    alt: `${g.title} goal`,
+    badge: g.durationMonths ? `${g.durationMonths} months` : '',
+    category: g.category || 'Other',
+    goalTitle: g.title,
+    task: `Current task: ${firstTask}`,
+    progress: 0,
+    // GoalCard displays likes + (liked ? 1 : 0); subtract my existing like
+    // from the server count so an already-liked DB goal is not double-counted.
+    likes: Math.max(0, (g.likesCount || 0) - (g.likedByMe ? 1 : 0)),
+    likedByMe: !!g.likedByMe,
+    visibility: g.visibility || 'public',
+    curriculumId: String(g._id || g.id),
+    plan: {
+      title: g.title,
+      steps: months.slice(0, 12).map((m, i) => {
+        const label = m.weeks?.[0]?.title || (m.goal ? m.goal.slice(0, 80) : '')
+        return label ? `Month ${m.number || i + 1}: ${label}` : `Month ${m.number || i + 1}`
+      }),
+    },
+  }
+}
+
 export default function GoalWall() {
   const { user } = useAuth()
-  const [activeCategory, setActiveCategory] = useState('Tech')
+  const { goals: ownDbGoals } = useUserGoals()
+  const [activeCategory, setActiveCategory] = useState('All')
   const [sortBy, setSortBy] = useState('Trending')
   const [likedIds, setLikedIds] = useState(() => new Set())
   const [visibleCount, setVisibleCount] = useState(9) // Show 9 initially (3x3 grid)
@@ -79,7 +121,75 @@ export default function GoalWall() {
   const [visibility, setVisibility] = useState('all')
 
   const [systemGoals] = useState(buildSystemGoals)
-  const allGoals = useMemo(() => [...createdGoals, ...systemGoals, ...GOALS], [createdGoals, systemGoals])
+  const [wallGoals, setWallGoals] = useState([])
+  const [wallStats, setWallStats] = useState(null)
+  const [leaderboard, setLeaderboard] = useState([])
+  const [liveItems, setLiveItems] = useState([])
+  const [wallError, setWallError] = useState(null)
+
+  // Real community goals come from the API (GET /wall/goals). The previous
+  // implementation rendered a hard-coded demo list, so real users' public
+  // goals never appeared here and stats/likes were fabricated locally.
+  useEffect(() => {
+    let cancelled = false
+    Promise.allSettled([
+      api.get('/wall/goals?limit=100'),
+      api.get('/wall/stats'),
+      api.get('/wall/leaderboard'),
+      api.get('/wall/live'),
+    ]).then(([goalsRes, statsRes, boardRes, liveRes]) => {
+      if (cancelled) return
+      if (goalsRes.status === 'fulfilled') {
+        const items = Array.isArray(goalsRes.value?.items) ? goalsRes.value.items : []
+        setWallGoals(items.map((g) => dbGoalToWallCard(g, 'Goal owner')))
+        setLikedIds((prev) => {
+          const next = new Set(prev)
+          for (const g of items) if (g.likedByMe) next.add(String(g._id))
+          return next
+        })
+      } else {
+        setWallError('Could not load community goals right now.')
+      }
+      if (statsRes.status === 'fulfilled') setWallStats(statsRes.value)
+      if (boardRes.status === 'fulfilled') {
+        const items = Array.isArray(boardRes.value?.items) ? boardRes.value.items : []
+        setLeaderboard(items.map((s) => ({
+          id: s.userId,
+          name: s.name,
+          days: s.streakDays,
+          avatar: s.avatarUrl || `https://ui-avatars.com/api/?name=${encodeURIComponent(s.name)}&background=EAE8FF&color=5B4BFF&bold=true&size=128&rounded=true`,
+        })))
+      }
+      if (liveRes.status === 'fulfilled') {
+        const items = Array.isArray(liveRes.value?.items) ? liveRes.value.items : []
+        setLiveItems(items.map((c) => ({
+          id: c._id,
+          name: c.userId?.fullName || c.userId?.nickname || 'Someone',
+          text: c.note ? `shared an update: ${c.note}` : c.nextAction ? `is working on: ${c.nextAction}` : 'checked in',
+          meta: [relativeTime(c.createdAt), c.goalId?.title].filter(Boolean).join(' · '),
+        })))
+      }
+    })
+    return () => { cancelled = true }
+  }, [])
+
+  const allGoals = useMemo(() => {
+    const byId = new Map()
+    for (const g of wallGoals) byId.set(g.id, g)
+    // The signed-in user's own goals (including private ones, which the
+    // public wall endpoint correctly excludes) belong on their wall too.
+    for (const g of ownDbGoals) {
+      const card = dbGoalToWallCard(g, 'You')
+      if (!byId.has(card.id)) byId.set(card.id, card)
+    }
+    const list = [...byId.values()]
+    const dbTitles = new Set(list.map((g) => (g.goalTitle || '').toLowerCase()))
+    const extras = [
+      ...createdGoals.filter((g) => !dbTitles.has((g.goalTitle || '').toLowerCase())),
+      ...systemGoals,
+    ]
+    return [...list, ...extras]
+  }, [wallGoals, ownDbGoals, createdGoals, systemGoals])
 
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase()
@@ -103,14 +213,29 @@ export default function GoalWall() {
   const visible = filtered.slice(0, visibleCount)
   const canLoadMore = visibleCount < filtered.length
 
-  const toggleLike = useCallback((id) => {
+  const toggleLike = useCallback(async (goal) => {
+    const id = goal.id
+    const wasLiked = likedIds.has(id)
     setLikedIds((prev) => {
       const next = new Set(prev)
       if (next.has(id)) next.delete(id)
       else next.add(id)
       return next
     })
-  }, [])
+    if (goal.isDbGoal) {
+      try {
+        if (wasLiked) await api.delete(`/wall/goals/${encodeURIComponent(id)}/likes`)
+        else await api.post(`/wall/goals/${encodeURIComponent(id)}/likes`, {})
+      } catch {
+        setLikedIds((prev) => {
+          const next = new Set(prev)
+          if (wasLiked) next.add(id)
+          else next.delete(id)
+          return next
+        })
+      }
+    }
+  }, [likedIds])
 
   const handleCategoryChange = useCallback((cat) => { 
     setActiveCategory(cat)
@@ -133,8 +258,8 @@ export default function GoalWall() {
             </p>
           </div>
           <div className="flex flex-wrap items-center gap-gutter-sm tabular-nums">
-            <StatBadge dot>{GOAL_WALL_STATS.activeGoals.toLocaleString()} active goals</StatBadge>
-            <StatBadge tone="mint">{GOAL_WALL_STATS.weeklyCheckinsPercent}% weekly check-ins</StatBadge>
+            <StatBadge dot>{wallStats ? wallStats.activeGoals.toLocaleString() : '—'} active goals</StatBadge>
+            <StatBadge tone="mint">{wallStats ? `${wallStats.weeklyCheckins.toLocaleString()} weekly check-ins` : '— weekly check-ins'}</StatBadge>
           </div>
         </div>
 
@@ -169,6 +294,7 @@ export default function GoalWall() {
             </div>
           </div>
           <p className="mt-2 font-body text-label-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">Showing {filtered.length} goals</p>
+          {wallError && <p className="mt-1 font-body text-label-sm text-red-600 dark:text-red-400">{wallError}</p>}
         </div>
       </section>
 
@@ -187,7 +313,7 @@ export default function GoalWall() {
                   goal={goal}
                   liked={likedIds.has(goal.id)}
                   likes={goal.likes}
-                  onToggleLike={() => toggleLike(goal.id)}
+                  onToggleLike={() => toggleLike(goal)}
                   visibility={goal.visibility || 'public'}
                   ownerProfileImageUrl={user?.profileImage?.secureUrl || null}
                   isOwn={isOwnGoal(goal, user)}
@@ -206,8 +332,8 @@ export default function GoalWall() {
         </div>
 
         <aside aria-label="Community streaks and live check-ins" className="xl:col-span-3 flex flex-col gap-gutter-lg">
-          <LeaderboardCard streaks={TOP_STREAKS} />
-          <LiveFeedCard items={LIVE_CHECKINS} />
+          <LeaderboardCard streaks={leaderboard} />
+          <LiveFeedCard items={liveItems} />
           <ShareCtaCard />
         </aside>
       </div>

@@ -3,15 +3,37 @@ import { motion } from 'framer-motion'
 import { UserRound, Target, Flame, CheckCircle2, Trophy, CalendarDays, Settings, MessageCircle, ArrowRight } from 'lucide-react'
 import { useAuth } from '../context/AuthContext'
 import { useCurriculumProgress } from '../hooks/useCurriculumProgress'
+import { useUserGoals } from '../hooks/useUserGoals'
+import { getSavedCurriculum } from '../utils/savedCurriculum'
 import { Link } from 'react-router-dom'
 
 export default function ProfilePage() {
   const { user } = useAuth()
-  const name = user?.name || 'User'
+  const name = user?.name || user?.fullName || user?.nickname || 'User'
   const email = user?.email || ''
-  const { curricula, curriculumProgress, overallAll } = useCurriculumProgress()
+  const { curricula: dbCurricula } = useUserGoals()
+  const saved = useMemo(() => getSavedCurriculum(), [])
+  const primary = saved || dbCurricula[0] || null
+  const active = primary || { id: 'none', months: [] }
+  const { curriculumProgress } = useCurriculumProgress(active, primary?.isDbGoal ? primary.goalId : null)
 
-  const goals = useMemo(() => curricula.map((c) => ({ ...c, p: curriculumProgress(c) })), [curricula, curriculumProgress])
+  // Previously this page rendered the static demo curricula as the user's
+  // goals/stats regardless of account. Use the saved/DB goals instead.
+  const goals = useMemo(() => {
+    const list = []
+    if (primary) list.push(primary)
+    for (const cur of dbCurricula) {
+      if (primary && cur.title === primary.title) continue
+      list.push(cur)
+    }
+    return list.map((c) => ({ ...c, p: curriculumProgress(c) }))
+  }, [dbCurricula, primary, curriculumProgress])
+  const overallAll = useMemo(() => {
+    const done = goals.reduce((s, g) => s + (g.p.done || 0), 0)
+    const total = goals.reduce((s, g) => s + (g.p.total || 0), 0)
+    const rewards = goals.reduce((s, g) => s + (g.p.rewards || 0), 0)
+    return { goalsTotal: goals.length, done, total, rewards, pct: total ? Math.round((done / total) * 100) : 0 }
+  }, [goals])
   const activity = useMemo(() => {
     const items = []
     for (const g of goals) {
@@ -60,6 +82,7 @@ export default function ProfilePage() {
             <Link to="/goals" className="inline-flex items-center gap-1 font-headline text-label-sm text-electric-indigo hover:underline">All goals <ArrowRight className="h-3.5 w-3.5" /></Link>
           </div>
           <div className="mt-4 space-y-4">
+            {goals.length === 0 && <p className="font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">No goals yet. <Link to="/describe" className="text-electric-indigo hover:underline">Create your first goal</Link>.</p>}
             {goals.map((g) => (
               <Link key={g.id} to={`/curriculum?curriculum=${encodeURIComponent(g.id)}`} className="block rounded-xl border border-hairline bg-shell-surface p-4 dark:border-dark-outline dark:bg-dark-surface-variant hover:border-electric-indigo/40 transition">
                 <div className="flex items-center justify-between gap-3">

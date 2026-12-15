@@ -13,6 +13,7 @@ import { TypeBadge } from '../components/curriculum/TypeBadge'
 import { RewardCard } from '../components/curriculum/RewardCard'
 import { ClimaxTaskCard } from '../components/curriculum/ClimaxTaskCard'
 import { QuizCard } from '../components/curriculum/QuizCard'
+import { fetchApiFileBlob } from '../lib/api'
 
 export default function CourseModulePage({ monthId: monthIdProp, curriculumId: curriculumIdProp }) {
   const [searchParams] = useSearchParams()
@@ -21,7 +22,7 @@ export default function CourseModulePage({ monthId: monthIdProp, curriculumId: c
   const { isDark } = useTheme()
   const { curriculum: resolvedCurriculum, loading: curriculumLoading, error: curriculumError, isDbGoal, goalId } = useResolvedCurriculum(curriculumId)
   const { curriculum, month } = useMemo(() => (resolvedCurriculum ? getMonthById(monthId || 'm1', curriculumId, resolvedCurriculum) : { curriculum: null, month: null }), [resolvedCurriculum, monthId, curriculumId])
-  const { isDone, toggle, monthProgress, claimReward } = useCurriculumProgress(curriculum || { id: 'none', months: [] }, isDbGoal ? goalId : null)
+  const { isDone, toggle, monthProgress, claimReward } = useCurriculumProgress(curriculum || { id: 'none', months: [] }, goalId)
   const mp = monthProgress(month)
 
   const defaultWeek = useMemo(() => {
@@ -252,7 +253,7 @@ function ResourceRow({ item, checked, onToggle, answer, onAddLink, onRemoveLink,
             <div className="mt-3 space-y-2">
               {answer.files.map((f, idx) => (
                 <div key={f._id || idx} className="flex items-center justify-between gap-2 rounded-lg bg-light-surface dark:bg-dark-surface px-3 py-2">
-                  <a href={fileHref(f.url)} target="_blank" rel="noreferrer" className="min-w-0 truncate text-label-sm text-charcoal dark:text-dark-on-surface hover:text-electric-indigo">{f.originalName || f.name}</a>
+                  <button type="button" onClick={() => openApiFile(f.url)} className="min-w-0 truncate text-left text-label-sm text-charcoal dark:text-dark-on-surface hover:text-electric-indigo">{f.originalName || f.name}</button>
                   <div className="flex items-center gap-2 shrink-0">
                     <span className="text-[10px] text-light-on-surface-variant">{formatBytes(f.size)}</span>
                     <button type="button" onClick={() => run('remove', () => onRemoveFile(f._id || idx))} className="text-[11px] text-red-600 hover:underline">Remove</button>
@@ -283,13 +284,16 @@ function formatDuration(min) {
   return m ? `${h}h ${m}m` : `${h}h`
 }
 
-function fileHref(url) {
-  const raw = String(url || '')
-  const base = (import.meta.env.VITE_API_BASE || 'http://localhost:8765/api/v1').replace(/\/$/, '')
-  const origin = base.replace(/\/api\/v1$/, '')
-  const full = raw.startsWith('http') ? raw : (raw.startsWith('/api/') ? origin + raw : base + (raw.startsWith('/') ? raw : '/' + raw))
-  const token = localStorage.getItem('gd_access_token') || ''
-  return full + (full.includes('?') ? '&' : '?') + 'token=' + encodeURIComponent(token)
+// Open an authenticated answer file via a blob + Authorization header.
+// (Previously the JWT was appended as ?token= to the URL, leaking it into
+// browser history and server logs; the backend no longer accepts that.)
+async function openApiFile(url) {
+  try {
+    const blob = await fetchApiFileBlob(url)
+    const objUrl = URL.createObjectURL(blob)
+    window.open(objUrl, '_blank')
+    setTimeout(() => URL.revokeObjectURL(objUrl), 60000)
+  } catch { /* surfaced by the API error path; leave the list unchanged */ }
 }
 
 function formatBytes(bytes) {
