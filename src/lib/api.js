@@ -1,4 +1,4 @@
-﻿const API_BASE = import.meta.env.VITE_API_BASE || 'http://localhost:8765/api/v1';
+﻿const API_BASE = (import.meta.env.VITE_API_BASE || 'http://localhost:8765/api/v1').replace(/\/+$/, '');
 
 export class ApiError extends Error {
   constructor(status, code, message, details) {
@@ -21,11 +21,18 @@ async function request(path, options = {}) {
   const token = localStorage.getItem('gd_access_token');
   if (token) headers.Authorization = `Bearer ${token}`;
 
-  const res = await fetch(url, {
-    ...options,
-    headers,
-    credentials: 'include',
-  });
+  const doFetch = () =>
+    fetch(url, {
+      ...options,
+      headers,
+      credentials: 'include',
+      // API responses are per-user; never let the HTTP cache answer (or
+      // revalidate) them — a cached 304 has no body for res.json() to parse.
+      cache: 'no-store',
+    });
+
+  let res = await doFetch();
+  if (res.status === 304) res = await doFetch();
 
   if (res.status === 204) return null;
 

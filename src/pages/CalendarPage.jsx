@@ -13,10 +13,11 @@ const DAY_LABELS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun']
 
 export default function CalendarPage() {
   const { user } = useAuth()
-  const { goals: dbGoals, loading, error, refresh: refreshGoals } = useUserGoals()
+  const { goals: dbGoals, curricula: dbCurricula, loading, error, refresh: refreshGoals } = useUserGoals()
   const saved = useMemo(() => getSavedCurriculum(), [])
-  const active = saved || { id: 'none', months: [] }
-  const { curriculumProgress } = useCurriculumProgress(active)
+  const primary = saved || dbCurricula[0] || null
+  const active = primary || { id: 'none', months: [] }
+  const { curriculumProgress } = useCurriculumProgress(active, primary?.isDbGoal ? primary.goalId : null)
 
   const [timeframe, setTimeframe] = useState('12w')
   const [integrations, setIntegrations] = useState([])
@@ -26,13 +27,17 @@ export default function CalendarPage() {
 
   const goalCards = useMemo(() => {
     const cards = []
-    if (saved) cards.push({ id: saved.id, title: saved.title, p: curriculumProgress(saved) })
+    if (primary) cards.push({ id: primary.id, title: primary.title, p: curriculumProgress(primary) })
+    for (const cur of dbCurricula) {
+      if (primary && cur.title === primary.title) continue
+      cards.push({ id: cur.id, title: cur.title || 'Goal', p: curriculumProgress(cur) })
+    }
     for (const g of dbGoals) {
-      if (saved && g.title === saved.title) continue
+      if (dbCurricula.some((cur) => cur.title === g.title)) continue
       cards.push({ id: g._id || g.id, title: g.title || 'Goal', p: { pct: 0, done: 0, total: 0, monthsDone: 0, monthsTotal: g.durationMonths || 0 } })
     }
     return cards
-  }, [dbGoals, saved, curriculumProgress])
+  }, [dbGoals, dbCurricula, primary, curriculumProgress])
 
   const overall = useMemo(() => goalCards.reduce((acc, g) => {
     acc.done += g.p.done || 0

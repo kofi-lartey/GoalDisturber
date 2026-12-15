@@ -33,32 +33,39 @@ function flattenFromCurriculum(cur, isDone, limit = 5) {
 export default function DashboardPage() {
   const { user: authUser } = useAuth()
   const navigate = useNavigate()
-  const { goals: dbGoals, loading, error, refresh } = useUserGoals()
+  const { goals: dbGoals, curricula: dbCurricula, loading, error, refresh } = useUserGoals()
   const saved = useMemo(() => getSavedCurriculum(), [])
-  const activeCurriculum = saved || { id: 'none', title: 'No goal', months: [] }
-  const { monthProgress, curriculumProgress, isDone } = useCurriculumProgress(activeCurriculum)
+  // sessionStorage only survives in the tab that created the goal; on a new
+  // tab/device (e.g. the live site) fall back to the goal fetched from the API.
+  const primary = saved || dbCurricula[0] || null
+  const activeCurriculum = primary || { id: 'none', title: 'No goal', months: [] }
+  const { monthProgress, curriculumProgress, isDone } = useCurriculumProgress(activeCurriculum, primary?.isDbGoal ? primary.goalId : null)
   const now = new Date()
   const greeting = greetingForHour(now.getHours())
   const user = authUser?.name?.split(/\s+/)[0] || 'there'
 
   const goals = useMemo(() => {
     const list = []
-    if (saved) list.push({ ...saved, p: curriculumProgress(saved) })
+    if (primary) list.push({ ...primary, p: curriculumProgress(primary) })
+    for (const cur of dbCurricula) {
+      if (primary && cur.title === primary.title) continue
+      list.push({ ...cur, p: curriculumProgress(cur) })
+    }
     for (const g of dbGoals) {
-      if (saved && g.title === saved.title) continue
+      if (dbCurricula.some((cur) => cur.title === g.title)) continue
       list.push({ id: g._id || g.id, title: g.title || 'Goal', p: { pct: 0, done: 0, total: 0, monthsDone: 0, monthsTotal: g.durationMonths || 0 }, months: [] })
     }
     return list
-  }, [dbGoals, saved, curriculumProgress])
+  }, [dbGoals, dbCurricula, primary, curriculumProgress])
 
   const activeGoal = goals[0] || null
   const activeMonth = useMemo(() => {
     if (!activeGoal?.months?.length) return null
     return activeGoal.months.find((m) => monthProgress(m).pct < 100) || activeGoal.months[activeGoal.months.length - 1]
   }, [activeGoal, monthProgress])
-  const nextItems = useMemo(() => flattenFromCurriculum(saved, isDone, 5), [saved, isDone])
-  const alerts = useMemo(() => saved ? buildAlerts({ curriculaList: [saved], monthProgress, isDone, userName: user }) : [], [saved, monthProgress, isDone, user])
-  const nudges = useMemo(() => saved ? buildNudges({ curriculaList: [saved], monthProgress, isDone, userName: user }) : [], [saved, monthProgress, isDone, user])
+  const nextItems = useMemo(() => flattenFromCurriculum(primary, isDone, 5), [primary, isDone])
+  const alerts = useMemo(() => primary ? buildAlerts({ curriculaList: [primary], monthProgress, isDone, userName: user }) : [], [primary, monthProgress, isDone, user])
+  const nudges = useMemo(() => primary ? buildNudges({ curriculaList: [primary], monthProgress, isDone, userName: user }) : [], [primary, monthProgress, isDone, user])
 
   const topAlert = alerts[0]
   const currentMonthProgress = activeMonth ? monthProgress(activeMonth) : null
@@ -117,11 +124,11 @@ export default function DashboardPage() {
           ) : (
             <div className="rounded-xl bg-mint-fill/40 p-4 text-center">
               <CheckCircle2 className="mx-auto h-6 w-6 text-mint-text" />
-              <p className="mt-2 font-headline text-label-sm text-charcoal dark:text-dark-on-surface">{saved ? 'Nothing slipping' : 'No active goal yet'}</p>
-              <p className="text-label-xs text-light-on-surface-variant dark:text-dark-on-surface-variant">{saved ? "You're on track." : 'Create a goal to start tracking.'}</p>
+              <p className="mt-2 font-headline text-label-sm text-charcoal dark:text-dark-on-surface">{primary ? 'Nothing slipping' : 'No active goal yet'}</p>
+              <p className="text-label-xs text-light-on-surface-variant dark:text-dark-on-surface-variant">{primary ? "You're on track." : 'Create a goal to start tracking.'}</p>
             </div>
           )}
-          <CheckInCard title="Daily check-in" source="GoalDisturber" message={nextItems[0] ? `Hey ${user}, next up: ${nextItems[0].title}` : `Hey ${user}, ${saved ? 'you are all caught up.' : 'pick a goal to start today.'}`} onMenuClick={goNudges} />
+          <CheckInCard title="Daily check-in" source="GoalDisturber" message={nextItems[0] ? `Hey ${user}, next up: ${nextItems[0].title}` : `Hey ${user}, ${primary ? 'you are all caught up.' : 'pick a goal to start today.'}`} onMenuClick={goNudges} />
         </article>
 
         {activeGoal && activeMonth ? (
@@ -177,7 +184,7 @@ export default function DashboardPage() {
                 <span className="shrink-0 rounded-full bg-soft-lavender dark:bg-dark-primary-container px-2 py-0.5 text-[10px] font-headline text-electric-indigo dark:text-dark-primary uppercase">{t.type}</span>
               </Link>
             )) : (
-              <div className="rounded-xl bg-mint-fill/40 p-4 text-center text-label-sm text-mint-text">{saved ? 'All caught up. Open a goal to plan more.' : 'No goal yet. Create one to see tasks here.'}</div>
+              <div className="rounded-xl bg-mint-fill/40 p-4 text-center text-label-sm text-mint-text">{primary ? 'All caught up. Open a goal to plan more.' : 'No goal yet. Create one to see tasks here.'}</div>
             )}
           </div>
         </article>

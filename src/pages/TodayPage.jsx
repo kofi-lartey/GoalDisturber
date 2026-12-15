@@ -24,27 +24,32 @@ function flattenFromCurriculum(cur, isDone, limit = 30) {
 export default function TodayPage() {
   const { user } = useAuth()
   const name = user?.name?.split(/\s+/)[0] || 'there'
-  const { goals: dbGoals, loading, error, refresh } = useUserGoals()
+  const { goals: dbGoals, curricula: dbCurricula, loading, error, refresh } = useUserGoals()
   const savedCurriculum = useMemo(() => getSavedCurriculum(), [])
-  const activeCurriculum = savedCurriculum || { id: 'none', title: 'No goal', months: [] }
-  const { isDone, toggle, curriculumProgress } = useCurriculumProgress(activeCurriculum)
+  const primaryCurriculum = savedCurriculum || dbCurricula[0] || null
+  const activeCurriculum = primaryCurriculum || { id: 'none', title: 'No goal', months: [] }
+  const { isDone, toggle, curriculumProgress } = useCurriculumProgress(activeCurriculum, primaryCurriculum?.isDbGoal ? primaryCurriculum.goalId : null)
   const [filter, setFilter] = useState('all')
 
   const goals = useMemo(() => {
     const list = []
-    if (savedCurriculum) list.push({ id: savedCurriculum.id, title: savedCurriculum.title })
+    if (primaryCurriculum) list.push({ id: primaryCurriculum.id, title: primaryCurriculum.title })
+    for (const cur of dbCurricula) {
+      if (primaryCurriculum && (cur.title || '') === primaryCurriculum.title) continue
+      list.push({ id: cur.id, title: cur.title || 'Goal' })
+    }
     for (const g of dbGoals) {
-      if (savedCurriculum && (g.title || '') === savedCurriculum.title) continue
+      if (dbCurricula.some((cur) => cur.title === g.title)) continue
       list.push({ id: g._id || g.id, title: g.title || 'Goal' })
     }
     return list
-  }, [dbGoals, savedCurriculum])
+  }, [dbGoals, dbCurricula, primaryCurriculum])
 
-  const nextItems = useMemo(() => flattenFromCurriculum(savedCurriculum, isDone, 30), [savedCurriculum, isDone])
+  const nextItems = useMemo(() => flattenFromCurriculum(primaryCurriculum, isDone, 30), [primaryCurriculum, isDone])
   const filtered = useMemo(() => (filter === 'all' ? nextItems : nextItems.filter((t) => t.curriculumId === filter)), [nextItems, filter])
   const todayTasks = filtered.slice(0, 6)
   const overdue = filtered.slice(6, 9)
-  const overall = savedCurriculum ? curriculumProgress(savedCurriculum) : { pct: 0, done: 0, total: 0, monthsDone: 0, monthsTotal: 0 }
+  const overall = primaryCurriculum ? curriculumProgress(primaryCurriculum) : { pct: 0, done: 0, total: 0, monthsDone: 0, monthsTotal: 0 }
 
   return (
     <div className="mx-auto w-full max-w-6xl px-4 py-8 lg:px-8 lg:py-12 flex flex-col gap-8">
@@ -52,7 +57,7 @@ export default function TodayPage() {
         <div className="flex flex-col gap-1">
           <h1 className="font-display text-display-lg-mobile text-charcoal dark:text-dark-on-surface">Today&apos;s Checklist</h1>
           <p className="font-body text-body-md text-light-on-surface-variant dark:text-dark-on-surface-variant tabular-nums">
-            {new Date().toLocaleDateString(undefined, { weekday: 'long', month: 'short', day: 'numeric', year: 'numeric' })} · {filtered.length} pending items{savedCurriculum ? ` for ${savedCurriculum.title}` : ''}
+            {new Date().toLocaleDateString(undefined, { weekday: 'long', month: 'short', day: 'numeric', year: 'numeric' })} · {filtered.length} pending items{primaryCurriculum ? ` for ${primaryCurriculum.title}` : ''}
           </p>
           {error && <p className="text-label-sm text-red-600">Could not load goals: {error}</p>}
         </div>
@@ -106,9 +111,9 @@ export default function TodayPage() {
               {!loading && todayTasks.length === 0 && (
                 <div className="rounded-xl border border-dashed border-hairline dark:border-dark-outline p-8 text-center">
                   <CheckCircle className="mx-auto h-8 w-8 text-mint-text" />
-                  <p className="mt-2 font-headline text-title-md text-charcoal dark:text-dark-on-surface">{savedCurriculum ? 'All caught up' : `Welcome${name ? `, ${name}` : ''}`}</p>
-                  <p className="text-label-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">{savedCurriculum ? 'No pending tasks for this filter.' : 'Create a goal to generate your daily checklist.'}</p>
-                  <Link to={savedCurriculum ? '/goals' : '/describe'} className="mt-3 inline-flex items-center gap-1 font-headline text-label-sm text-electric-indigo hover:underline">{savedCurriculum ? 'Open goals' : 'Create goal'} <ArrowRight className="h-3.5 w-3.5" /></Link>
+                  <p className="mt-2 font-headline text-title-md text-charcoal dark:text-dark-on-surface">{primaryCurriculum ? 'All caught up' : `Welcome${name ? `, ${name}` : ''}`}</p>
+                  <p className="text-label-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">{primaryCurriculum ? 'No pending tasks for this filter.' : 'Create a goal to generate your daily checklist.'}</p>
+                  <Link to={primaryCurriculum ? '/goals' : '/describe'} className="mt-3 inline-flex items-center gap-1 font-headline text-label-sm text-electric-indigo hover:underline">{primaryCurriculum ? 'Open goals' : 'Create goal'} <ArrowRight className="h-3.5 w-3.5" /></Link>
                 </div>
               )}
             </div>

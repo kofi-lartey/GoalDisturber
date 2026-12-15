@@ -25,11 +25,12 @@ function saveStatuses(v) { try { localStorage.setItem(STATUS_KEY, JSON.stringify
 export default function NudgesPage() {
   const { user } = useAuth()
   const name = user?.name?.split(/\s+/)[0] || 'there'
-  const { loading, error, refresh } = useUserGoals()
+  const { curricula: dbCurricula, loading, error, refresh } = useUserGoals()
   const saved = useMemo(() => getSavedCurriculum(), [])
-  const active = saved || { id: 'none', months: [] }
-  const { monthProgress, isDone } = useCurriculumProgress(active)
-  const base = useMemo(() => saved ? buildNudges({ curriculaList: [saved], monthProgress, isDone, userName: name }) : [], [saved, monthProgress, isDone, name])
+  const primary = saved || dbCurricula[0] || null
+  const active = primary || { id: 'none', months: [] }
+  const { monthProgress, isDone } = useCurriculumProgress(active, primary?.isDbGoal ? primary.goalId : null)
+  const base = useMemo(() => primary ? buildNudges({ curriculaList: [primary], monthProgress, isDone, userName: name }) : [], [primary, monthProgress, isDone, name])
   const [statuses, setStatuses] = useState(loadStatuses)
   const [filter, setFilter] = useState('all')
 
@@ -103,9 +104,9 @@ export default function NudgesPage() {
           {!loading && visible.length === 0 && (
             <div className="rounded-xl border border-dashed border-hairline bg-light-surface p-10 text-center dark:border-dark-outline dark:bg-dark-surface">
               <Bell className="mx-auto mb-3 h-10 w-10 text-light-on-surface-variant" />
-              <p className="font-headline text-title-md text-charcoal dark:text-dark-on-surface">{saved ? 'No nudges here' : 'No active goal yet'}</p>
-              <p className="font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">{saved ? "You're caught up for this filter." : 'Create a goal to start receiving progress nudges.'}</p>
-              {!saved && <Link to="/describe" className="mt-3 inline-flex items-center gap-1 font-headline text-label-sm text-electric-indigo hover:underline">Create goal <ArrowRight className="h-3.5 w-3.5" /></Link>}
+              <p className="font-headline text-title-md text-charcoal dark:text-dark-on-surface">{primary ? 'No nudges here' : 'No active goal yet'}</p>
+              <p className="font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">{primary ? "You're caught up for this filter." : 'Create a goal to start receiving progress nudges.'}</p>
+              {!primary && <Link to="/describe" className="mt-3 inline-flex items-center gap-1 font-headline text-label-sm text-electric-indigo hover:underline">Create goal <ArrowRight className="h-3.5 w-3.5" /></Link>}
             </div>
           )}
         </section>

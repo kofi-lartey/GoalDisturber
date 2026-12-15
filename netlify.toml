@@ -4,6 +4,9 @@
 
 [build.environment]
   NODE_VERSION = "20"
+  # Production API. Must be set here (or in Netlify env) — a local .env with
+  # http://localhost:8765 is not committed/deployed and would break the live site.
+  VITE_API_BASE = "https://goaldisturber-backend.onrender.com/api/v1"
 
 [[redirects]]
   from = "/*"

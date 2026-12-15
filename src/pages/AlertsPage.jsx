@@ -13,11 +13,12 @@ const iconByType = { overdue: TriangleAlert, slipping: TrendingDown, streak: Fla
 export default function AlertsPage() {
   const { user } = useAuth()
   const name = user?.name?.split(/\s+/)[0] || 'there'
-  const { loading, error, refresh } = useUserGoals()
+  const { curricula: dbCurricula, loading, error, refresh } = useUserGoals()
   const saved = useMemo(() => getSavedCurriculum(), [])
-  const active = saved || { id: 'none', months: [] }
-  const { monthProgress, isDone } = useCurriculumProgress(active)
-  const alerts = useMemo(() => saved ? buildAlerts({ curriculaList: [saved], monthProgress, isDone, userName: name }) : [], [saved, monthProgress, isDone, name])
+  const primary = saved || dbCurricula[0] || null
+  const active = primary || { id: 'none', months: [] }
+  const { monthProgress, isDone } = useCurriculumProgress(active, primary?.isDbGoal ? primary.goalId : null)
+  const alerts = useMemo(() => primary ? buildAlerts({ curriculaList: [primary], monthProgress, isDone, userName: name }) : [], [primary, monthProgress, isDone, name])
 
   const counts = {
     overdue: alerts.filter((a) => a.type === 'overdue').length,
@@ -42,9 +43,9 @@ export default function AlertsPage() {
           {!loading && alerts.length === 0 && (
             <div className="rounded-xl border border-dashed border-hairline bg-light-surface p-10 text-center dark:border-dark-outline dark:bg-dark-surface">
               <CheckCircle2 className="mx-auto mb-3 h-10 w-10 text-mint-text" />
-              <p className="font-headline text-title-md text-charcoal dark:text-dark-on-surface">{saved ? 'All clear' : 'No active goal yet'}</p>
-              <p className="font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">{saved ? 'No disturbance alerts right now.' : 'Create a goal to start tracking disturbances.'}</p>
-              {!saved && <Link to="/describe" className="mt-3 inline-flex items-center gap-1 font-headline text-label-sm text-electric-indigo hover:underline">Create goal <ArrowRight className="h-3.5 w-3.5" /></Link>}
+              <p className="font-headline text-title-md text-charcoal dark:text-dark-on-surface">{primary ? 'All clear' : 'No active goal yet'}</p>
+              <p className="font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">{primary ? 'No disturbance alerts right now.' : 'Create a goal to start tracking disturbances.'}</p>
+              {!primary && <Link to="/describe" className="mt-3 inline-flex items-center gap-1 font-headline text-label-sm text-electric-indigo hover:underline">Create goal <ArrowRight className="h-3.5 w-3.5" /></Link>}
             </div>
           )}
           {alerts.map((a, i) => {
