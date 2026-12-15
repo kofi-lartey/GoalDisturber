@@ -1,7 +1,7 @@
 ﻿import { useEffect, useMemo, useState } from 'react'
 import { motion } from 'framer-motion'
 import { Bell, Moon, Shield, Globe, Mail, SlidersHorizontal, Target, Gauge, CheckCircle2, AlertTriangle, Link2, Unlink, Cloud, RefreshCw, CalendarDays, ArrowRight, Download } from 'lucide-react'
-import { Link } from 'react-router-dom'
+import { Link, useSearchParams } from 'react-router-dom'
 import { api } from '../lib/api'
 import { registerWebPush } from '../lib/push'
 import { useAuth } from '../context/AuthContext'
@@ -12,6 +12,7 @@ import ProfileImageUpload from '../components/settings/ProfileImageUpload'
 
 const INTEGRATION_PROVIDERS = [
   { key: 'google-calendar', name: 'Google Calendar', connectKey: 'google' },
+  { key: 'microsoft-calendar', name: 'Microsoft Calendar', connectKey: 'microsoft' },
   { key: 'telegram', name: 'Telegram', connectKey: 'telegram' },
   { key: 'sms', name: 'SMS', connectKey: 'sms' },
   { key: 'whatsapp', name: 'WhatsApp', connectKey: 'whatsapp' },
@@ -58,6 +59,17 @@ export default function SettingsPage() {
   }
 
   useEffect(() => { loadSettings(); loadIntegrations() }, [])
+
+  // OAuth callbacks redirect back to /settings?calendar=...&status=... —
+  // surface the outcome instead of silently landing on the page.
+  const [searchParams] = useSearchParams()
+  useEffect(() => {
+    const cal = searchParams.get('calendar')
+    const st = searchParams.get('status')
+    if (!cal || !st) return
+    setStatusMsg(st === 'connected' ? `${cal === 'google' ? 'Google' : 'Microsoft'} Calendar connected.` : 'Calendar connection failed. Please try again.')
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [])
 
   const updateSetting = async (patch) => {
     try {
@@ -107,11 +119,15 @@ export default function SettingsPage() {
         await api.post('/calendar/integrations/sms/opt-in', { phone })
         await loadIntegrations(); setStatusMsg('SMS opted in.'); return
       }
-      if (provider !== 'google') {
+      const endpoints = {
+        google: '/integrations/google-calendar/connect',
+        microsoft: '/integrations/microsoft-calendar/connect',
+      }
+      const endpoint = endpoints[provider]
+      if (!endpoint) {
         setStatusMsg('This integration is not available yet.')
         return
       }
-      const endpoint = '/integrations/google-calendar/connect'
       const res = await api.post(endpoint, {})
       if (res?.url) window.location.href = res.url
       else setStatusMsg(res?.error?.message || 'Provider not configured.')
@@ -138,8 +154,13 @@ export default function SettingsPage() {
   const sync = async (provider) => {
     setBusy(provider); setStatusMsg('')
     try {
-      if (provider !== 'google-calendar') throw new Error('Sync only available for Google Calendar.')
-      const res = await api.post('/integrations/google-calendar/sync', {})
+      const endpoints = {
+        'google-calendar': '/integrations/google-calendar/sync',
+        'microsoft-calendar': '/integrations/microsoft-calendar/sync',
+      }
+      const endpoint = endpoints[provider]
+      if (!endpoint) throw new Error('Sync only available for Google/Microsoft Calendar.')
+      const res = await api.post(endpoint, {})
       await loadIntegrations()
       setStatusMsg(res?.message || `Synced ${res?.synced ?? 0} events.`)
     } catch (e) {
@@ -344,7 +365,7 @@ export default function SettingsPage() {
                   <p className={`text-label-xs ${isConnected ? 'text-green-700 dark:text-green-400' : 'text-light-on-surface-variant dark:text-dark-on-surface-variant'}`}>{isConnected ? 'Active' : 'Inactive'}</p>
                 </div>
                 <div className="flex items-center gap-2">
-                  {p.key === 'google-calendar' && isConnected && (
+                  {(p.key === 'google-calendar' || p.key === 'microsoft-calendar') && isConnected && (
                     <button type="button" disabled={isBusy} onClick={() => sync(p.key)} className="rounded-full border border-hairline dark:border-dark-outline px-3 py-1.5 text-label-xs text-charcoal dark:text-dark-on-surface hover:border-electric-indigo disabled:opacity-50">
                       {isBusy ? '...' : 'Sync'}
                     </button>
