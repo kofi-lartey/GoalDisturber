@@ -155,6 +155,7 @@ export default function CalendarPage() {
       await loadIntegrations()
       setStatusMsg(res?.message || `Synced ${res?.synced ?? 0} events.`)
     } catch (e) {
+      if (e?.code === 'TOKEN_EXPIRED') await loadIntegrations()
       setStatusMsg(e?.message || 'Failed to sync.')
     } finally {
       setBusy('')

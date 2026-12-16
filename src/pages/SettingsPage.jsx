@@ -33,6 +33,7 @@ export default function SettingsPage() {
   const [statusMsg, setStatusMsg] = useState('')
   const [integrations, setIntegrations] = useState([])
   const [busy, setBusy] = useState('')
+  const [pushBusy, setPushBusy] = useState(false)
 
   const [emailForm, setEmailForm] = useState({ newEmail: '', currentPassword: '' })
   const [passwordForm, setPasswordForm] = useState({ currentPassword: '', newPassword: '' })
@@ -164,9 +165,28 @@ export default function SettingsPage() {
       await loadIntegrations()
       setStatusMsg(res?.message || `Synced ${res?.synced ?? 0} events.`)
     } catch (e) {
+      if (e?.code === 'TOKEN_EXPIRED') await loadIntegrations()
       setStatusMsg(e?.message || 'Failed to sync.')
     } finally {
       setBusy('')
+    }
+  }
+
+  const sendTestPush = async () => {
+    setPushBusy(true)
+    setStatusMsg('')
+    try {
+      const res = await api.post('/me/nudges/test', {
+        channel: 'push',
+        title: 'Task Reminder',
+        body: 'You have a task to complete',
+        href: '/dashboard',
+      })
+      setStatusMsg(res?.success ? 'Test push queued — check your device.' : 'Failed to queue test push.')
+    } catch (e) {
+      setStatusMsg(e?.message || 'Failed to send test push.')
+    } finally {
+      setPushBusy(false)
     }
   }
 
@@ -273,6 +293,11 @@ export default function SettingsPage() {
               </button>
             </div>
           ))}
+          {n.webPush && (
+            <button type="button" disabled={pushBusy} onClick={sendTestPush} className="inline-flex items-center gap-2 rounded-full border border-hairline dark:border-dark-outline bg-light-surface dark:bg-dark-surface px-3 py-2 font-headline text-label-sm text-charcoal dark:text-dark-on-surface hover:bg-soft-lavender dark:hover:bg-dark-primary-container transition-colors">
+              {pushBusy ? 'Sending...' : <><Bell className="h-4 w-4" aria-hidden="true" /> Test Push Notification</>}
+            </button>
+          )}
         </div>
       </motion.section>
 
@@ -357,12 +382,13 @@ export default function SettingsPage() {
         <div className="mt-4 space-y-3">
           {INTEGRATION_PROVIDERS.map((p) => {
             const isConnected = connected(p.key)
+            const isExpired = integrations.find((i) => i.provider === p.key)?.status === 'expired'
             const isBusy = busy === p.key || busy === p.connectKey
             return (
               <div key={p.key} className="flex items-center justify-between gap-3 rounded-lg bg-shell-surface px-3 py-2 dark:bg-dark-surface-variant">
                 <div className="min-w-0">
                   <p className="font-body text-body-sm text-charcoal dark:text-dark-on-surface">{p.name}</p>
-                  <p className={`text-label-xs ${isConnected ? 'text-green-700 dark:text-green-400' : 'text-light-on-surface-variant dark:text-dark-on-surface-variant'}`}>{isConnected ? 'Active' : 'Inactive'}</p>
+                  <p className={`text-label-xs ${isConnected ? 'text-green-700 dark:text-green-400' : isExpired ? 'text-amber-700 dark:text-amber-300' : 'text-light-on-surface-variant dark:text-dark-on-surface-variant'}`}>{isConnected ? 'Active' : isExpired ? 'Reconnect needed' : 'Inactive'}</p>
                 </div>
                 <div className="flex items-center gap-2">
                   {(p.key === 'google-calendar' || p.key === 'microsoft-calendar') && isConnected && (
@@ -376,7 +402,7 @@ export default function SettingsPage() {
                     </button>
                   ) : (
                     <button type="button" disabled={isBusy} onClick={() => connect(p.connectKey)} className="rounded-full bg-electric-indigo px-3 py-1.5 text-label-xs text-white hover:bg-electric-indigo-hover disabled:opacity-50">
-                      {isBusy ? '...' : 'Connect'}
+                      {isBusy ? '...' : isExpired ? 'Reconnect' : 'Connect'}
                     </button>
                   )}
                 </div>
