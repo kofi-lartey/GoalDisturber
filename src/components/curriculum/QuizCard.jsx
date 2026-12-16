@@ -4,31 +4,70 @@ import { normalizeQuizQuestions } from '../../utils/quiz'
 
 const PASS_RATIO = 0.8
 
+function storageKey(quizId) {
+  return `goal-disturber-quiz:${quizId || 'unknown'}`
+}
+
+function loadSaved(quizId) {
+  if (typeof window === 'undefined' || !quizId) return null
+  try {
+    const raw = window.localStorage.getItem(storageKey(quizId))
+    if (!raw) return null
+    const parsed = JSON.parse(raw)
+    if (!parsed || typeof parsed !== 'object') return null
+    return {
+      selected: parsed.selected && typeof parsed.selected === 'object' ? parsed.selected : {},
+      graded: !!parsed.graded,
+    }
+  } catch {
+    return null
+  }
+}
+
+function saveSaved(quizId, value) {
+  if (typeof window === 'undefined' || !quizId) return
+  try { window.localStorage.setItem(storageKey(quizId), JSON.stringify(value)) } catch {}
+}
+
 export function QuizCard({ quiz, done, onToggle }) {
   const questions = normalizeQuizQuestions(quiz?.questions || [], quiz?.answers || [])
   const hasQuestions = questions.length > 0
   const hasAnswers = questions.some((q) => q.answer)
-  const [selected, setSelected] = useState({})
-  const [graded, setGraded] = useState(false)
+  const [selected, setSelected] = useState(() => loadSaved(quiz?.id)?.selected || {})
+  const [graded, setGraded] = useState(() => loadSaved(quiz?.id)?.graded || false)
   const [revealed, setRevealed] = useState(false)
   const [autoPassedFor, setAutoPassedFor] = useState(null)
   const [prevQuizId, setPrevQuizId] = useState(quiz?.id)
 
   if (quiz?.id !== prevQuizId) {
     setPrevQuizId(quiz?.id)
-    setSelected({})
-    setGraded(false)
+    const saved = loadSaved(quiz?.id)
+    setSelected(saved?.selected || {})
+    setGraded(saved?.graded || false)
     setRevealed(false)
     setAutoPassedFor(null)
   }
 
-  const answeredCount = questions.filter((q, i) => selected[i] != null).length
+  const answeredCount = questions.filter((q, i) => selected[i] != null && selected[i] !== '').length
   const allAnswered = hasQuestions && answeredCount === questions.length
+  const hasOptions = questions.some((q) => Array.isArray(q.options) && q.options.length > 0)
+  const canSelect = hasQuestions && hasOptions
   const score = questions.reduce((n, q, i) => n + (q.answer && selected[i] === q.answer ? 1 : 0), 0)
   const passed = hasQuestions && questions.length > 0 && score / questions.length >= PASS_RATIO
 
+  const recordSelection = (questionIndex, option) => {
+    if (graded) return
+    setSelected((prev) => {
+      const next = { ...prev, [questionIndex]: option }
+      saveSaved(quiz?.id, { selected: next, graded: false, updatedAt: new Date().toISOString() })
+      return next
+    })
+  }
+
   const handleGrade = () => {
-    setGraded(true)
+    const nextGraded = true
+    setGraded(nextGraded)
+    saveSaved(quiz?.id, { selected, graded: nextGraded, score, total: questions.length, passed, updatedAt: new Date().toISOString() })
     if (passed && !done && autoPassedFor !== quiz?.id) {
       setAutoPassedFor(quiz?.id)
       onToggle()
@@ -36,8 +75,10 @@ export function QuizCard({ quiz, done, onToggle }) {
   }
 
   const handleRetake = () => {
-    setSelected({})
+    const next = {}
+    setSelected(next)
     setGraded(false)
+    saveSaved(quiz?.id, { selected: next, graded: false, updatedAt: new Date().toISOString() })
   }
 
   return (
@@ -53,16 +94,16 @@ export function QuizCard({ quiz, done, onToggle }) {
       </div>
       <p className="mt-3 text-label-sm leading-relaxed text-light-on-surface-variant dark:text-dark-on-surface-variant">{quiz.prompt}</p>
 
-      {hasQuestions && hasAnswers && (
+      {hasQuestions && canSelect && (
         <div className="mt-3 space-y-4">
           {questions.map((q, i) => {
-            const isCorrect = graded && selected[i] === q.answer
-            const isWrong = graded && selected[i] != null && selected[i] !== q.answer
+            const isCorrect = graded && hasAnswers && q.answer && selected[i] === q.answer
+            const isWrong = graded && hasAnswers && q.answer && selected[i] != null && selected[i] !== q.answer
             return (
-              <div key={i} className={`rounded-lg border p-3 ${graded ? (isCorrect ? 'border-emerald-300 bg-emerald-50/60 dark:border-emerald-500/40 dark:bg-emerald-500/10' : isWrong ? 'border-red-300 bg-red-50/60 dark:border-red-500/40 dark:bg-red-500/10' : 'border-hairline dark:border-dark-outline') : 'border-amber-200/70 bg-white/70 dark:border-amber-500/20 dark:bg-dark-surface-variant/40'}`}>
+              <div key={i} className={`rounded-lg border p-3 ${graded && hasAnswers ? (isCorrect ? 'border-emerald-300 bg-emerald-50/60 dark:border-emerald-500/40 dark:bg-emerald-500/10' : isWrong ? 'border-red-300 bg-red-50/60 dark:border-red-500/40 dark:bg-red-500/10' : 'border-hairline dark:border-dark-outline') : 'border-amber-200/70 bg-white/70 dark:border-amber-500/20 dark:bg-dark-surface-variant/40'}`}>
                 <p className="flex items-start gap-2 text-label-sm font-medium text-charcoal dark:text-dark-on-surface">
                   <span className="flex-1">{i + 1}. {q.question}</span>
-                  {graded && (isCorrect
+                  {graded && hasAnswers && q.answer && (isCorrect
                     ? <span className="inline-flex shrink-0 items-center gap-1 text-[11px] font-headline text-emerald-700 dark:text-emerald-300"><Check className="h-3.5 w-3.5" /> Correct</span>
                     : <span className="inline-flex shrink-0 items-center gap-1 text-[11px] font-headline text-red-600 dark:text-red-300"><X className="h-3.5 w-3.5" /> Incorrect</span>)}
                 </p>
@@ -70,15 +111,16 @@ export function QuizCard({ quiz, done, onToggle }) {
                   <div className="mt-2 space-y-1.5">
                     {q.options.map((opt) => {
                       const isSelected = selected[i] === opt
-                      const isAnswer = graded && opt === q.answer
+                      const isAnswer = graded && hasAnswers && opt === q.answer
                       return (
                         <label key={opt} className={`flex cursor-pointer items-center gap-2 rounded-md px-2 py-1.5 text-[12px] transition ${isAnswer ? 'bg-emerald-100 font-medium text-emerald-800 dark:bg-emerald-500/20 dark:text-emerald-200' : isWrong && isSelected ? 'bg-red-100 text-red-700 dark:bg-red-500/20 dark:text-red-200' : isSelected ? 'bg-amber-100/80 text-charcoal dark:bg-amber-500/20 dark:text-dark-on-surface' : 'text-light-on-surface-variant hover:bg-black/5 dark:text-dark-on-surface-variant dark:hover:bg-white/5'} ${graded ? 'cursor-default' : ''}`}>
                           <input
                             type="radio"
-                            name={`quiz-${quiz.id}-${i}`}
+                            name={`quiz-${quiz?.id || 'quiz'}-${i}`}
+                            value={opt}
                             checked={isSelected}
                             disabled={graded}
-                            onChange={() => setSelected((prev) => ({ ...prev, [i]: opt }))}
+                            onChange={() => recordSelection(i, opt)}
                             className="h-3.5 w-3.5 shrink-0 accent-amber-500"
                           />
                           <span>{opt}</span>
@@ -89,7 +131,7 @@ export function QuizCard({ quiz, done, onToggle }) {
                 ) : (
                   <p className="mt-1 text-[12px] text-light-on-surface-variant dark:text-dark-on-surface-variant">No options were provided for this question.</p>
                 )}
-                {graded && q.answer && <p className="mt-2 text-[11px] text-emerald-700 dark:text-emerald-300">Answer: {q.answer}</p>}
+                {graded && hasAnswers && q.answer && <p className="mt-2 text-[11px] text-emerald-700 dark:text-emerald-300">Answer: {q.answer}</p>}
               </div>
             )
           })}
@@ -101,18 +143,19 @@ export function QuizCard({ quiz, done, onToggle }) {
               disabled={!allAnswered}
               className="inline-flex w-full items-center justify-center gap-2 rounded-full bg-amber-500 px-4 py-2.5 font-headline text-label-sm text-white transition hover:bg-amber-600 disabled:cursor-not-allowed disabled:opacity-50"
             >
-              <Send className="h-4 w-4" /> Grade my answers ({answeredCount}/{questions.length})
+              <Send className="h-4 w-4" /> {hasAnswers ? `Grade my answers (${answeredCount}/${questions.length})` : `Submit answers (${answeredCount}/${questions.length})`}
             </button>
           ) : (
-            <div className={`rounded-lg px-3 py-2.5 text-center ${passed ? 'bg-emerald-100 text-emerald-800 dark:bg-emerald-500/20 dark:text-emerald-200' : 'bg-red-100 text-red-700 dark:bg-red-500/20 dark:text-red-200'}`}>
-              <p className="font-headline text-label-sm">Score: {score}/{questions.length} ({Math.round((score / questions.length) * 100)}%) — {passed ? 'Passed' : 'Not passed yet'}</p>
+            <div className={`rounded-lg px-3 py-2.5 text-center ${hasAnswers ? (passed ? 'bg-emerald-100 text-emerald-800 dark:bg-emerald-500/20 dark:text-emerald-200' : 'bg-red-100 text-red-700 dark:bg-red-500/20 dark:text-red-200') : 'bg-amber-100 text-amber-800 dark:bg-amber-500/20 dark:text-amber-200'}`}>
+              <p className="font-headline text-label-sm">{hasAnswers ? `Score: ${score}/${questions.length} (${Math.round((score / questions.length) * 100)}%) — ${passed ? 'Passed' : 'Not passed yet'}` : `Responses recorded (${answeredCount}/${questions.length}).`}</p>
+              {!hasAnswers && <p className="mt-1 text-[11px]">No answer key was saved for this quiz, so auto-grading is unavailable.</p>}
               <button type="button" onClick={handleRetake} className="mt-1.5 inline-flex items-center gap-1 text-[11px] font-headline hover:underline"><RotateCcw className="h-3 w-3" /> Retake quiz</button>
             </div>
           )}
         </div>
       )}
 
-      {hasQuestions && !hasAnswers && (
+      {hasQuestions && (!hasAnswers || !canSelect) && (
         <div className="mt-3 space-y-3 rounded-lg border border-amber-200/70 bg-white/70 p-3 dark:border-amber-500/20 dark:bg-dark-surface-variant/40">
           {questions.map((q, i) => (
             <div key={i}>

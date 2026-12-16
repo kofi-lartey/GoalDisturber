@@ -77,6 +77,7 @@ export default function MonthDetailPage({ monthId }) {
   const totalItems = allTrackable.length
   const doneItems = allTrackable.filter((i) => completedIds.has(i.id)).length
   const progress = totalItems ? Math.round((doneItems / totalItems) * 100) : 0
+  const allWeekTasksDone = weekTasks.length > 0 && weekTasks.every((t) => completedIds.has(t.id))
   const allClimaxesDone = climaxes.length > 0 && climaxes.every((c) => completedIds.has(c.id))
   const rewardUnlocked = allClimaxesDone
 
@@ -174,23 +175,27 @@ export default function MonthDetailPage({ monthId }) {
             )}
 
             {/* Quiz */}
-            <SectionCard title="Quiz" icon={Target} accent="text-amber-500" count={quizzes.length}>
-              {quizzes.length ? quizzes.map((quiz, index) => (
-                <CheckRow key={quiz.id} index={index + 1} item={quiz} checked={completedIds.has(quiz.id)} onToggle={() => toggle(quiz.id)} />
-              )) : <EmptyText text="No quiz scheduled yet." />}
-            </SectionCard>
+            {allWeekTasksDone && (
+              <SectionCard title="Quiz" icon={Target} accent="text-amber-500" count={quizzes.length}>
+                {quizzes.length ? quizzes.map((quiz, index) => (
+                  <CheckRow key={quiz.id} index={index + 1} item={quiz} checked={completedIds.has(quiz.id)} onToggle={() => toggle(quiz.id)} />
+                )) : <EmptyText text="No quiz scheduled yet." />}
+              </SectionCard>
+            )}
 
             {/* Climax */}
-            <SectionCard title="Monthly climax task" icon={Hammer} accent="text-fuchsia-500" count={climaxes.length}>
-              {climaxes.length ? climaxes.map((project, index) => (
-                <CheckRow key={project.id} index={index + 1} item={project} checked={completedIds.has(project.id)} onToggle={() => toggle(project.id)} highlight />
-              )) : <EmptyText text="No climax task assigned yet." />}
-              {climaxes.length > 0 && (
-                <p className="mt-1 text-label-xs text-light-on-surface-variant dark:text-dark-on-surface-variant">
-                  {allClimaxesDone ? 'Climax complete - your reward is unlocked.' : 'Complete the climax task to unlock this month\'s reward.'}
-                </p>
-              )}
-            </SectionCard>
+            {allWeekTasksDone && (
+              <SectionCard title="Monthly climax task" icon={Hammer} accent="text-fuchsia-500" count={climaxes.length}>
+                {climaxes.length ? climaxes.map((project, index) => (
+                  <CheckRow key={project.id} index={index + 1} item={project} checked={completedIds.has(project.id)} onToggle={() => toggle(project.id)} highlight />
+                )) : <EmptyText text="No climax task assigned yet." />}
+                {climaxes.length > 0 && (
+                  <p className="mt-1 text-label-xs text-light-on-surface-variant dark:text-dark-on-surface-variant">
+                    {allClimaxesDone ? 'Climax complete - your reward is unlocked.' : 'Complete the climax task to unlock this month\'s reward.'}
+                  </p>
+                )}
+              </SectionCard>
+            )}
           </div>
 
           <aside className="flex flex-col gap-3 sm:gap-4 min-w-0">

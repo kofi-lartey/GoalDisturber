@@ -47,7 +47,14 @@ function planMonthsToCurriculumMonths(months, { monthIdPrefix }) {
         if (w.read) resources.push(asResource('read', `${wid}-read`, w.read, { links: w.readLinks || [], url: (w.readLinks || [])[0] || '' }));
         if (w.task) resources.push(asResource('task', `${wid}-task`, w.task, { links: w.taskLinks || [], url: (w.taskLinks || [])[0] || '' }));
       }
-      return { id: wid, number: wn, title: w.title || `Week ${wn}`, resources };
+      const weekQuizItems = Array.isArray(w.quizzes) && w.quizzes.length ? w.quizzes : w.quiz ? [w.quiz] : [];
+      const weekQuizText = weekQuizItems.map(textOf).filter(Boolean).join(' ') || `Review Week ${wn} and answer the key questions.`;
+      const weekQuizQuestions = normalizeQuizQuestions(
+        weekQuizItems.flatMap((q) => (Array.isArray(q?.questions) ? q.questions : [])),
+        weekQuizItems.flatMap((q) => (Array.isArray(q?.answers) ? q.answers : [])),
+      );
+      const weekQuiz = weekQuizItems.length > 0 ? { id: `${wid}-quiz`, title: weekQuizItems[0]?.title || `Week ${wn} Quiz`, prompt: weekQuizText, pass: weekQuizItems[0]?.pass || 'You can explain the answers clearly.', questions: weekQuizQuestions } : null;
+      return { id: wid, number: wn, title: w.title || `Week ${wn}`, resources, quiz: weekQuiz };
     });
     if (!weeks.length && Array.isArray(m.tasks) && m.tasks.length) {
       weeks.push({ id: `${mid}w1`, number: 1, title: 'Tasks', resources: m.tasks.map((t, i) => asResource(t.kind || 'task', t.id || `${mid}t${i + 1}`, textOf(t) || 'Task', { links: t.links || [] })) });

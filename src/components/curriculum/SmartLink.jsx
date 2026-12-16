@@ -1,24 +1,48 @@
 import { useMemo, useState } from 'react'
 import { ExternalLink, Play, Link2, BookOpen, Video, FileText } from 'lucide-react'
 
+function cleanId(raw) {
+  if (!raw) return ''
+  const m = String(raw).match(/[A-Za-z0-9_-]{6,}/)
+  return m ? m[0] : ''
+}
+
+function sanitizeUrl(raw) {
+  if (!raw) return ''
+  let s = String(raw).trim()
+  const md = s.indexOf('](')
+  if (md !== -1) s = s.slice(0, md)
+  s = s.replace(/[.,;:!\]\)]+$/, '')
+  try {
+    const p = new URL(s)
+    return (p.protocol === 'http:' || p.protocol === 'https:') ? p.toString() : ''
+  } catch {
+    return ''
+  }
+}
+
 function parseMedia(url) {
-  if (!url) return { type: 'none' }
+  const clean = sanitizeUrl(url)
+  if (!clean) return { type: 'none' }
   let u
-  try { u = new URL(url) } catch { return { type: 'link', url } }
+  try { u = new URL(clean) } catch { return { type: 'link', url: clean } }
   const host = u.hostname.replace(/^www./, '')
 
   // YouTube watch / youtu.be / embed / shorts
   if (host === 'youtu.be') {
-    const id = u.pathname.slice(1)
-    if (id) return { type: 'youtube', id, url }
+    const id = cleanId(u.pathname.slice(1))
+    if (id) return { type: 'youtube', id, url: clean }
   }
   if (host === 'youtube.com' || host === 'm.youtube.com' || host === 'youtube-nocookie.com') {
-    const v = u.searchParams.get('v')
-    if (v) return { type: 'youtube', id: v, url }
+    const v = cleanId(u.searchParams.get('v'))
+    if (v) return { type: 'youtube', id: v, url: clean }
     const parts = u.pathname.split('/').filter(Boolean)
-    if ((parts[0] === 'embed' || parts[0] === 'shorts') && parts[1]) return { type: 'youtube', id: parts[1], url }
+    if ((parts[0] === 'embed' || parts[0] === 'shorts') && parts[1]) {
+      const id = cleanId(parts[1])
+      if (id) return { type: 'youtube', id, url: clean }
+    }
     if (parts[0] === 'playlist' && u.searchParams.get('list')) {
-      return { type: 'youtube-playlist', list: u.searchParams.get('list'), url }
+      return { type: 'youtube-playlist', list: u.searchParams.get('list'), url: clean }
     }
   }
 
@@ -43,10 +67,11 @@ function faviconFor(url) {
 }
 
 export function SmartLink({ url, title, source, kind = 'article', mode = 'embed', compact = false }) {
-  const media = useMemo(() => parseMedia(url), [url])
+  const cleanUrl = useMemo(() => sanitizeUrl(url) || url || '', [url])
+  const media = useMemo(() => parseMedia(cleanUrl), [cleanUrl])
   const [playing, setPlaying] = useState(false)
 
-  if (!url) {
+  if (!cleanUrl) {
     return (
       <div className={`rounded-xl border border-hairline dark:border-dark-outline bg-shell-surface dark:bg-dark-surface-variant p-3 ${compact ? '' : 'sm:p-4'}`}>
         <div className="flex items-center gap-2 text-light-on-surface-variant dark:text-dark-on-surface-variant">
@@ -101,8 +126,8 @@ export function SmartLink({ url, title, source, kind = 'article', mode = 'embed'
 
       <div className={`flex items-start gap-3 ${compact ? 'p-3' : 'p-3 sm:p-4'}`}>
         <span className="mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-soft-lavender text-electric-indigo dark:bg-dark-primary-container dark:text-dark-primary">
-          {faviconFor(url) && media.type === 'link' ? (
-            <img src={faviconFor(url)} alt="" className="h-4 w-4 rounded-sm" loading="lazy" />
+          {faviconFor(cleanUrl) && media.type === 'link' ? (
+            <img src={faviconFor(cleanUrl)} alt="" className="h-4 w-4 rounded-sm" loading="lazy" />
           ) : (
             <KindIcon kind={kind} />
           )}
@@ -114,7 +139,7 @@ export function SmartLink({ url, title, source, kind = 'article', mode = 'embed'
           </p>
         </div>
         <a
-          href={url}
+          href={cleanUrl}
           target="_blank"
           rel="noopener noreferrer"
           className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-hairline text-light-on-surface-variant transition hover:border-electric-indigo hover:text-electric-indigo dark:border-dark-outline dark:text-dark-on-surface-variant"

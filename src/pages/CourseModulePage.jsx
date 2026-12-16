@@ -22,7 +22,7 @@ export default function CourseModulePage({ monthId: monthIdProp, curriculumId: c
   const { isDark } = useTheme()
   const { curriculum: resolvedCurriculum, loading: curriculumLoading, error: curriculumError, isDbGoal, goalId } = useResolvedCurriculum(curriculumId)
   const { curriculum, month } = useMemo(() => (resolvedCurriculum ? getMonthById(monthId || 'm1', curriculumId, resolvedCurriculum) : { curriculum: null, month: null }), [resolvedCurriculum, monthId, curriculumId])
-  const { isDone, toggle, monthProgress, claimReward } = useCurriculumProgress(curriculum || { id: 'none', months: [] }, goalId)
+  const { isDone, toggle, monthProgress, claimReward, weeksConcluded } = useCurriculumProgress(curriculum || { id: 'none', months: [] }, goalId)
   const mp = monthProgress(month)
 
   const defaultWeek = useMemo(() => {
@@ -145,9 +145,16 @@ export default function CourseModulePage({ monthId: monthIdProp, curriculumId: c
           </main>
 
           <aside className="flex flex-col gap-4 min-w-0">
-            <QuizCard quiz={month.quiz} done={isDone(month.quiz.id)} onToggle={() => toggle(month.quiz.id)} />
-            <ClimaxTaskCard climax={month.climaxTask} done={isDone(month.climaxTask.id)} onToggle={() => toggle(month.climaxTask.id)} />
-            <RewardCard reward={month.reward} unlocked={mp.rewardUnlocked} claimed={mp.rewardClaimed} onClaim={handleClaim} />
+            {week?.quiz && (
+              <QuizCard quiz={week.quiz} done={isDone(week.quiz.id)} onToggle={() => toggle(week.quiz.id)} />
+            )}
+            {weeksConcluded(month, isDone) && (
+              <>
+                <QuizCard quiz={month.quiz} done={isDone(month.quiz.id)} onToggle={() => toggle(month.quiz.id)} />
+                <ClimaxTaskCard climax={month.climaxTask} done={isDone(month.climaxTask.id)} onToggle={() => toggle(month.climaxTask.id)} />
+                <RewardCard reward={month.reward} unlocked={mp.rewardUnlocked} claimed={mp.rewardClaimed} onClaim={handleClaim} />
+              </>
+            )}
           </aside>
         </div>
         </div>

@@ -31,6 +31,11 @@ export function monthItems(month) {
   return items
 }
 
+export function weeksConcluded(month, isDone) {
+  if (!month?.weeks?.length) return false
+  return month.weeks.every((w) => w.resources.length > 0 && w.resources.every((r) => isDone(r.id)))
+}
+
 export function getCurriculumById(curriculumId) {
   if (curriculumId === SAVED_CURRICULUM_ID) return getSavedCurriculum()
   const found = curricula.find((c) => c.id === curriculumId)
@@ -236,5 +241,5 @@ export function useCurriculumProgress(activeCurriculum = defaultCurriculum, goal
     return { total, done, pct: total ? Math.round((done / total) * 100) : 0, rewards, monthsDone, monthsTotal, goalsTotal: curricula.length }
   }, [curriculumProgress])
 
-  return { map, answers, loading, isDone, toggle, setDone, getAnswer, saveAnswer, addAnswerLink, removeAnswerLink, uploadAnswerFiles, removeAnswerFile, monthProgress, overall, claimReward, curriculumProgress, curricula, overallAll }
+  return { map, answers, loading, isDone, toggle, setDone, getAnswer, saveAnswer, addAnswerLink, removeAnswerLink, uploadAnswerFiles, removeAnswerFile, monthProgress, overall, claimReward, curriculumProgress, curricula, overallAll, weeksConcluded }
 }

@@ -5,7 +5,7 @@ import { Sidebar, TopNav } from '../components/dashboard'
 import { Link, useSearchParams } from 'react-router-dom'
 import { useTheme } from '../context/ThemeContext'
 import { curricula } from '../data/curriculum.ai-ml'
-import { useCurriculumProgress, getMonthById, monthItems } from '../hooks/useCurriculumProgress'
+import { useCurriculumProgress, getMonthById, monthItems, weeksConcluded } from '../hooks/useCurriculumProgress'
 import { useResolvedCurriculum } from '../hooks/useResolvedCurriculum'
 import { ProgressBar, ProgressRing } from '../components/curriculum/Progress'
 import { SmartLink } from '../components/curriculum/SmartLink'
@@ -36,21 +36,29 @@ export default function MonthlyChecklistPage({ monthId: monthIdProp, curriculumI
 
   const groups = useMemo(() => {
     if (!month) return []
-    const g = month.weeks.map((w) => ({
-      id: w.id,
-      label: `Week ${w.number} - ${w.title}`,
-      items: w.resources.map((r) => ({ ...r, week: w.number })),
-    }))
-    g.push({
-      id: 'assessment',
-      label: 'Assessment & Milestone',
-      items: [
-        { id: month.quiz.id, type: 'quiz', kind: 'quiz', title: month.quiz.title, source: 'Self-check', durationMin: null, detail: month.quiz.prompt, pass: month.quiz.pass },
-        { id: month.climaxTask.id, type: 'climax', kind: 'project', title: month.climaxTask.title, source: 'Monthly climax', durationMin: null, detail: (month.climaxTask.deliverables || []).join(' • ') },
-      ],
+    const g = month.weeks.map((w) => {
+      const items = w.resources.map((r) => ({ ...r, week: w.number }))
+      if (w.quiz) {
+        items.push({ id: w.quiz.id, type: 'quiz', kind: 'quiz', title: w.quiz.title, source: 'Self-check', durationMin: null, detail: w.quiz.prompt, pass: w.quiz.pass, week: w.number })
+      }
+      return {
+        id: w.id,
+        label: `Week ${w.number} - ${w.title}`,
+        items,
+      }
     })
+    if (weeksConcluded(month, isDone)) {
+      g.push({
+        id: 'assessment',
+        label: 'Assessment & Milestone',
+        items: [
+          { id: month.quiz.id, type: 'quiz', kind: 'quiz', title: month.quiz.title, source: 'Self-check', durationMin: null, detail: month.quiz.prompt, pass: month.quiz.pass },
+          { id: month.climaxTask.id, type: 'climax', kind: 'project', title: month.climaxTask.title, source: 'Monthly climax', durationMin: null, detail: (month.climaxTask.deliverables || []).join(' • ') },
+        ],
+      })
+    }
     return g
-  }, [month])
+  }, [month, isDone])
 
   const filteredGroups = useMemo(() => groups.map((g) => ({
     ...g,

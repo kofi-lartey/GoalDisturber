@@ -1,4 +1,4 @@
-﻿import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { motion, AnimatePresence } from 'framer-motion'
 import { Button } from '../components/ui'
 import { useNavigate } from 'react-router-dom'
@@ -33,21 +33,49 @@ LEARN: Specific video lesson or course (name the creator/platform) with time est
 READ: Specific article, documentation, or book chapter (name the source) with time estimate
 TASK: Checkable practice task with time estimate showing a concrete mini-deliverable
 PRACTICAL EXAMPLE: Input: <one concrete input>; Output: <expected output or finished mini-deliverable>
+WEEKLY QUIZ: 3 multiple-choice questions based specifically on this week's LEARN/READ/TASK lessons; questions must only cover material taught that week
+Q1: <question> A) <option>; B) <option>; C) <option>; D) <option>
+Q2: <question> A) <option>; B) <option>; C) <option>; D) <option>
+Q3: <question> A) <option>; B) <option>; C) <option>; D) <option>
+A1: <correct option copied verbatim>
+A2: <correct option copied verbatim>
+A3: <correct option copied verbatim>
 WEEK 2 - Week Title
 LEARN: Specific video lesson or course with time estimate
 READ: Specific article, documentation, or book chapter with time estimate
 TASK: Checkable practice task with time estimate showing a concrete mini-deliverable
 PRACTICAL EXAMPLE: Input: <one concrete input>; Output: <expected output or finished mini-deliverable>
+WEEKLY QUIZ: 3 multiple-choice questions based specifically on this week's LEARN/READ/TASK lessons; questions must only cover material taught that week
+Q1: <question> A) <option>; B) <option>; C) <option>; D) <option>
+Q2: <question> A) <option>; B) <option>; C) <option>; D) <option>
+Q3: <question> A) <option>; B) <option>; C) <option>; D) <option>
+A1: <correct option copied verbatim>
+A2: <correct option copied verbatim>
+A3: <correct option copied verbatim>
 WEEK 3 - Week Title
 LEARN: Specific video lesson or course with time estimate
 READ: Specific article, documentation, or book chapter with time estimate
 TASK: Checkable practice task with time estimate showing a concrete mini-deliverable
 PRACTICAL EXAMPLE: Input: <one concrete input>; Output: <expected output or finished mini-deliverable>
+WEEKLY QUIZ: 3 multiple-choice questions based specifically on this week's LEARN/READ/TASK lessons; questions must only cover material taught that week
+Q1: <question> A) <option>; B) <option>; C) <option>; D) <option>
+Q2: <question> A) <option>; B) <option>; C) <option>; D) <option>
+Q3: <question> A) <option>; B) <option>; C) <option>; D) <option>
+A1: <correct option copied verbatim>
+A2: <correct option copied verbatim>
+A3: <correct option copied verbatim>
 WEEK 4 - Week Title
 LEARN: Specific video lesson or course with time estimate
 READ: Specific article, documentation, or book chapter with time estimate
 TASK: Checkable practice task with time estimate showing a concrete mini-deliverable
 PRACTICAL EXAMPLE: Input: <one concrete input>; Output: <expected output or finished mini-deliverable>
+WEEKLY QUIZ: 3 multiple-choice questions based specifically on this week's LEARN/READ/TASK lessons; questions must only cover material taught that week
+Q1: <question> A) <option>; B) <option>; C) <option>; D) <option>
+Q2: <question> A) <option>; B) <option>; C) <option>; D) <option>
+Q3: <question> A) <option>; B) <option>; C) <option>; D) <option>
+A1: <correct option copied verbatim>
+A2: <correct option copied verbatim>
+A3: <correct option copied verbatim>
 QUIZ: Monthly comprehension check - choose the best answer for each question
 QUIZ_Q1: <question> A) <option>; B) <option>; C) <option>; D) <option>
 QUIZ_Q2: <question> A) <option>; B) <option>; C) <option>; D) <option>
@@ -66,14 +94,14 @@ Rules:
 - Beginner to advanced, in order
 - Every task must be checkable (done / not done) and doable in one sitting
 - Name real, findable resources (channels, courses, docs, books)
-- Exactly 4 WEEK blocks per month, each with 1 LEARN, 1 READ, 1 TASK, and 1 PRACTICAL EXAMPLE on its own line
+- Exactly 4 WEEK blocks per month, each with 1 LEARN, 1 READ, 1 TASK, 1 PRACTICAL EXAMPLE, and 1 WEEKLY QUIZ (Q1-Q3 + A1-A3)
 - Exactly 1 QUIZ, 1 MONTHLY CLIMAX TASK, 1 REWARD per month
 - Exactly 5 QUIZ_Q questions and 5 QUIZ_A answers per month, 4 options (A-D) each; put all QUIZ_Q lines first, then all QUIZ_A lines; never put the answer inside a QUIZ_Q line; copy the correct option verbatim on its QUIZ_A line; multiple-choice only, no short-answer questions
 - No vague advice, no markdown, no bold, no bullets
 - Number months sequentially 1 to ${months}
 - Include a direct canonical URL in parentheses after each named LEARN/READ item only when you know it confidently (official docs, course page, or well-known video page); never invent a URL, guess a video ID, or use a search-results link - omit the URL rather than fabricate one
 - For every LEARN item name the exact lesson, section, chapter, or timestamp range to complete this week; for every READ item name the exact chapter or section (and page range for books/PDFs), so each time estimate is checkable
-- Prefer recent videos/resources (within last 2 years; if unavailable, within 3 years, then older)
+- Current year is 2026: prefer the most recent/up-to-date resources (published or updated 2024-2026) and avoid outdated videos; for fast-moving topics name the version/year and pick current official docs or recent reputable YouTube videos (include the year in the resource name when possible). Use an older resource only when it is still the canonical best source and no newer equivalent exists
 - Do not claim links were HTTP-checked; links are validated after the answer is pasted back
 - Start immediately with "MONTH 1 -". No preamble.`,
   },
@@ -99,21 +127,49 @@ LEARN: Concrete video or course resource with time box
 READ: Concrete written resource with time box
 TASK: Concrete practice task with time box showing a concrete mini-deliverable
 PRACTICAL EXAMPLE: Input: <one concrete input>; Output: <expected output or finished mini-deliverable>
+WEEKLY QUIZ: 3 multiple-choice questions based specifically on this week's LEARN/READ/TASK lessons; questions must only cover material taught that week
+Q1: <question> A) <option>; B) <option>; C) <option>; D) <option>
+Q2: <question> A) <option>; B) <option>; C) <option>; D) <option>
+Q3: <question> A) <option>; B) <option>; C) <option>; D) <option>
+A1: <correct option copied verbatim>
+A2: <correct option copied verbatim>
+A3: <correct option copied verbatim>
 WEEK 2 - Week Title
 LEARN: Concrete video or course resource with time box
 READ: Concrete written resource with time box
 TASK: Concrete practice task with time box showing a concrete mini-deliverable
 PRACTICAL EXAMPLE: Input: <one concrete input>; Output: <expected output or finished mini-deliverable>
+WEEKLY QUIZ: 3 multiple-choice questions based specifically on this week's LEARN/READ/TASK lessons; questions must only cover material taught that week
+Q1: <question> A) <option>; B) <option>; C) <option>; D) <option>
+Q2: <question> A) <option>; B) <option>; C) <option>; D) <option>
+Q3: <question> A) <option>; B) <option>; C) <option>; D) <option>
+A1: <correct option copied verbatim>
+A2: <correct option copied verbatim>
+A3: <correct option copied verbatim>
 WEEK 3 - Week Title
 LEARN: Concrete video or course resource with time box
 READ: Concrete written resource with time box
 TASK: Concrete practice task with time box showing a concrete mini-deliverable
 PRACTICAL EXAMPLE: Input: <one concrete input>; Output: <expected output or finished mini-deliverable>
+WEEKLY QUIZ: 3 multiple-choice questions based specifically on this week's LEARN/READ/TASK lessons; questions must only cover material taught that week
+Q1: <question> A) <option>; B) <option>; C) <option>; D) <option>
+Q2: <question> A) <option>; B) <option>; C) <option>; D) <option>
+Q3: <question> A) <option>; B) <option>; C) <option>; D) <option>
+A1: <correct option copied verbatim>
+A2: <correct option copied verbatim>
+A3: <correct option copied verbatim>
 WEEK 4 - Week Title
 LEARN: Concrete video or course resource with time box
 READ: Concrete written resource with time box
 TASK: Concrete practice task with time box showing a concrete mini-deliverable
 PRACTICAL EXAMPLE: Input: <one concrete input>; Output: <expected output or finished mini-deliverable>
+WEEKLY QUIZ: 3 multiple-choice questions based specifically on this week's LEARN/READ/TASK lessons; questions must only cover material taught that week
+Q1: <question> A) <option>; B) <option>; C) <option>; D) <option>
+Q2: <question> A) <option>; B) <option>; C) <option>; D) <option>
+Q3: <question> A) <option>; B) <option>; C) <option>; D) <option>
+A1: <correct option copied verbatim>
+A2: <correct option copied verbatim>
+A3: <correct option copied verbatim>
 QUIZ: Monthly comprehension check - choose the best answer for each question
 QUIZ_Q1: <question> A) <option>; B) <option>; C) <option>; D) <option>
 QUIZ_Q2: <question> A) <option>; B) <option>; C) <option>; D) <option>
@@ -132,13 +188,13 @@ Rules:
 - Progressive difficulty, never skipping fundamentals
 - Every weekly task must be doable in one sitting
 - Name real, findable resources
-- Exactly 4 WEEK blocks per month, each with 1 LEARN, 1 READ, 1 TASK, and 1 PRACTICAL EXAMPLE on its own line
+- Exactly 4 WEEK blocks per month, each with 1 LEARN, 1 READ, 1 TASK, 1 PRACTICAL EXAMPLE, and 1 WEEKLY QUIZ (Q1-Q3 + A1-A3)
 - Exactly 1 QUIZ, 1 MONTHLY CLIMAX TASK, 1 REWARD per month
 - Exactly 5 QUIZ_Q questions and 5 QUIZ_A answers per month, 4 options (A-D) each; put all QUIZ_Q lines first, then all QUIZ_A lines; never put the answer inside a QUIZ_Q line; copy the correct option verbatim on its QUIZ_A line; multiple-choice only, no short-answer questions
 - Output raw lines only - no headers, no markdown, no bullet points
 - Include a direct canonical URL in parentheses after each named LEARN/READ item only when you know it confidently (official docs, course page, or well-known video page); never invent a URL, guess a video ID, or use a search-results link - omit the URL rather than fabricate one
 - For every LEARN item name the exact lesson, section, chapter, or timestamp range to complete this week; for every READ item name the exact chapter or section (and page range for books/PDFs), so each time estimate is checkable
-- Prefer recent videos/resources (within last 2 years; if unavailable, within 3 years, then older)
+- Current year is 2026: prefer the most recent/up-to-date resources (published or updated 2024-2026) and avoid outdated videos; for fast-moving topics name the version/year and pick current official docs or recent reputable YouTube videos (include the year in the resource name when possible). Use an older resource only when it is still the canonical best source and no newer equivalent exists
 - Do not claim links were HTTP-checked; links are validated after the answer is pasted back
 - Begin output with "MONTH 1 -"`,
   },
@@ -164,21 +220,49 @@ LEARN: Specific lesson or tutorial to watch with duration
 READ: Specific guide or documentation to read with duration
 DRILL: Specific measurable practice drill with duration
 PRACTICAL EXAMPLE: One concrete rep or session with its expected performance or outcome
+WEEKLY QUIZ: 3 multiple-choice questions based specifically on this week's LEARN/READ/DRILL lessons; questions must only cover material taught that week
+Q1: <question> A) <option>; B) <option>; C) <option>; D) <option>
+Q2: <question> A) <option>; B) <option>; C) <option>; D) <option>
+Q3: <question> A) <option>; B) <option>; C) <option>; D) <option>
+A1: <correct option copied verbatim>
+A2: <correct option copied verbatim>
+A3: <correct option copied verbatim>
 WEEK 2 - Week Title
 LEARN: Specific lesson or tutorial to watch with duration
 READ: Specific guide or documentation to read with duration
 DRILL: Specific measurable practice drill with duration
 PRACTICAL EXAMPLE: One concrete rep or session with its expected performance or outcome
+WEEKLY QUIZ: 3 multiple-choice questions based specifically on this week's LEARN/READ/DRILL lessons; questions must only cover material taught that week
+Q1: <question> A) <option>; B) <option>; C) <option>; D) <option>
+Q2: <question> A) <option>; B) <option>; C) <option>; D) <option>
+Q3: <question> A) <option>; B) <option>; C) <option>; D) <option>
+A1: <correct option copied verbatim>
+A2: <correct option copied verbatim>
+A3: <correct option copied verbatim>
 WEEK 3 - Week Title
 LEARN: Specific lesson or tutorial to watch with duration
 READ: Specific guide or documentation to read with duration
 DRILL: Specific measurable practice drill with duration
 PRACTICAL EXAMPLE: One concrete rep or session with its expected performance or outcome
+WEEKLY QUIZ: 3 multiple-choice questions based specifically on this week's LEARN/READ/DRILL lessons; questions must only cover material taught that week
+Q1: <question> A) <option>; B) <option>; C) <option>; D) <option>
+Q2: <question> A) <option>; B) <option>; C) <option>; D) <option>
+Q3: <question> A) <option>; B) <option>; C) <option>; D) <option>
+A1: <correct option copied verbatim>
+A2: <correct option copied verbatim>
+A3: <correct option copied verbatim>
 WEEK 4 - Week Title
 LEARN: Specific lesson or tutorial to watch with duration
 READ: Specific guide or documentation to read with duration
 DRILL: Specific measurable practice drill with duration
 PRACTICAL EXAMPLE: One concrete rep or session with its expected performance or outcome
+WEEKLY QUIZ: 3 multiple-choice questions based specifically on this week's LEARN/READ/DRILL lessons; questions must only cover material taught that week
+Q1: <question> A) <option>; B) <option>; C) <option>; D) <option>
+Q2: <question> A) <option>; B) <option>; C) <option>; D) <option>
+Q3: <question> A) <option>; B) <option>; C) <option>; D) <option>
+A1: <correct option copied verbatim>
+A2: <correct option copied verbatim>
+A3: <correct option copied verbatim>
 QUIZ: Monthly comprehension check - choose the best answer for each question
 QUIZ_Q1: <question> A) <option>; B) <option>; C) <option>; D) <option>
 QUIZ_Q2: <question> A) <option>; B) <option>; C) <option>; D) <option>
@@ -197,13 +281,13 @@ Rules:
 - Safe progression, avoid burnout
 - Every drill must be measurable (time, count, or output)
 - Name real, findable resources
-- Exactly 4 WEEK blocks per month, each with 1 LEARN, 1 READ, 1 DRILL, and 1 PRACTICAL EXAMPLE on its own line
+- Exactly 4 WEEK blocks per month, each with 1 LEARN, 1 READ, 1 DRILL, 1 PRACTICAL EXAMPLE, and 1 WEEKLY QUIZ (Q1-Q3 + A1-A3)
 - Exactly 1 QUIZ, 1 MONTHLY CLIMAX TASK, 1 REWARD per month
 - Exactly 5 QUIZ_Q questions and 5 QUIZ_A answers per month, 4 options (A-D) each; put all QUIZ_Q lines first, then all QUIZ_A lines; never put the answer inside a QUIZ_Q line; copy the correct option verbatim on its QUIZ_A line; multiple-choice only, no short-answer questions
 - No markdown, no bold, no bullets
 - Include a direct canonical URL in parentheses after each named LEARN/READ item only when you know it confidently (official docs, course page, or well-known video page); never invent a URL, guess a video ID, or use a search-results link - omit the URL rather than fabricate one
 - For every LEARN item name the exact lesson, section, chapter, or timestamp range to complete this week; for every READ item name the exact chapter or section (and page range for books/PDFs), so each time estimate is checkable
-- Prefer recent videos/resources (within last 2 years; if unavailable, within 3 years, then older)
+- Current year is 2026: prefer the most recent/up-to-date resources (published or updated 2024-2026) and avoid outdated videos; for fast-moving topics name the version/year and pick current official docs or recent reputable YouTube videos (include the year in the resource name when possible). Use an older resource only when it is still the canonical best source and no newer equivalent exists
 - Do not claim links were HTTP-checked; links are validated after the answer is pasted back
 - Start with "MONTH 1 -"`,
   },
@@ -379,7 +463,7 @@ function parsePreview(text) {
   for (const raw of text.split('\n')) {
     const line = raw.trim()
     if (!line) continue
-    const mMonth = line.match(/^MONTH\s+(\d+)\s*[-–:]\s*(.+)$/i)
+    const mMonth = line.match(/^MONTH\s+(\d+)\s*[--:]\s*(.+)$/i)
     if (mMonth) {
       current = { monthNumber: +mMonth[1], title: mMonth[2], goal: '', weeks: [], quizzes: [], climaxes: [], rewards: [] }
       months.push(current)
@@ -388,7 +472,7 @@ function parsePreview(text) {
     }
     if (!current) continue
     const mGoal = line.match(/^MONTH\s+GOAL\s*[:-]\s*(.+)$/i)
-    const mWeek = line.match(/^WEEK\s+(\d+)\s*[-–:]\s*(.+)$/i)
+    const mWeek = line.match(/^WEEK\s+(\d+)\s*[--:]\s*(.+)$/i)
     const mLearn = line.match(/^LEARN\s*[:-]\s*(.+)$/i)
     const mRead = line.match(/^READ\s*[:-]\s*(.+)$/i)
     const mTask = line.match(/^(?:TASK|DRILL)\s*[:-]\s*(.+)$/i)
@@ -519,6 +603,7 @@ export default function ImportPage() {
     if (!stats.canParse || isParsing) return
     setIsParsing(true)
     sessionStorage.setItem('goal-disturber-ai-answer', aiAnswer)
+    sessionStorage.removeItem('goal-disturber-parse-draft')
     await new Promise((r) => setTimeout(r, 350))
     navigate('/parse')
     setIsParsing(false)

@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
-import { ArrowLeft, Check, Save, Globe, Lock, Info, Loader2, Plus, Trash2, ChevronDown, ChevronRight, Trophy, Flag } from 'lucide-react'
+import { ArrowLeft, Check, Save, Globe, Lock, Info, Loader2, Plus, Trash2, ChevronDown, ChevronRight, Trophy, RefreshCw, Pencil, X } from 'lucide-react'
 import { Button } from '../components/ui'
 import { Link } from 'react-router-dom'
+import { SmartLink } from '../components/curriculum/SmartLink'
 
 const STORAGE = { answer: 'goal-disturber-ai-answer', draft: 'goal-disturber-parse-draft', saved: 'goal-disturber-saved-goal' }
 const FALLBACK = `MONTH 1 - Foundations
@@ -42,8 +43,19 @@ REWARD: Take a favorite guilt-free break after shipping the project`
 
 function uid(p) { return `${p}-${Math.random().toString(36).slice(2, 8)}` }
 
+function sanitizeUrl(u) {
+  if (!u) return ''
+  let s = String(u).trim()
+  const md = s.indexOf('](')
+  if (md !== -1) s = s.slice(0, md)
+  s = s.replace(/[.,;:!\\\]]+$/, '')
+  try { const p = new URL(s); return (p.protocol === 'http:' || p.protocol === 'https:') ? p.toString() : '' } catch { return '' }
+}
+
 function extractLinks(text) {
-  return (text.match(/https?:\/\/[^\s)]+/g) || [])
+  return (text.match(/https?:\/\/[^\s)"'\]]+/g) || [])
+    .map(sanitizeUrl)
+    .filter(Boolean)
 }
 function parsePlan(text) {
   const out = []
@@ -67,15 +79,21 @@ function parsePlan(text) {
     const mQuiz = line.match(/^QUIZ\s*[:-]\s*(.+)$/i)
     const mQuizQ = line.match(/^QUIZ_Q\d*\s*[:-]\s*(.+)$/i)
     const mQuizA = line.match(/^QUIZ_A\d*\s*[:-]\s*(.+)$/i)
+    const mWeekQuiz = line.match(/^WEEKLY\s+QUIZ\s*[:-]\s*(.+)$/i)
+    const mWeekQuizQ = line.match(/^Q\d+\s*[:-]\s*(.+)$/i)
+    const mWeekQuizA = line.match(/^(?:WEEKLY_)?A\d+\s*[:-]\s*(.+)$/i)
     const mClimax = line.match(/^(?:MONTHLY\s+CLIMAX\s+TASK|CLIMAX\s+TASK|PROJECT)\s*[:-]\s*(.+)$/i)
     const mReward = line.match(/^REWARD\s*[:-]\s*(.+)$/i)
 
     if (mGoal) { month.goal = mGoal[1].trim(); return }
-    if (mWeek) { week = { id: uid('w'), number: Number(mWeek[1]), title: mWeek[2].trim(), learn: '', read: '', task: '', practicalExample: '', learnLinks: [], readLinks: [], taskLinks: [] }; month.weeks.push(week); return }
+    if (mWeek) { week = { id: uid('w'), number: Number(mWeek[1]), title: mWeek[2].trim(), learn: '', read: '', task: '', practicalExample: '', learnLinks: [], readLinks: [], taskLinks: [], quiz: null }; month.weeks.push(week); return }
     if (mLearn) { if (week) { week.learn = mLearn[1].trim(); week.learnLinks = extractLinks(mLearn[1]) } else month.tasks.push({ id: uid('t'), text: mLearn[1].trim(), kind: 'learn', links: extractLinks(mLearn[1]) }); return }
     if (mRead) { if (week) { week.read = mRead[1].trim(); week.readLinks = extractLinks(mRead[1]) } else month.tasks.push({ id: uid('t'), text: mRead[1].trim(), kind: 'read', links: extractLinks(mRead[1]) }); return }
     if (mTask) { if (week) { week.task = mTask[1].trim(); week.taskLinks = extractLinks(mTask[1]) } else month.tasks.push({ id: uid('t'), text: mTask[1].trim(), kind: 'task', links: extractLinks(mTask[1]) }); return }
     if (mPractical) { if (week) week.practicalExample = mPractical[1].trim(); return }
+    if (mWeekQuiz) { if (week) { week.quiz = { id: uid('wq'), text: mWeekQuiz[1].trim(), questions: [], answers: [] } }; return }
+    if (mWeekQuizQ) { if (week && week.quiz) week.quiz.questions.push(mWeekQuizQ[1].trim()); return }
+    if (mWeekQuizA) { if (week && week.quiz) { week.quiz.answers.push(mWeekQuizA[1].trim()); return } }
     if (mQuiz) { month.quizzes.push({ id: uid('q'), text: mQuiz[1].trim(), questions: [], answers: [] }); return }
     if (mQuizQ) { const q = month.quizzes[month.quizzes.length - 1]; if (q) q.questions.push(mQuizQ[1].trim()); return }
     if (mQuizA) { const q = month.quizzes[month.quizzes.length - 1]; if (q) q.answers.push(mQuizA[1].trim()); return }
@@ -87,12 +105,17 @@ function parsePlan(text) {
 }
 
 function normalizePlan(plan) {
+  const pickLinks = (text, existing) => {
+    const fromText = extractLinks(text || '')
+    if (fromText.length) return fromText
+    return (Array.isArray(existing) ? existing : []).map(sanitizeUrl).filter(Boolean)
+  }
   return (Array.isArray(plan) ? plan : []).map((m) => ({
     id: m.id || uid('m'),
     number: m.number || 0,
     title: m.title || '',
     goal: m.goal || '',
-    weeks: Array.isArray(m.weeks) ? m.weeks.map((w) => ({ id: w.id || uid('w'), number: w.number || 0, title: w.title || '', learn: w.learn || '', read: w.read || '', task: w.task || '', practicalExample: w.practicalExample || '', learnLinks: Array.isArray(w.learnLinks) ? w.learnLinks : extractLinks(w.learn || ''), readLinks: Array.isArray(w.readLinks) ? w.readLinks : extractLinks(w.read || ''), taskLinks: Array.isArray(w.taskLinks) ? w.taskLinks : extractLinks(w.task || '') })) : [],
+    weeks: Array.isArray(m.weeks) ? m.weeks.map((w) => ({ id: w.id || uid('w'), number: w.number || 0, title: w.title || '', learn: w.learn || '', read: w.read || '', task: w.task || '', practicalExample: w.practicalExample || '', quiz: w.quiz || null, learnLinks: pickLinks(w.learn, w.learnLinks), readLinks: pickLinks(w.read, w.readLinks), taskLinks: pickLinks(w.task, w.taskLinks) })) : [],
     tasks: Array.isArray(m.tasks) ? m.tasks : [],
     quizzes: Array.isArray(m.quizzes) ? m.quizzes.map((q) => ({ id: q.id || uid('q'), text: q.text || '', questions: Array.isArray(q.questions) ? q.questions : [], answers: Array.isArray(q.answers) ? q.answers : [] })) : [],
     projects: Array.isArray(m.projects) ? m.projects : [],
@@ -116,6 +139,13 @@ export default function ParsePage() {
   const [saved, setSaved] = useState(false)
   const [saving, setSaving] = useState(false)
   const [openMonths, setOpenMonths] = useState(() => new Set(initial.plan.map((m) => m.id)))
+  const [manualLinks, setManualLinks] = useState({})
+  const [editing, setEditing] = useState({}) // key -> true
+
+  const isEditing = (key) => !!editing[key]
+  const startEdit = (key) => { if (saved) return; setEditing((p) => ({ ...p, [key]: true })) }
+  const stopEdit = (key) => setEditing((p) => { const n = { ...p }; delete n[key]; return n })
+  const toggleEdit = (key) => { if (saved) return; setEditing((p) => ({ ...p, [key]: !p[key] })) }
 
   useEffect(() => { try { sessionStorage.setItem(STORAGE.draft, JSON.stringify({ plan, meta: { ...(initial.meta || {}), visibility } })) } catch {} }, [plan, visibility, initial.meta])
 
@@ -140,6 +170,26 @@ export default function ParsePage() {
   const addItem = (mid, type) => { if (saved) return; setPlan((prev) => prev.map((m) => m.id !== mid ? m : { ...m, [type]: [...m[type], type === 'quizzes' ? { id: uid(type[0]), text: '', questions: [], answers: [] } : { id: uid(type[0]), text: '' }] })) }
   const removeItem = (mid, type, id) => { if (saved) return; setPlan((prev) => prev.map((m) => m.id !== mid ? m : { ...m, [type]: m[type].filter((i) => i.id !== id) })) }
   const updateWeek = (mid, wid, field, value) => { if (saved) return; setPlan((prev) => prev.map((m) => m.id !== mid ? m : { ...m, weeks: m.weeks.map((w) => w.id === wid ? { ...w, [field]: value } : w) })) }
+  const addManualLink = (mid, wid, field, url) => {
+    const clean = sanitizeUrl(url)
+    if (!saved && clean) { setPlan((prev) => prev.map((m) => m.id !== mid ? m : { ...m, weeks: m.weeks.map((w) => w.id === wid ? { ...w, [`${field}Links`]: [...(w[`${field}Links`] || []), clean] } : w) })) }
+  }
+  const updateManualLink = (mid, wid, field, idx, url) => { if (saved) return; const clean = sanitizeUrl(url) || url; setPlan((prev) => prev.map((m) => m.id !== mid ? m : { ...m, weeks: m.weeks.map((w) => w.id === wid ? { ...w, [`${field}Links`]: (w[`${field}Links`] || []).map((u, i) => i === idx ? clean : u) } : w) })) }
+  const removeManualLink = (mid, wid, field, idx) => { if (saved) return; setPlan((prev) => prev.map((m) => m.id !== mid ? m : { ...m, weeks: m.weeks.map((w) => w.id === wid ? { ...w, [`${field}Links`]: (w[`${field}Links`] || []).filter((_, i) => i !== idx) } : w) })) }
+  const updateWeekQuiz = (mid, wid, field, value) => { if (saved) return; setPlan((prev) => prev.map((m) => m.id !== mid ? m : { ...m, weeks: m.weeks.map((w) => w.id === wid ? { ...w, quiz: w.quiz ? updateWeekQuizField(w.quiz, field, value) : null } : w) })) }
+  const removeWeekQuizEntry = (mid, wid, key, idx) => { if (saved) return; setPlan((prev) => prev.map((m) => m.id !== mid ? m : { ...m, weeks: m.weeks.map((w) => w.id === wid ? { ...w, quiz: w.quiz ? { ...w.quiz, [key]: (w.quiz[key] || []).filter((_, i) => i !== idx) } : null } : w) })) }
+  const updateWeekQuizField = (quiz, field, value) => {
+    if (field === 'text') return { ...quiz, text: value }
+    if (field === 'addQuestion') return { ...quiz, questions: [...(quiz.questions || []), ''] }
+    if (field === 'addAnswer') return { ...quiz, answers: [...(quiz.answers || []), ''] }
+    const [key, idx] = field.split('.')
+    const arr = quiz[key] || []
+    arr[Number(idx)] = value
+    return { ...quiz, [key]: arr }
+  }
+  const updateQuizEntry = (mid, qid, key, idx, value) => { if (saved) return; setPlan((prev) => prev.map((m) => m.id !== mid ? m : { ...m, quizzes: m.quizzes.map((qz) => qz.id !== qid ? qz : { ...qz, [key]: (qz[key] || []).map((v, i) => i === idx ? value : v) }) })) }
+  const removeQuizEntry = (mid, qid, key, idx) => { if (saved) return; setPlan((prev) => prev.map((m) => m.id !== mid ? m : { ...m, quizzes: m.quizzes.map((qz) => qz.id !== qid ? qz : { ...qz, [key]: (qz[key] || []).filter((_, i) => i !== idx) }) })) }
+  const addQuizEntry = (mid, qid, key) => { if (saved) return; setPlan((prev) => prev.map((m) => m.id !== mid ? m : { ...m, quizzes: m.quizzes.map((qz) => qz.id !== qid ? qz : { ...qz, [key]: [...(qz[key] || []), ''] }) })) }
   const updateMonthField = (mid, field, value) => { if (saved) return; setPlan((prev) => prev.map((m) => m.id !== mid ? m : { ...m, [field]: value })) }
   const toggleMonth = (id) => setOpenMonths((p) => { const n = new Set(p); n.has(id) ? n.delete(id) : n.add(id); return n })
 
@@ -156,7 +206,7 @@ export default function ParsePage() {
         visibility,
         source: 'ai_plan',
         startDate: meta.startDate || undefined,
-          plan: { months: plan.map((m) => ({ number: m.number, goal: m.goal, title: m.title, weeks: (m.weeks || []).map((w) => ({ number: w.number, title: w.title, learn: w.learn, read: w.read, task: w.task, practicalExample: w.practicalExample || '', learnLinks: w.learnLinks||[], readLinks: w.readLinks||[], taskLinks: w.taskLinks||[] })), quizzes: (m.quizzes || []).map((q) => ({ ...q, questions: q.questions || [], answers: q.answers || [] })), climax: m.projects || [], rewards: m.rewards || [] })) },
+          plan: { months: plan.map((m) => ({ number: m.number, goal: m.goal, title: m.title, weeks: (m.weeks || []).map((w) => ({ number: w.number, title: w.title, learn: w.learn, read: w.read, task: w.task, practicalExample: w.practicalExample || '', quiz: w.quiz || null, learnLinks: w.learnLinks||[], readLinks: w.readLinks||[], taskLinks: w.taskLinks||[] })), quizzes: (m.quizzes || []).map((q) => ({ ...q, questions: q.questions || [], answers: q.answers || [] })), climax: m.projects || [], rewards: m.rewards || [] })) },
 
       }
       try { await (await import('../lib/api')).api.post('/goals', payload) } catch {}
@@ -215,10 +265,99 @@ export default function ParsePage() {
                                 ].map(([field, label]) => (
                                   <label key={field} className="block">
 <span className="text-[11px] font-medium uppercase tracking-wide text-light-on-surface-variant dark:text-dark-on-surface-variant">{label}</span>
-<input value={w[field]} disabled={saved} onChange={(e) => updateWeek(month.id, w.id, field, e.target.value)} className="mt-0.5 w-full rounded-lg border border-hairline bg-light-surface px-3 py-2 font-body text-body-sm text-charcoal outline-none focus:border-electric-indigo disabled:opacity-70 dark:border-dark-outline dark:bg-dark-surface dark:text-dark-on-surface" />
-{(w[`${field}Links`] || []).map((u, i) => <a key={i} href={u} target="_blank" rel="noopener noreferrer" className="mt-0.5 block truncate text-[11px] text-electric-indigo hover:underline">{u}</a>)}
+<input value={w[field]} disabled={saved} onChange={(e) => updateWeek(month.id, w.id, field, e.target.value)} className="mt-0.5 w-full rounded-lg border border-hairline bg-light-surface px-3 py-2 font-body text-body-sm text-charcoal outline-none focus:border-electric-indigo disabled:opacity-70 dark:border-dark-outline dark:bg-dark-surface dark:text-dark-on-surface break-words" />
+{(w[`${field}Links`] || []).map((u, i) => {
+  const isYouTube = /youtube\.com|youtu\.be/i.test(u)
+  const linkKey = `${w.id}-${field}-link-${i}`
+  const linkEditing = isEditing(linkKey)
+  return (
+  <div key={i} className="mt-1 space-y-1">
+  <SmartLink url={u} title={u} source={u} kind={isYouTube ? 'video' : 'article'} mode={isYouTube ? 'embed' : 'preview'} compact />
+  {!saved && (
+    <div className="flex items-center gap-1">
+      {linkEditing ? (
+        <input
+          value={u}
+          onChange={(e) => updateManualLink(month.id, w.id, field, i, e.target.value)}
+          className="min-w-0 flex-1 rounded-md border border-hairline bg-light-surface px-2 py-1 text-[11px] outline-none focus:border-electric-indigo dark:border-dark-outline dark:bg-dark-surface dark:text-dark-on-surface"
+          placeholder="https://..."
+        />
+      ) : (
+        <span className="min-w-0 flex-1 truncate text-[11px] text-light-on-surface-variant dark:text-dark-on-surface-variant">{u}</span>
+      )}
+      <button type="button" onClick={() => toggleEdit(linkKey)} className="inline-flex h-7 w-7 items-center justify-center rounded-md text-light-on-surface-variant hover:bg-electric-indigo/10 hover:text-electric-indigo" title={linkEditing ? 'Done' : 'Edit link'} aria-label={linkEditing ? 'Done editing link' : 'Edit link'}>
+        {linkEditing ? <Check className="h-3.5 w-3.5" /> : <Pencil className="h-3.5 w-3.5" />}
+      </button>
+      <button type="button" onClick={() => { removeManualLink(month.id, w.id, field, i); stopEdit(linkKey) }} className="inline-flex h-7 w-7 items-center justify-center rounded-md text-light-on-surface-variant hover:bg-red-50 hover:text-red-600" title="Delete link" aria-label="Delete link">
+        <Trash2 className="h-3.5 w-3.5" />
+      </button>
+    </div>
+  )}
+  </div>
+  )
+})}
+{!saved && (
+<div className="mt-1 flex items-center gap-1">
+<input
+  value={manualLinks[`${w.id}-${field}`] || ''}
+  onChange={(e) => setManualLinks((prev) => ({ ...prev, [`${w.id}-${field}`]: e.target.value }))}
+  placeholder="Paste a URL (e.g. YouTube or doc)"
+  className="min-w-0 flex-1 rounded-md border border-hairline bg-light-surface px-2 py-1 text-[11px] outline-none focus:border-electric-indigo dark:border-dark-outline dark:bg-dark-surface dark:text-dark-on-surface"
+/>
+<button
+  type="button"
+  onClick={() => { addManualLink(month.id, w.id, field, manualLinks[`${w.id}-${field}`] || ''); setManualLinks((prev) => ({ ...prev, [`${w.id}-${field}`]: '' })) }}
+  disabled={!((manualLinks[`${w.id}-${field}`] || '').trim())}
+  className="shrink-0 rounded-md bg-electric-indigo/10 px-2 py-1 text-[11px] font-headline text-electric-indigo disabled:opacity-40"
+>
+Add link
+</button>
+</div>
+)}
                                   </label>
                                 ))}
+                                {w.quiz && (
+                                  <div key="weekQuiz" className="block">
+<span className="text-[11px] font-medium uppercase tracking-wide text-light-on-surface-variant dark:text-dark-on-surface-variant">Weekly Quiz</span>
+{(() => {
+  const qKey = `wquiz-${w.id}`
+  const on = isEditing(qKey)
+  return (
+    <>
+      <div className="mt-0.5 flex items-center gap-2">
+        {on ? (
+          <input value={w.quiz.text || ''} disabled={saved} onChange={(e) => updateWeekQuiz(month.id, w.id, 'text', e.target.value)} className="w-full rounded-lg border border-hairline bg-light-surface px-3 py-2 font-body text-body-sm text-charcoal outline-none focus:border-electric-indigo disabled:opacity-70 dark:border-dark-outline dark:bg-dark-surface dark:text-dark-on-surface break-words" placeholder="Weekly quiz prompt / summary" />
+        ) : (
+          <p className="w-full px-1 py-2 font-body text-body-sm text-charcoal dark:text-dark-on-surface break-words">{w.quiz.text || <span className="text-light-on-surface-variant dark:text-dark-on-surface-variant">Empty weekly quiz</span>}</p>
+        )}
+        {!saved && <button type="button" onClick={() => toggleEdit(qKey)} className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-md text-light-on-surface-variant hover:bg-electric-indigo/10 hover:text-electric-indigo" title={on ? 'Done' : 'Edit'} aria-label={on ? 'Done editing weekly quiz' : 'Edit weekly quiz'}>{on ? <Check className="h-4 w-4" /> : <Pencil className="h-4 w-4" />}</button>}
+        {!saved && <button type="button" onClick={() => { updateWeek(month.id, w.id, 'quiz', null); stopEdit(qKey) }} className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-md text-light-on-surface-variant hover:bg-red-50 hover:text-red-600" title="Delete weekly quiz" aria-label="Delete weekly quiz"><Trash2 className="h-4 w-4" /></button>}
+      </div>
+      <div className="mt-2 space-y-2">
+        {(w.quiz.questions || []).map((q, idx) => (
+          <div key={idx} className="flex items-center gap-2">
+            <input value={q} disabled={saved || !on} onChange={(e) => updateWeekQuiz(month.id, w.id, `questions.${idx}`, e.target.value)} className="w-full rounded-md border border-hairline bg-light-surface px-3 py-1.5 text-[12px] dark:border-dark-outline dark:bg-dark-surface break-words disabled:opacity-80" placeholder={`Weekly Question ${idx+1}`} />
+            {!saved && on && <button type="button" onClick={() => removeWeekQuizEntry(month.id, w.id, 'questions', idx)} className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-md text-light-on-surface-variant hover:bg-red-50 hover:text-red-600" title="Delete question" aria-label="Delete weekly question"><X className="h-3.5 w-3.5" /></button>}
+          </div>
+        ))}
+        {(w.quiz.answers || []).map((a, idx) => (
+          <div key={`wqa-${idx}`} className="flex items-center gap-2">
+            <input value={a} disabled={saved || !on} onChange={(e) => updateWeekQuiz(month.id, w.id, `answers.${idx}`, e.target.value)} className="w-full rounded-md border border-hairline bg-light-surface px-3 py-1.5 text-[12px] dark:border-dark-outline dark:bg-dark-surface break-words disabled:opacity-80" placeholder={`Weekly Answer ${idx+1}`} />
+            {!saved && on && <button type="button" onClick={() => removeWeekQuizEntry(month.id, w.id, 'answers', idx)} className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-md text-light-on-surface-variant hover:bg-red-50 hover:text-red-600" title="Delete answer" aria-label="Delete weekly answer"><X className="h-3.5 w-3.5" /></button>}
+          </div>
+        ))}
+        {!saved && on && (
+          <div className="flex gap-2 mt-1">
+            <button type="button" onClick={() => updateWeekQuiz(month.id, w.id, 'addQuestion')} className="text-[11px] text-electric-indigo">+ Question</button>
+            <button type="button" onClick={() => updateWeekQuiz(month.id, w.id, 'addAnswer')} className="text-[11px] text-electric-indigo">+ Answer</button>
+          </div>
+        )}
+      </div>
+    </>
+  )
+})()}
+                                  </div>
+                                )}
                               </div>
                             </div>
                           ))}
@@ -230,12 +369,21 @@ export default function ParsePage() {
                         <div className="mt-4">
                           <div className="flex items-center justify-between"><p className="font-headline text-label-sm uppercase tracking-wider text-light-on-surface-variant dark:text-dark-on-surface-variant">Tasks</p>{!saved && <button type="button" onClick={() => addItem(month.id, 'tasks')} className="inline-flex items-center gap-1 text-label-sm text-electric-indigo"><Plus className="h-3.5 w-3.5" />Add</button>}</div>
                           <div className="mt-2 space-y-2">
-                            {month.tasks.map((item) => (
+                            {month.tasks.map((item) => {
+                              const key = `task-${item.id}`
+                              const on = isEditing(key)
+                              return (
                               <div key={item.id} className="flex items-center gap-2">
-                                <input value={item.text} disabled={saved} onChange={(e) => updateItem(month.id, 'tasks', item.id, e.target.value)} className="w-full rounded-lg border border-hairline bg-shell-surface px-3 py-2 font-body text-body-sm text-charcoal outline-none focus:border-electric-indigo disabled:opacity-70 dark:border-dark-outline dark:bg-dark-surface-variant dark:text-dark-on-surface" />
-                                {!saved && <button type="button" onClick={() => removeItem(month.id, 'tasks', item.id)} className="inline-flex h-8 w-8 items-center justify-center rounded-md text-light-on-surface-variant hover:bg-red-50 hover:text-red-600"><Trash2 className="h-4 w-4" /></button>}
+                                {on ? (
+                                  <input value={item.text} disabled={saved} onChange={(e) => updateItem(month.id, 'tasks', item.id, e.target.value)} className="w-full rounded-lg border border-hairline bg-shell-surface px-3 py-2 font-body text-body-sm text-charcoal outline-none focus:border-electric-indigo disabled:opacity-70 dark:border-dark-outline dark:bg-dark-surface-variant dark:text-dark-on-surface" />
+                                ) : (
+                                  <p className="w-full rounded-lg border border-transparent px-3 py-2 font-body text-body-sm text-charcoal dark:text-dark-on-surface break-words">{item.text || <span className="text-light-on-surface-variant dark:text-dark-on-surface-variant">Empty task</span>}</p>
+                                )}
+                                {!saved && <button type="button" onClick={() => toggleEdit(key)} className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-md text-light-on-surface-variant hover:bg-electric-indigo/10 hover:text-electric-indigo" title={on ? 'Done' : 'Edit'} aria-label={on ? 'Done editing task' : 'Edit task'}>{on ? <Check className="h-4 w-4" /> : <Pencil className="h-4 w-4" />}</button>}
+                                {!saved && <button type="button" onClick={() => { removeItem(month.id, 'tasks', item.id); stopEdit(key) }} className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-md text-light-on-surface-variant hover:bg-red-50 hover:text-red-600" title="Delete" aria-label="Delete task"><Trash2 className="h-4 w-4" /></button>}
                               </div>
-                            ))}
+                              )
+                            })}
                           </div>
                         </div>
                       )}
@@ -244,28 +392,43 @@ export default function ParsePage() {
                       <div className="mt-4">
                         <div className="flex items-center justify-between"><p className="font-headline text-label-sm uppercase tracking-wider text-light-on-surface-variant dark:text-dark-on-surface-variant">Quiz</p>{!saved && <button type="button" onClick={() => addItem(month.id, 'quizzes')} className="inline-flex items-center gap-1 text-label-sm text-electric-indigo"><Plus className="h-3.5 w-3.5" />Add</button>}</div>
                         <div className="mt-2 space-y-3">
-                          {month.quizzes.map((item) => (
+                          {month.quizzes.map((item) => {
+                            const key = `quiz-${item.id}`
+                            const on = isEditing(key)
+                            return (
                             <div key={item.id} className="rounded-lg border border-hairline dark:border-dark-outline p-3">
                               <div className="flex items-center gap-2">
-                                <input value={item.text} disabled={saved} onChange={(e) => updateItem(month.id, 'quizzes', item.id, e.target.value)} className="w-full rounded-lg border border-hairline bg-shell-surface px-3 py-2 font-body text-body-sm text-charcoal outline-none focus:border-electric-indigo disabled:opacity-70 dark:border-dark-outline dark:bg-dark-surface-variant dark:text-dark-on-surface" placeholder="Quiz prompt / summary" />
-                                {!saved && <button type="button" onClick={() => removeItem(month.id, 'quizzes', item.id)} className="inline-flex h-8 w-8 items-center justify-center rounded-md text-light-on-surface-variant hover:bg-red-50 hover:text-red-600"><Trash2 className="h-4 w-4" /></button>}
+                                {on ? (
+                                  <input value={item.text} disabled={saved} onChange={(e) => updateItem(month.id, 'quizzes', item.id, e.target.value)} className="w-full rounded-lg border border-hairline bg-shell-surface px-3 py-2 font-body text-body-sm text-charcoal outline-none focus:border-electric-indigo disabled:opacity-70 dark:border-dark-outline dark:bg-dark-surface-variant dark:text-dark-on-surface" placeholder="Quiz prompt / summary" />
+                                ) : (
+                                  <p className="w-full px-1 py-2 font-body text-body-sm text-charcoal dark:text-dark-on-surface break-words">{item.text || <span className="text-light-on-surface-variant dark:text-dark-on-surface-variant">Empty quiz</span>}</p>
+                                )}
+                                {!saved && <button type="button" onClick={() => toggleEdit(key)} className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-md text-light-on-surface-variant hover:bg-electric-indigo/10 hover:text-electric-indigo" title={on ? 'Done' : 'Edit'} aria-label={on ? 'Done editing quiz' : 'Edit quiz'}>{on ? <Check className="h-4 w-4" /> : <Pencil className="h-4 w-4" />}</button>}
+                                {!saved && <button type="button" onClick={() => { removeItem(month.id, 'quizzes', item.id); stopEdit(key) }} className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-md text-light-on-surface-variant hover:bg-red-50 hover:text-red-600" title="Delete" aria-label="Delete quiz"><Trash2 className="h-4 w-4" /></button>}
                               </div>
                               <div className="mt-2 space-y-2">
                                 {(item.questions || []).map((q, idx) => (
-                                  <input key={idx} value={q} disabled={saved} onChange={(e) => setPlan((prev) => prev.map((m) => m.id !== month.id ? m : { ...m, quizzes: m.quizzes.map((qz) => qz.id !== item.id ? qz : { ...qz, questions: qz.questions.map((v,i)=> i===idx ? e.target.value : v) }) }))} className="w-full rounded-md border border-hairline bg-light-surface px-3 py-1.5 text-[12px] dark:border-dark-outline dark:bg-dark-surface" placeholder={`Question ${idx+1}`} />
+                                  <div key={idx} className="flex items-center gap-2">
+                                    <input value={q} disabled={saved || !on} onChange={(e) => updateQuizEntry(month.id, item.id, 'questions', idx, e.target.value)} className="w-full rounded-md border border-hairline bg-light-surface px-3 py-1.5 text-[12px] dark:border-dark-outline dark:bg-dark-surface break-words disabled:opacity-80" placeholder={`Question ${idx+1}`} />
+                                    {!saved && on && <button type="button" onClick={() => removeQuizEntry(month.id, item.id, 'questions', idx)} className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-md text-light-on-surface-variant hover:bg-red-50 hover:text-red-600" title="Delete question" aria-label="Delete question"><X className="h-3.5 w-3.5" /></button>}
+                                  </div>
                                 ))}
                                 {(item.answers || []).map((a, idx) => (
-                                  <input key={`a-${idx}`} value={a} disabled={saved} onChange={(e) => setPlan((prev) => prev.map((m) => m.id !== month.id ? m : { ...m, quizzes: m.quizzes.map((qz) => qz.id !== item.id ? qz : { ...qz, answers: qz.answers.map((v,i)=> i===idx ? e.target.value : v) }) }))} className="w-full rounded-md border border-hairline bg-light-surface px-3 py-1.5 text-[12px] dark:border-dark-outline dark:bg-dark-surface" placeholder={`Answer ${idx+1}`} />
+                                  <div key={`a-${idx}`} className="flex items-center gap-2">
+                                    <input value={a} disabled={saved || !on} onChange={(e) => updateQuizEntry(month.id, item.id, 'answers', idx, e.target.value)} className="w-full rounded-md border border-hairline bg-light-surface px-3 py-1.5 text-[12px] dark:border-dark-outline dark:bg-dark-surface break-words disabled:opacity-80" placeholder={`Answer ${idx+1}`} />
+                                    {!saved && on && <button type="button" onClick={() => removeQuizEntry(month.id, item.id, 'answers', idx)} className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-md text-light-on-surface-variant hover:bg-red-50 hover:text-red-600" title="Delete answer" aria-label="Delete answer"><X className="h-3.5 w-3.5" /></button>}
+                                  </div>
                                 ))}
-                                {!saved && (
+                                {!saved && on && (
                                   <div className="flex gap-2">
-                                    <button type="button" onClick={() => setPlan((prev)=>prev.map((m)=>m.id!==month.id?m:{...m,quizzes:m.quizzes.map((qz)=>qz.id!==item.id?qz:{...qz,questions:[...(qz.questions||[]),'']})}))} className="text-[11px] text-electric-indigo">+ Question</button>
-                                    <button type="button" onClick={() => setPlan((prev)=>prev.map((m)=>m.id!==month.id?m:{...m,quizzes:m.quizzes.map((qz)=>qz.id!==item.id?qz:{...qz,answers:[...(qz.answers||[]),'']})}))} className="text-[11px] text-electric-indigo">+ Answer</button>
+                                    <button type="button" onClick={() => addQuizEntry(month.id, item.id, 'questions')} className="text-[11px] text-electric-indigo">+ Question</button>
+                                    <button type="button" onClick={() => addQuizEntry(month.id, item.id, 'answers')} className="text-[11px] text-electric-indigo">+ Answer</button>
                                   </div>
                                 )}
                               </div>
                             </div>
-                          ))}
+                            )
+                          })}
                         </div>
                       </div>
 
@@ -273,12 +436,21 @@ export default function ParsePage() {
                       <div className="mt-4">
                         <div className="flex items-center justify-between"><p className="font-headline text-label-sm uppercase tracking-wider text-light-on-surface-variant dark:text-dark-on-surface-variant">Monthly climax task</p>{!saved && <button type="button" onClick={() => addItem(month.id, 'projects')} className="inline-flex items-center gap-1 text-label-sm text-electric-indigo"><Plus className="h-3.5 w-3.5" />Add</button>}</div>
                         <div className="mt-2 space-y-2">
-                          {month.projects.map((item) => (
+                          {month.projects.map((item) => {
+                            const key = `project-${item.id}`
+                            const on = isEditing(key)
+                            return (
                             <div key={item.id} className="flex items-center gap-2">
-                              <input value={item.text} disabled={saved} onChange={(e) => updateItem(month.id, 'projects', item.id, e.target.value)} className="w-full rounded-lg border border-hairline bg-shell-surface px-3 py-2 font-body text-body-sm text-charcoal outline-none focus:border-electric-indigo disabled:opacity-70 dark:border-dark-outline dark:bg-dark-surface-variant dark:text-dark-on-surface" />
-                              {!saved && <button type="button" onClick={() => removeItem(month.id, 'projects', item.id)} className="inline-flex h-8 w-8 items-center justify-center rounded-md text-light-on-surface-variant hover:bg-red-50 hover:text-red-600"><Trash2 className="h-4 w-4" /></button>}
+                              {on ? (
+                                <input value={item.text} disabled={saved} onChange={(e) => updateItem(month.id, 'projects', item.id, e.target.value)} className="w-full rounded-lg border border-hairline bg-shell-surface px-3 py-2 font-body text-body-sm text-charcoal outline-none focus:border-electric-indigo disabled:opacity-70 dark:border-dark-outline dark:bg-dark-surface-variant dark:text-dark-on-surface" />
+                              ) : (
+                                <p className="w-full rounded-lg border border-transparent px-3 py-2 font-body text-body-sm text-charcoal dark:text-dark-on-surface break-words">{item.text || <span className="text-light-on-surface-variant dark:text-dark-on-surface-variant">Empty climax task</span>}</p>
+                              )}
+                              {!saved && <button type="button" onClick={() => toggleEdit(key)} className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-md text-light-on-surface-variant hover:bg-electric-indigo/10 hover:text-electric-indigo" title={on ? 'Done' : 'Edit'} aria-label={on ? 'Done editing climax task' : 'Edit climax task'}>{on ? <Check className="h-4 w-4" /> : <Pencil className="h-4 w-4" />}</button>}
+                              {!saved && <button type="button" onClick={() => { removeItem(month.id, 'projects', item.id); stopEdit(key) }} className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-md text-light-on-surface-variant hover:bg-red-50 hover:text-red-600" title="Delete" aria-label="Delete climax task"><Trash2 className="h-4 w-4" /></button>}
                             </div>
-                          ))}
+                            )
+                          })}
                         </div>
                       </div>
 
@@ -286,12 +458,21 @@ export default function ParsePage() {
                       <div className="mt-4">
                         <div className="flex items-center justify-between"><p className="font-headline text-label-sm uppercase tracking-wider text-light-on-surface-variant dark:text-dark-on-surface-variant">Reward (unlocked by climax)</p>{!saved && <button type="button" onClick={() => addItem(month.id, 'rewards')} className="inline-flex items-center gap-1 text-label-sm text-electric-indigo"><Plus className="h-3.5 w-3.5" />Add</button>}</div>
                         <div className="mt-2 space-y-2">
-                          {(month.rewards || []).map((item) => (
+                          {(month.rewards || []).map((item) => {
+                            const key = `reward-${item.id}`
+                            const on = isEditing(key)
+                            return (
                             <div key={item.id} className="flex items-center gap-2">
-                              <input value={item.text} disabled={saved} onChange={(e) => updateItem(month.id, 'rewards', item.id, e.target.value)} className="w-full rounded-lg border border-hairline bg-shell-surface px-3 py-2 font-body text-body-sm text-charcoal outline-none focus:border-electric-indigo disabled:opacity-70 dark:border-dark-outline dark:bg-dark-surface-variant dark:text-dark-on-surface" />
-                              {!saved && <button type="button" onClick={() => removeItem(month.id, 'rewards', item.id)} className="inline-flex h-8 w-8 items-center justify-center rounded-md text-light-on-surface-variant hover:bg-red-50 hover:text-red-600"><Trash2 className="h-4 w-4" /></button>}
+                              {on ? (
+                                <input value={item.text} disabled={saved} onChange={(e) => updateItem(month.id, 'rewards', item.id, e.target.value)} className="w-full rounded-lg border border-hairline bg-shell-surface px-3 py-2 font-body text-body-sm text-charcoal outline-none focus:border-electric-indigo disabled:opacity-70 dark:border-dark-outline dark:bg-dark-surface-variant dark:text-dark-on-surface" />
+                              ) : (
+                                <p className="w-full rounded-lg border border-transparent px-3 py-2 font-body text-body-sm text-charcoal dark:text-dark-on-surface break-words">{item.text || <span className="text-light-on-surface-variant dark:text-dark-on-surface-variant">Empty reward</span>}</p>
+                              )}
+                              {!saved && <button type="button" onClick={() => toggleEdit(key)} className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-md text-light-on-surface-variant hover:bg-electric-indigo/10 hover:text-electric-indigo" title={on ? 'Done' : 'Edit'} aria-label={on ? 'Done editing reward' : 'Edit reward'}>{on ? <Check className="h-4 w-4" /> : <Pencil className="h-4 w-4" />}</button>}
+                              {!saved && <button type="button" onClick={() => { removeItem(month.id, 'rewards', item.id); stopEdit(key) }} className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-md text-light-on-surface-variant hover:bg-red-50 hover:text-red-600" title="Delete" aria-label="Delete reward"><Trash2 className="h-4 w-4" /></button>}
                             </div>
-                          ))}
+                            )
+                          })}
                           {(!month.rewards || month.rewards.length === 0) && <p className="text-label-xs text-light-on-surface-variant dark:text-dark-on-surface-variant">No reward set. Add one to track your monthly payoff.</p>}
                         </div>
                       </div>
@@ -341,6 +522,14 @@ export default function ParsePage() {
             <Button variant="primary" onClick={saveGoal} disabled={saving || saved || !plan.length} className="w-full gap-2">
               {saving ? <><Loader2 className="h-4 w-4 animate-spin" /> Saving...</> : saved ? <><Check className="h-4 w-4" /> Goal saved</> : <><Save className="h-4 w-4" /> Save goal</>}
             </Button>
+            <button
+              type="button"
+              onClick={() => { sessionStorage.clear(); window.location.reload() }}
+              className="inline-flex w-full items-center justify-center gap-2 rounded-full border border-hairline px-4 py-2.5 font-headline text-label-sm text-light-on-surface-variant transition hover:border-red-400 hover:text-red-600 disabled:opacity-60 dark:border-dark-outline dark:text-dark-on-surface-variant dark:hover:border-red-400 dark:hover:text-red-400"
+              title="Clear all session data and reload to re-parse your AI answer"
+            >
+              <RefreshCw className="h-4 w-4" /> Clear & reload
+            </button>
             {saved && <Link to="/wall" className="inline-flex items-center justify-center rounded-full px-4 py-2.5 font-headline text-label-sm text-electric-indigo hover:bg-electric-indigo/5">View Goal Wall</Link>}
           </aside>
         </div>
