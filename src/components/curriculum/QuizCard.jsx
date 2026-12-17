@@ -4,14 +4,21 @@ import { normalizeQuizQuestions } from '../../utils/quiz'
 
 const PASS_RATIO = 0.8
 
-function storageKey(quizId) {
-  return `goal-disturber-quiz:${quizId || 'unknown'}`
+function quizSignature(questions = []) {
+  const raw = JSON.stringify((questions || []).map((q) => ({ q: q?.question || '', o: q?.options || [], a: q?.answer || '' })))
+  let h = 0
+  for (let i = 0; i < raw.length; i++) h = ((h << 5) - h + raw.charCodeAt(i)) | 0
+  return String(h >>> 0)
 }
 
-function loadSaved(quizId) {
+function storageKey(quizId, questions = []) {
+  return `goal-disturber-quiz:${quizId || 'unknown'}:${quizSignature(questions)}`
+}
+
+function loadSaved(quizId, questions = []) {
   if (typeof window === 'undefined' || !quizId) return null
   try {
-    const raw = window.localStorage.getItem(storageKey(quizId))
+    const raw = window.localStorage.getItem(storageKey(quizId, questions))
     if (!raw) return null
     const parsed = JSON.parse(raw)
     if (!parsed || typeof parsed !== 'object') return null
@@ -24,24 +31,25 @@ function loadSaved(quizId) {
   }
 }
 
-function saveSaved(quizId, value) {
+function saveSaved(quizId, questions = [], value) {
   if (typeof window === 'undefined' || !quizId) return
-  try { window.localStorage.setItem(storageKey(quizId), JSON.stringify(value)) } catch {}
+  try { window.localStorage.setItem(storageKey(quizId, questions), JSON.stringify(value)) } catch {}
 }
 
 export function QuizCard({ quiz, done, onToggle }) {
   const questions = normalizeQuizQuestions(quiz?.questions || [], quiz?.answers || [])
   const hasQuestions = questions.length > 0
   const hasAnswers = questions.some((q) => q.answer)
-  const [selected, setSelected] = useState(() => loadSaved(quiz?.id)?.selected || {})
-  const [graded, setGraded] = useState(() => loadSaved(quiz?.id)?.graded || false)
+  const quizKey = `${quiz?.id || 'quiz'}:${quizSignature(questions)}`
+  const [selected, setSelected] = useState(() => loadSaved(quiz?.id, questions)?.selected || {})
+  const [graded, setGraded] = useState(() => loadSaved(quiz?.id, questions)?.graded || false)
   const [revealed, setRevealed] = useState(false)
   const [autoPassedFor, setAutoPassedFor] = useState(null)
-  const [prevQuizId, setPrevQuizId] = useState(quiz?.id)
+  const [prevQuizKey, setPrevQuizKey] = useState(quizKey)
 
-  if (quiz?.id !== prevQuizId) {
-    setPrevQuizId(quiz?.id)
-    const saved = loadSaved(quiz?.id)
+  if (quizKey !== prevQuizKey) {
+    setPrevQuizKey(quizKey)
+    const saved = loadSaved(quiz?.id, questions)
     setSelected(saved?.selected || {})
     setGraded(saved?.graded || false)
     setRevealed(false)
@@ -53,13 +61,15 @@ export function QuizCard({ quiz, done, onToggle }) {
   const hasOptions = questions.some((q) => Array.isArray(q.options) && q.options.length > 0)
   const canSelect = hasQuestions && hasOptions
   const score = questions.reduce((n, q, i) => n + (q.answer && selected[i] === q.answer ? 1 : 0), 0)
-  const passed = hasQuestions && questions.length > 0 && score / questions.length >= PASS_RATIO
+  const passed = hasAnswers
+    ? (hasQuestions && questions.length > 0 && score / questions.length >= PASS_RATIO)
+    : (hasQuestions && allAnswered)
 
   const recordSelection = (questionIndex, option) => {
     if (graded) return
     setSelected((prev) => {
       const next = { ...prev, [questionIndex]: option }
-      saveSaved(quiz?.id, { selected: next, graded: false, updatedAt: new Date().toISOString() })
+      saveSaved(quiz?.id, questions, { selected: next, graded: false, updatedAt: new Date().toISOString() })
       return next
     })
   }
@@ -67,7 +77,7 @@ export function QuizCard({ quiz, done, onToggle }) {
   const handleGrade = () => {
     const nextGraded = true
     setGraded(nextGraded)
-    saveSaved(quiz?.id, { selected, graded: nextGraded, score, total: questions.length, passed, updatedAt: new Date().toISOString() })
+    saveSaved(quiz?.id, questions, { selected, graded: nextGraded, score, total: questions.length, passed, updatedAt: new Date().toISOString() })
     if (passed && !done && autoPassedFor !== quiz?.id) {
       setAutoPassedFor(quiz?.id)
       onToggle()
@@ -78,7 +88,7 @@ export function QuizCard({ quiz, done, onToggle }) {
     const next = {}
     setSelected(next)
     setGraded(false)
-    saveSaved(quiz?.id, { selected: next, graded: false, updatedAt: new Date().toISOString() })
+    saveSaved(quiz?.id, questions, { selected: next, graded: false, updatedAt: new Date().toISOString() })
   }
 
   return (
@@ -155,7 +165,7 @@ export function QuizCard({ quiz, done, onToggle }) {
         </div>
       )}
 
-      {hasQuestions && (!hasAnswers || !canSelect) && (
+      {hasQuestions && !canSelect && (
         <div className="mt-3 space-y-3 rounded-lg border border-amber-200/70 bg-white/70 p-3 dark:border-amber-500/20 dark:bg-dark-surface-variant/40">
           {questions.map((q, i) => (
             <div key={i}>
@@ -184,7 +194,7 @@ export function QuizCard({ quiz, done, onToggle }) {
         <p className="text-[11px] font-semibold uppercase tracking-wide text-light-on-surface-variant dark:text-dark-on-surface-variant">Pass criteria</p>
         <p className="mt-0.5 text-label-sm text-charcoal dark:text-dark-on-surface">{quiz.pass}</p>
       </div>
-      {(!hasQuestions || !hasAnswers) && (
+      {!canSelect && (
         <button
           type="button"
           onClick={onToggle}

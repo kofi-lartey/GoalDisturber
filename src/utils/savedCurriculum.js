@@ -20,16 +20,18 @@ function textOf(item) {
   return item?.text || item?.title || item?.prompt || '';
 }
 
-// Converts a plan's months (session-saved shape OR backend DB shape) into the
-// curriculum shape the curriculum pages render: month.quiz / climaxTask /
-// reward (singular) and week.resources[].
-//  - Saved (sessionStorage) months: weeks[].learn/read/task, quizzes[].text,
-//    projects[].text, rewards[].text, month ids present.
-//  - DB months (Goal.plan.months, see backend Goal model): weeks[].learn/read/
-//    task, quizzes[].text|title, climax[].text|title, rewards[].text|title,
-//    month id/title are NOT stored, so deterministic ids are synthesized from
-//    the goal id + month number (stable across fetches, so progress item ids
-//    stay consistent).
+function pickCanonicalQuiz(items) {
+  const list = (Array.isArray(items) ? items : []).filter(Boolean);
+  if (!list.length) return null;
+  // Prefer the last item with actual question content; otherwise the last item.
+  for (let i = list.length - 1; i >= 0; i--) {
+    const q = list[i];
+    const hasQuestions = Array.isArray(q?.questions) && q.questions.some((v) => String(v || '').trim());
+    if (hasQuestions) return q;
+  }
+  return list[list.length - 1];
+}
+
 function planMonthsToCurriculumMonths(months, { monthIdPrefix }) {
   return months.map((m, mi) => {
     const monthNum = m.number || mi + 1;
@@ -48,26 +50,28 @@ function planMonthsToCurriculumMonths(months, { monthIdPrefix }) {
         if (w.task) resources.push(asResource('task', `${wid}-task`, w.task, { links: w.taskLinks || [], url: (w.taskLinks || [])[0] || '' }));
       }
       const weekQuizItems = Array.isArray(w.quizzes) && w.quizzes.length ? w.quizzes : w.quiz ? [w.quiz] : [];
-      const weekQuizText = weekQuizItems.map(textOf).filter(Boolean).join(' ') || `Review Week ${wn} and answer the key questions.`;
+      const canonicalWeekQuiz = pickCanonicalQuiz(weekQuizItems);
+      const weekQuizText = textOf(canonicalWeekQuiz) || `Review Week ${wn} and answer the key questions.`;
       const weekQuizQuestions = normalizeQuizQuestions(
-        weekQuizItems.flatMap((q) => (Array.isArray(q?.questions) ? q.questions : [])),
-        weekQuizItems.flatMap((q) => (Array.isArray(q?.answers) ? q.answers : [])),
+        Array.isArray(canonicalWeekQuiz?.questions) ? canonicalWeekQuiz.questions : [],
+        Array.isArray(canonicalWeekQuiz?.answers) ? canonicalWeekQuiz.answers : [],
       );
-      const weekQuiz = weekQuizItems.length > 0 ? { id: `${wid}-quiz`, title: weekQuizItems[0]?.title || `Week ${wn} Quiz`, prompt: weekQuizText, pass: weekQuizItems[0]?.pass || 'You can explain the answers clearly.', questions: weekQuizQuestions } : null;
+      const weekQuiz = canonicalWeekQuiz ? { id: `${wid}-quiz`, title: canonicalWeekQuiz?.title || `Week ${wn} Quiz`, prompt: weekQuizText, pass: canonicalWeekQuiz?.pass || 'You can explain the answers clearly.', questions: weekQuizQuestions } : null;
       return { id: wid, number: wn, title: w.title || `Week ${wn}`, resources, quiz: weekQuiz };
     });
     if (!weeks.length && Array.isArray(m.tasks) && m.tasks.length) {
       weeks.push({ id: `${mid}w1`, number: 1, title: 'Tasks', resources: m.tasks.map((t, i) => asResource(t.kind || 'task', t.id || `${mid}t${i + 1}`, textOf(t) || 'Task', { links: t.links || [] })) });
     }
     const quizItems = m.quizzes?.length ? m.quizzes : m.quiz ? [m.quiz] : [];
-    const quizText = quizItems.map(textOf).filter(Boolean).join(' ') || 'Review this month and answer the key questions.';
+    const canonicalMonthQuiz = pickCanonicalQuiz(quizItems);
+    const quizText = textOf(canonicalMonthQuiz) || 'Review this month and answer the key questions.';
     const climaxItems = m.climax?.length ? m.climax : m.projects?.length ? m.projects : m.climaxTask ? [m.climaxTask] : [];
     const climaxText = climaxItems.map(textOf).filter(Boolean).join(' ') || 'Complete a monthly capstone task.';
     const rewardItems = m.rewards?.length ? m.rewards : m.reward ? [m.reward] : [];
     const rewardText = rewardItems.map(textOf).filter(Boolean).join(' ') || 'Claim your reward.';
     const quizQuestions = normalizeQuizQuestions(
-      quizItems.flatMap((q) => (Array.isArray(q?.questions) ? q.questions : [])),
-      quizItems.flatMap((q) => (Array.isArray(q?.answers) ? q.answers : [])),
+      Array.isArray(canonicalMonthQuiz?.questions) ? canonicalMonthQuiz.questions : [],
+      Array.isArray(canonicalMonthQuiz?.answers) ? canonicalMonthQuiz.answers : [],
     );
     return {
       id: mid,
@@ -75,7 +79,7 @@ function planMonthsToCurriculumMonths(months, { monthIdPrefix }) {
       title: m.title || `Month ${monthNum}`,
       goal: m.goal || '',
       weeks,
-      quiz: { id: `${mid}-quiz`, title: quizItems[0]?.title || 'Month Quiz', prompt: quizText, pass: quizItems[0]?.pass || 'You can explain the answers clearly.', questions: quizQuestions },
+      quiz: { id: `${mid}-quiz`, title: canonicalMonthQuiz?.title || 'Month Quiz', prompt: quizText, pass: canonicalMonthQuiz?.pass || 'You can explain the answers clearly.', questions: quizQuestions },
       climaxTask: { id: `${mid}-climax`, title: climaxText, deliverables: climaxItems[0]?.deliverables || [] },
       reward: { id: `${mid}-reward`, title: rewardText },
     };
