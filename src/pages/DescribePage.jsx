@@ -1,3 +1,4 @@
+import { buildPrompt } from '../lib/promptBuilder'
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { motion, AnimatePresence } from 'framer-motion'
 import { ArrowRight, Check, ChevronDown, CircleDot, Clock3, Flag, Gauge, Lightbulb, Rocket, Sparkles, Target, TrendingUp, Wand2, AlertCircle, Eye } from 'lucide-react'
@@ -44,75 +45,6 @@ function estimateEndLabel(months, startMonth, startDay) {
 }
 function daysInMonth(monthIndex) {
   return new Date(2024, monthIndex + 1, 0).getDate()
-}
-function buildPromptPreview(goalTitle, months, level, context = '', outcome = '') {
-  const goal = goalTitle.trim() || 'your goal'
-  return `Act as an expert career coach and mentor.
-
-I want to become: ${goal}
-Timeframe: ${months} months
-My current level: ${level}
-Starting point: ${context?.trim() || 'Not specified. Assume the conservative case for the stated level and pick mainstream beginner-friendly defaults for stack, tools, and session length.'}
-Success looks like: ${outcome?.trim() || 'Not specified. Choose one concrete, publishable finish line that is realistic within the timeframe.'}
-
-Create a ${months}-month step-by-step plan. For EACH month expand into a detailed weekly breakdown.
-
-For EACH month use this EXACT structure:
-MONTH X - Month Title
-MONTH GOAL: One sentence outcome
-WEEK 1 - Week Title
-LEARN: Specific video lesson or course (name the creator/platform) with time estimate
-READ: Specific article, documentation, or book chapter (name the source) with time estimate
-TASK: Checkable practice task with time estimate showing a concrete mini-deliverable
-PRACTICAL EXAMPLE: Input: <one concrete input>; Output: <expected output or finished mini-deliverable>
-WEEKLY QUIZ: 3 multiple-choice questions based specifically on this week's LEARN/READ/TASK lessons; questions must only cover material taught that week
-Q1: <question> A) <option>; B) <option>; C) <option>; D) <option>
-Q2: <question> A) <option>; B) <option>; C) <option>; D) <option>
-Q3: <question> A) <option>; B) <option>; C) <option>; D) <option>
-A1: <correct option copied verbatim, e.g. B) ...>
-A2: <correct option copied verbatim>
-A3: <correct option copied verbatim>
-WEEK 2 - Week Title
-LEARN: Specific video lesson or course with time estimate
-READ: Specific article, documentation, or book chapter with time estimate
-TASK: Checkable practice task with time estimate showing a concrete mini-deliverable
-PRACTICAL EXAMPLE: Input: <one concrete input>; Output: <expected output or finished mini-deliverable>
-WEEKLY QUIZ: 3 multiple-choice questions based specifically on this week's LEARN/READ/TASK lessons; questions must only cover material taught that week
-Q1: <question> A) <option>; B) <option>; C) <option>; D) <option>
-Q2: <question> A) <option>; B) <option>; C) <option>; D) <option>
-Q3: <question> A) <option>; B) <option>; C) <option>; D) <option>
-A1: <correct option copied verbatim, e.g. B) ...>
-A2: <correct option copied verbatim>
-A3: <correct option copied verbatim>
-WEEK 3 - Week Title
-LEARN: Specific video lesson or course with time estimate
-READ: Specific article, documentation, or book chapter with time estimate
-TASK: Checkable practice task with time estimate showing a concrete mini-deliverable
-PRACTICAL EXAMPLE: Input: <one concrete input>; Output: <expected output or finished mini-deliverable>
-WEEKLY QUIZ: 3 multiple-choice questions based specifically on this week's LEARN/READ/TASK lessons; questions must only cover material taught that week
-Q1: <question> A) <option>; B) <option>; C) <option>; D) <option>
-Q2: <question> A) <option>; B) <option>; C) <option>; D) <option>
-Q3: <question> A) <option>; B) <option>; C) <option>; D) <option>
-A1: <correct option copied verbatim, e.g. B) ...>
-A2: <correct option copied verbatim>
-A3: <correct option copied verbatim>
-WEEK 4 - Week Title
-LEARN: Specific video lesson or course with time estimate
-READ: Specific article, documentation, or book chapter with time estimate
-TASK: Checkable practice task with time estimate showing a concrete mini-deliverable
-PRACTICAL EXAMPLE: Input: <one concrete input>; Output: <expected output or finished mini-deliverable>
-WEEKLY QUIZ: 3 multiple-choice questions based specifically on this week's LEARN/READ/TASK lessons; questions must only cover material taught that week
-Q1: <question> A) <option>; B) <option>; C) <option>; D) <option>
-Q2: <question> A) <option>; B) <option>; C) <option>; D) <option>
-Q3: <question> A) <option>; B) <option>; C) <option>; D) <option>
-A1: <correct option copied verbatim, e.g. B) ...>
-A2: <correct option copied verbatim>
-A3: <correct option copied verbatim>
-QUIZ: Monthly comprehension check, then exactly 5 lines QUIZ_Q1 to QUIZ_Q5, each one multiple-choice question with 4 options formatted: question A) option; B) option; C) option; D) option - followed by exactly 5 lines QUIZ_A1 to QUIZ_A5, each formatted: <letter>) <correct option text copied verbatim>. Put all QUIZ_Q lines first, then all QUIZ_A lines. Never put the answer inside a QUIZ_Q line. Multiple-choice only, no short-answer questions.
-MONTHLY CLIMAX TASK: One larger real project combining all 4 weeks
-REWARD: One tangible reward claimed only after the climax task
-
-Rules: 4 WEEK blocks per month, each with 1 LEARN, 1 READ, 1 TASK, 1 PRACTICAL EXAMPLE, and 1 WEEKLY QUIZ (3 Q + 3 A). Exactly 1 monthly QUIZ, 1 MONTHLY CLIMAX TASK, 1 REWARD per month. Exactly 5 QUIZ_Q questions and 5 QUIZ_A answers per month, 4 options (A-D) each; put all QUIZ_Q lines first, then all QUIZ_A lines; never put the answer inside a QUIZ_Q line; copy the correct option verbatim on its QUIZ_A line; multiple-choice only, no short-answer questions. For each WEEKLY QUIZ put Q1-Q3 then A1-A3 (answers copied verbatim from options). Real named resources, checkable tasks, no markdown/bullets. Include a direct canonical URL in parentheses after each named LEARN/READ item only when you know it confidently (e.g. (https://youtube.com/watch?v=...)); never invent a URL or guess a video ID, and omit the URL rather than fabricate one. For every LEARN item name the exact lesson, section, chapter, or timestamp range for this week; for every READ item name the exact chapter or section (and page range for books/PDFs). Current year is 2026: prefer the most recent/up-to-date resources (published or updated 2024-2026) and avoid outdated videos; for fast-moving topics name the version/year and pick current official docs or recent reputable YouTube videos (include the year in the resource name when possible). Use an older resource only when it is still the canonical best source and no newer equivalent exists. Do not claim links were HTTP-checked; links are validated after the answer is pasted back. Start with "MONTH 1 -".`
 }
 function loadDraft() {
   try {
@@ -242,7 +174,7 @@ export default function DescribePage() {
     return () => window.removeEventListener('keydown', handler)
   }, [goalError, startDateError, continueToImport])
 
-  const promptPreview = buildPromptPreview(goalTitle, duration, level, context, outcome)
+  const promptPreview = buildPrompt({ goalTitle, category, duration, level, context, outcome, startMonth, startDay })
   const endLabel = estimateEndLabel(duration, startMonth, startDay)
   const startLabel = `${MONTHS[startMonth]} ${startDay}`
 
